@@ -17,6 +17,10 @@ aliases:
 # Prova de 05/11/2026: guia de treino
 
 > [!IMPORTANT]
+> **Substitutiva (09/12)**
+> A [correção definitiva da P1](correcao_p1.md) mostra, pela folha corrigida, onde ficou cada ponto (nota 4,0). O [plano e a prova gêmea](substitutiva.md) trazem os três moldes, os quatro dias de treino e a mesma prova com números novos, com [gabarito](substitutiva_gabarito.md).
+
+> [!IMPORTANT]
 > **P1 feita (05/11)**
 > A [resolução completa da P1](p1_resolucao.md) traz cada questão linha a linha, com uma rubrica por passo para estimar a nota.
 
@@ -55,6 +59,8 @@ O que se sabe da prova: **5 ou 6 questões, de 1h50 a 2h, sem consulta, tiradas 
 | [simulado_03.md](simulado_03.md) · [gabarito](simulado_03_gabarito.md) | integrador: V ou F, previsão numérica de SARIMA, identificação |
 | [simulado_04.md](simulado_04.md) · [gabarito](simulado_04_gabarito.md) | opcional, as torções: sinal positivo, AR(2), sazonal trimestral |
 | [simulado_05.md](simulado_05.md) · [gabarito](simulado_05_gabarito.md) | **o formato anunciado em 04/11**: 4 questões de 2,5, em 1 hora |
+| [correcao_p1.md](correcao_p1.md) | **a correção definitiva da P1**, pela folha devolvida, e o que a aula prática do café acrescenta ao Dickey-Fuller |
+| [substitutiva.md](substitutiva.md) · [gabarito](substitutiva_gabarito.md) | **a substitutiva de 09/12**: plano, moldes e a prova gêmea da P1 |
 | [o_que_cai.md](o_que_cai.md) | o quadro do professor (04/11): as quatro questões prováveis, montar e desenhar a FAC, previsão, ciclo e interpretação de critérios |
 | [log_erros.md](log_erros.md) | registro dos erros com revisão em +1, +3 e +7 dias |
 | [prova.R](prova.R) | todos os números dos simulados e do banco (id `pv`) |

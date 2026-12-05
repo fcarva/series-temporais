@@ -64,19 +64,32 @@ Os seis erros da P1 de Econometria I, com a ação traduzida para séries tempor
 | 04/11 | S5 Q3 | D/E | SMA(1)$_4$ em branco | os quatro termos da Q1b com $B^4$ | 05/11 |
 | 04/11 | S5 Q4a | C/E | ciclo de Box-Jenkins confundido com o Dickey-Fuller | I, E, D, P; o DF fica dentro da I | 05/11 |
 | 04/11 | S5 Q4b, c | C/T | interpretação da tabela em branco; 35 min na Q1 | 15 min por questão; itens curtos primeiro | 05/11 |
+| 05/11 | P1 Q4 a) | T/L | respondeu a conclusão no lugar do papel das defasagens (0 no item) | sublinhar o verbo; começar a resposta repetindo o que o item pede | 05/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q4 b) | T/V | cadeia certa no rascunho; a resposta sem $H_0$ e com o modelo final sem a constante | tabela passo, $H_0$, comparação, decisão; o modelo final repete o que a cadeia manteve | 05/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q3 a) | D/E | parou em $\gamma_z(k)=\gamma_x(k)+4\gamma_v(k)$, sem os números | enunciado com números ⇒ resposta em números: $4/3$, $16/3$ | 05/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q3 b) | T/V | "estacionário" pela raiz de $x_t$, sem as três condições de $z_t$ | média, variância e covariância de $z_t$, uma linha cada | 05/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q1 c) | C/L | escolheu o menor AIC ($-60$), com $d=0$, contra a raiz unitária do enunciado | filtrar por $d$, $D$ e parte sazonal antes do AIC; AIC não compara $d$ diferentes | 06/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q1 d) | D/N | $\theta$ do lado do $y$ e $(1-L)$ do lado do choque | molde: AR e diferenças à esquerda, MA à direita, um fator por letra | 06/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q1 b) | T/L | nenhum teste nomeado; falou de MV, AIC e RMSE | ADF, Ljung-Box e Jarque-Bera, cada um com $H_0$, $H_1$ e objetivo | 06/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q1 a) | T/E | ciclo sem diagnóstico, sem previsão e sem a volta | I, E, D, P e "se o diagnóstico falha, volta" | 06/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q2 b) | D/H | $E(y_t\varepsilon_{t-2})=-0{,}1\sigma^2$: zerou $0{,}8E(y_{t-1}\varepsilon_{t-2})$ | coluna dos três auxiliares, cada um a partir do anterior | 06/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q2 b) | D/H | em $\gamma_1$, zerou $-0{,}1E(\varepsilon_{t-2}y_{t-1})$, que vale $-0{,}05\sigma^2$ | choque mais velho que o $y$ não zera: mesma distância, mesmo auxiliar | 06/12 · 07/12 · 08/12 |
+| 05/11 | P1 Q2 b) | D/N | $\sigma^2$ trocado por 1 no meio da conta | $\sigma^2$ em todas as linhas | 06/12 · 07/12 · 08/12 |
 |  |  |  |  |  |  |
 
 ## Placar por causa
 
 Atualize depois de cada simulado. A causa com mais linhas vira o foco do treino seguinte.
 
-| causa | S1 (01/11) | S2 (03/11) | S5 (04/11) |
-|---|---|---|---|
-| H hipótese | 0 |  | 1 |
-| A álgebra ou sinal | 1 |  | 1 |
-| N notação ou convenção | 3 |  | 1 |
-| L leitura | 0 |  | 0 |
-| R regra de decisão | 1 |  | 2 |
-| V conclusão | 1 |  | 0 |
-| E esquecimento | 1 |  | 2 |
-| T tempo | 1 |  | 1 |
+| causa | S1 (01/11) | S2 (03/11) | S5 (04/11) | P1 (05/11) |
+|---|---|---|---|---|
+| H hipótese | 0 |  | 1 | 2 |
+| A álgebra ou sinal | 1 |  | 1 | 0 |
+| N notação ou convenção | 3 |  | 1 | 2 |
+| L leitura | 0 |  | 0 | 3 |
+| R regra de decisão | 1 |  | 2 | 0 |
+| V conclusão | 1 |  | 0 | 2 |
+| E esquecimento | 1 |  | 2 | 2 |
+| T tempo | 1 |  | 1 | 0 |
+
+Na P1, a causa que mais pesou foi a **leitura do item** (L e V, cinco linhas e cerca de 4,5 pontos): a conta estava no papel, e a resposta ao que se perguntou não. O treino para a [substitutiva](substitutiva.md) começa por aí.

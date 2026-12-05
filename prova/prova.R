@@ -612,4 +612,42 @@ registrar("pv_p1_q3_gz2", gz[3]); registrar("pv_p1_q3_gz3", gz[4]); registrar("p
 registrar("pv_p1_q4_decisao", cadeia_df(-2.10, 2.40, NA, -1.20, 5.80, -1.20))
 registrar("pv_p1_q4_normal", stats::qnorm(0.05))
 
+## ===================================================================================
+## SUBSTITUTIVA (09/12) — prova gêmea da P1, com números novos
+## ===================================================================================
+
+## G1 d): (1 - B) y_t = (1 + theta B)(1 + Theta B^4) e_t, conferido com theta = 0,5 e Theta = 0,4
+ma_g <- Re(stats::convolve(c(1, 0.5), rev(c(1, 0, 0, 0, 0.4)), type = "open"))
+registrar("pv_sub_q1_ma1", ma_g[2]); registrar("pv_sub_q1_ma4", ma_g[5]); registrar("pv_sub_q1_ma5", ma_g[6])
+registrar("pv_sub_q1_resto", max(abs(ma_g[3:4])))
+
+## G2: y_t = 0,5 y_{t-1} + e_t + 0,3 e_{t-1} - 0,1 e_{t-2}  (BJ: theta1 = -0,3, theta2 = 0,1)
+registrar("pv_sub_q2_raiz_ar", 1 / 0.5)
+rz <- sort(Re(polyroot(c(1, 0.3, -0.1))))
+registrar("pv_sub_q2_raiz_ma_neg", rz[1]); registrar("pv_sub_q2_raiz_ma_pos", rz[2])
+registrar("pv_sub_q2_delta", 0.3^2 + 4 * 0.1)
+psi <- pesos_psi(0.5, c(-0.3, 0.1), 2)
+registrar("pv_sub_q2_aux1", psi[2]); registrar("pv_sub_q2_aux2", psi[3])
+registrar("pv_sub_q2_c0", 1 + 0.3 * psi[2] - 0.1 * psi[3])          # 1,21
+registrar("pv_sub_q2_c1", 0.3 - 0.1 * psi[2])                       # 0,22
+g <- acvf_arma(0.5, c(-0.3, 0.1), 1, lag.max = 3)
+registrar("pv_sub_q2_g0", g[1]); registrar("pv_sub_q2_g1", g[2]); registrar("pv_sub_q2_g2", g[3]); registrar("pv_sub_q2_g3", g[4])
+registrar("pv_sub_q2_rho1", g[2] / g[1]); registrar("pv_sub_q2_rho2", g[3] / g[1])
+
+## G3: z = x - 2 v, x AR(1) com phi = -0,5 e sigma2 = 3; v RB(0; 0,5) não correlacionado
+gx <- acvf_arma(-0.5, numeric(0), 3, lag.max = 3)
+gz <- gx; gz[1] <- gz[1] + 4 * 0.5
+registrar("pv_sub_q3_gx0", gx[1]); registrar("pv_sub_q3_4gv", 4 * 0.5); registrar("pv_sub_q3_gz0", gz[1])
+registrar("pv_sub_q3_gz1", gz[2]); registrar("pv_sub_q3_gz2", gz[3]); registrar("pv_sub_q3_gz3", gz[4])
+registrar("pv_sub_q3_rho1", gz[2] / gz[1]); registrar("pv_sub_q3_rho2", gz[3] / gz[1])
+
+## G4: a cadeia com os números da aula prática do café (01/12): tau2 rejeita, d = 0
+registrar("pv_sub_q4_decisao", cadeia_df(-2.83, 4.29, NA, -2.93, 4.29))
+registrar("pv_sub_q4_kpss_long", as.numeric(0.452 > 0.463))         # 0 = não rejeita a estacionariedade
+registrar("pv_sub_q4_kpss_short", as.numeric(0.842 > 0.463))        # 1 = rejeita
+
+## P1 real, Q2: os números que saem com os dois termos esquecidos na folha (para a correção)
+A <- matrix(c(1, -0.8, -0.8, 1), 2); b <- c(0.86, -0.3); ge <- solve(A, b)
+registrar("pv_p1_err_g0", ge[1]); registrar("pv_p1_err_g1", ge[2]); registrar("pv_p1_err_g2", 0.8 * ge[2] - 0.1)
+
 gravar_resultados("pv")

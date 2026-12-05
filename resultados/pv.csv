@@ -478,3 +478,35 @@ pv_p1_q3_gz3,0.166666666667
 pv_p1_q3_rho1,        0.125
 pv_p1_q4_decisao,            2
 pv_p1_q4_normal,-1.64485362695
+pv_sub_q1_ma1,          0.5
+pv_sub_q1_ma4,          0.4
+pv_sub_q1_ma5,          0.2
+pv_sub_q1_resto,7.40148683083e-17
+pv_sub_q2_raiz_ar,            2
+pv_sub_q2_raiz_ma_neg,           -2
+pv_sub_q2_raiz_ma_pos,            5
+pv_sub_q2_delta,         0.49
+pv_sub_q2_aux1,          0.8
+pv_sub_q2_aux2,          0.3
+pv_sub_q2_c0,         1.21
+pv_sub_q2_c1,         0.22
+pv_sub_q2_g0,         1.76
+pv_sub_q2_g1,          1.1
+pv_sub_q2_g2,         0.45
+pv_sub_q2_g3,        0.225
+pv_sub_q2_rho1,        0.625
+pv_sub_q2_rho2,0.255681818182
+pv_sub_q3_gx0,            4
+pv_sub_q3_4gv,            2
+pv_sub_q3_gz0,            6
+pv_sub_q3_gz1,           -2
+pv_sub_q3_gz2,            1
+pv_sub_q3_gz3,         -0.5
+pv_sub_q3_rho1,-0.333333333333
+pv_sub_q3_rho2,0.166666666667
+pv_sub_q4_decisao,            1
+pv_sub_q4_kpss_long,            0
+pv_sub_q4_kpss_short,            1
+pv_p1_err_g0,1.72222222222
+pv_p1_err_g1,1.07777777778
+pv_p1_err_g2,0.762222222222
