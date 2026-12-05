@@ -559,9 +559,23 @@ volume_p1 <- function() {
            OPC_IMPRESSAO[!OPC_IMPRESSAO %in% c("--toc", "--toc-depth=1")], passes = 2, impressao = TRUE)
 }
 
+# A substitutiva de 09/12: a correção definitiva da P1, a prova gêmea e o gabarito (três PDFs)
+volume_substitutiva <- function() {
+  itens <- list(
+    list("correcao_p1", "caderno_correcao_p1", "P1 de 05/11", "A correção definitiva, pela folha corrigida"),
+    list("substitutiva", "caderno_substitutiva", "Substitutiva de 09/12", "O plano, os três moldes e a prova gêmea da P1"),
+    list("substitutiva_gabarito", "caderno_substitutiva_gabarito", "Prova gêmea", "Gabarito linha a linha, com rubrica"))
+  for (it in itens) {
+    md <- file.path(BUILD, paste0(it[[1]], ".md"))
+    writeLines(enc2utf8(preparar_nota(file.path("prova", paste0(it[[1]], ".md")))), md, useBytes = TRUE)
+    cp <- file.path(BUILD, paste0("capa_", it[[1]], ".tex")); capa(it[[3]], it[[4]], cp)
+    compilar(it[[2]], md, cp, OPC_IMPRESSAO[!OPC_IMPRESSAO %in% c("--toc", "--toc-depth=1")], passes = 2, impressao = TRUE)
+  }
+}
+
 ## ---- execução ------------------------------------------------------------------------
 alvos <- commandArgs(trailingOnly = TRUE)
-if (!length(alvos)) alvos <- c("teoria", "lista", "trabalho", "lista01", "guia", "prova", "simulados", "comentada", "amao", "amao_blocos", "apostila", "completo", "correcao", "basico", "naoerrar", "simulado02", "plano", "quadro", "auditoria", "correcao5", "vespera", "p1")
+if (!length(alvos)) alvos <- c("teoria", "lista", "trabalho", "lista01", "guia", "prova", "simulados", "comentada", "amao", "amao_blocos", "apostila", "completo", "correcao", "basico", "naoerrar", "simulado02", "plano", "quadro", "auditoria", "correcao5", "vespera", "p1", "substitutiva")
 cat("pandoc:  ", PANDOC, "\nlualatex:", LUALATEX, "\n")
 if ("teoria" %in% alvos) volume_teoria()
 if ("lista" %in% alvos) volume_lista()
@@ -584,5 +598,6 @@ if ("auditoria" %in% alvos) volume_auditoria()
 if ("correcao5" %in% alvos) volume_correcao5()
 if ("vespera" %in% alvos) volume_vespera()
 if ("p1" %in% alvos) volume_p1()
+if ("substitutiva" %in% alvos) volume_substitutiva()
 if ("plano" %in% alvos) volume_plano()
 cat("\nPDFs em caderno/pdf/\n")
