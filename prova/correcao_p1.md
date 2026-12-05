@@ -118,7 +118,9 @@ $$
 3. **b) zerado.** *(L)* O item pede **testes**, com $H_0$, $H_1$ e objetivo. A resposta falou de estimação por MV, AIC, RMSE e MAPE, e não nomeou nenhum teste. O mínimo:
    - ADF: $H_0$ raiz unitária, $H_1$ estacionária; decide o $d$;
    - Ljung-Box: $H_0$ resíduos sem autocorrelação, $H_1$ alguma $\rho_k\ne0$; valida o modelo;
-   - Jarque-Bera: $H_0$ normalidade; importa para os intervalos de previsão.
+   - Jarque-Bera: $H_0$ resíduos normais; importa para os intervalos de previsão;
+   - ARCH-LM: $H_0$ resíduos homocedásticos; variância condicional constante.
+   - Na correção em sala o professor listou **os quatro**, o ADF ligado à identificação e os outros três ao diagnóstico (seção 5).
 4. **a) 0,4.** *(E)* Faltaram o **diagnóstico** dos resíduos, a **previsão** como etapa e a volta ao início. As estatísticas de Dickey-Fuller entraram na estimação; elas pertencem à identificação.
 
 ### Q4: a tabela certa e a resposta errada (2,5 perdidos)
@@ -165,6 +167,54 @@ A aula prática do café (ARIMA trimestral, 01/12) refaz a mesma cadeia com uma 
 - **Não se compara AIC entre $d$ diferentes**: compara-se por diagnóstico e por previsão fora da amostra. É a mesma lição da Q1 c).
 
 A [prova gêmea](substitutiva.md) usa esses números na Q4.
+
+## 5. A correção do professor em sala
+
+Pelas anotações de um colega e pela foto do quadro. É o que mais se aproxima da rubrica dele, e confirma as seções acima.
+
+### Q4 a), a resposta do quadro
+
+**Por que entram as defasagens $\Delta y_{t-i}$:**
+1. as tabelas de Dickey-Fuller ($\tau$ e $\phi$) foram construídas supondo $\varepsilon_t\sim RB$;
+2. se $y_t$ é um AR de ordem maior que 1, toda a dinâmica não modelada fica no $\varepsilon_t$, que sai autocorrelacionado;
+3. as defasagens $\sum\beta_i\Delta y_{t-i}$ absorvem essa dinâmica e devolvem $\varepsilon_t\sim RB$, o que se confere com o **Ljung-Box**.
+
+**Consequência de omiti-las:**
+1. $\varepsilon_t$ autocorrelacionado;
+2. a estatística $\tau$ deixa de seguir a distribuição tabelada de Dickey-Fuller;
+3. a inferência sobre $\gamma$ fica invalidada.
+
+São seis frases curtas, três e três. Decore nessa ordem: é a resposta de 0,75 a 1 ponto que ficou em branco. A referência anotada é a AU04, p. 23.
+
+### Q4 b)
+
+O ponto de chegada anotado: $\gamma=0$ e $a_0\ne0$, sem tendência determinística e **com** a constante. É a tabela da seção 3.
+
+### Q1 a) e b)
+
+O esquema do quadro: I identificação ($p,d,q$ e $P,D,Q$), II estimação, III diagnóstico, IV previsão. Os testes do item b):
+
+| Teste | Etapa | $H_0$ |
+|---|---|---|
+| a) raiz unitária, ADF | identificação | a série tem raiz unitária |
+| b) autocorrelação, Ljung-Box | diagnóstico | resíduos sem autocorrelação |
+| c) normalidade, Jarque-Bera | diagnóstico | resíduos normais |
+| d) heterocedasticidade, ARCH | diagnóstico | resíduos homocedásticos |
+
+### Q2 b)
+
+Pedia $\gamma_1$, $\gamma_2$ e $\gamma_3$. As linhas anotadas batem com a seção 3:
+- $E(\varepsilon_{t-1}y_{t-1})=\sigma^2$ e $E(\varepsilon_{t-2}y_{t-1})=0{,}8\sigma^2-0{,}3\sigma^2=0{,}5\sigma^2$;
+- $\gamma_1=0{,}8\gamma_0-0{,}3\sigma^2-0{,}05\sigma^2$, com o $0{,}05$ vindo de $0{,}1\times0{,}5$;
+- $\gamma_k=0{,}8\gamma_{k-1}$ para $k\ge3$.
+
+> [!WARNING]
+> **Um sinal para conferir nas anotações**
+> Na folha do colega, $\gamma_2$ parece estar como $0{,}8\gamma_1+0{,}1\sigma^2$. O certo é **menos**: $\gamma_2=0{,}8\gamma_1-0{,}1\sigma^2=0{,}58\sigma^2$, porque o termo é $-0{,}1\,E(\varepsilon_{t-2}y_{t-2})=-0{,}1\sigma^2$.
+
+### Q3
+
+Igual à seção 3: $\gamma_x(0)=4/3$ pela equação $\gamma_x(0)=0{,}25\gamma_x(0)+1$; $\gamma_z(0)=\gamma_x(0)+4$; $\gamma_z(k)=\gamma_x(k)$ para $k\ge1$, porque os termos cruzados zeram e $E(v_tv_{t-k})=0$. No b), as três condições, com $E(z_t)=0$ saindo de $\mu_x=0{,}5\mu_x$.
 
 <!-- conferência numérica
 | chave_R | nota |

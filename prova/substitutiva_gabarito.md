@@ -36,7 +36,7 @@ $$
 \text{(4)}\quad & \text{P: prever, avaliar fora da amostra (RMSE, MAPE)} && [\text{o objetivo}]\\
 \text{(5)}\quad & \text{ADF: } H_0:\gamma=0;\ H_1:\gamma\lt0;\ \text{decide o } d && [\text{teste 1}]\\
 \text{(6)}\quad & \text{Ljung-Box: } H_0:\rho_1=\dots=\rho_K=0;\ H_1:\text{algum}\ne0 && [\text{teste 2}]\\
-\text{(7)}\quad & \text{Jarque-Bera: } H_0:\text{normal};\ H_1:\text{não normal} && [\text{teste 3}]\\
+\text{(7)}\quad & \text{Jarque-Bera: } H_0:\text{normal};\ \text{ARCH: } H_0:\text{homocedástico} && [\text{testes 3 e 4}]\\
 \text{(8)}\quad & \text{raiz unitária regular}\Rightarrow d=1:\ \text{sai o } (2,0,0)(1,0,0)_4 && [\text{enunciado}]\\
 \text{(9)}\quad & \text{sazonal estacionário}\Rightarrow D=0:\ \text{sai o } (0,1,1)(0,1,1)_4 && [\text{enunciado}]\\
 \text{(10)}\quad & \text{há padrão sazonal}\Rightarrow\text{sai o } (1,1,0)(0,0,0)_4 && [\text{enunciado}]\\
@@ -49,7 +49,7 @@ $$
 ### O sentido de cada linha
 
 - **(1)–(4)** As quatro etapas, com a volta do diagnóstico à identificação e a previsão como fim.
-- **(5)–(7)** Cada teste com as três coisas: $H_0$, $H_1$ e para que serve.
+- **(5)–(7)** Os quatro testes que o professor listou na correção da P1, cada um com $H_0$, $H_1$ e para que serve. O ADF pertence à identificação; os outros três, ao diagnóstico.
 - **(8)** O modelo de $d=0$ contradiz a raiz unitária.
 - **(9)** **A armadilha desta vez é dupla.** O menor AIC, 305, é de um modelo com $D=1$, que contradiz "sazonal estacionário". E ele nem é comparável: com $D$ diferente, a série modelada é outra.
 - **(10)** O modelo sem parte sazonal ignora o padrão sazonal.
@@ -67,7 +67,7 @@ $$
 | a) a volta ao início | 0,15 | |
 | b) ADF com $H_0$, $H_1$ e objetivo | 0,35 | |
 | b) Ljung-Box com $H_0$, $H_1$ e objetivo | 0,25 | |
-| b) Jarque-Bera ou ARCH | 0,15 | |
+| b) Jarque-Bera e ARCH | 0,15 | |
 | c) eliminar $d=0$ e $D=1$ pelo enunciado | 0,4 | |
 | c) exigir a parte sazonal e escolher o $(0,1,1)(0,0,1)_4$ | 0,2 | |
 | c) não comparar AIC com $d$ ou $D$ diferentes | 0,15 | |
@@ -184,6 +184,7 @@ $$
 
 ### O sentido de cada linha
 
+- **(1)–(2)** A resposta do quadro, em seis frases: a tabela supõe erro ruído branco; num AR de ordem maior a dinâmica sobra no erro; as defasagens a absorvem (confere-se com o Ljung-Box). Sem elas: erro autocorrelacionado, $\tau$ fora da distribuição de Dickey-Fuller, inferência sobre $\gamma$ inválida.
 - **(3)–(4)** Iguais aos da P1: o modelo III não rejeita e o $\phi_3$ autoriza tirar a tendência.
 - **(5)** **O desfecho muda aqui.** O $\tau_2$ está **abaixo** do crítico: rejeita. A cadeia para. O $\phi_1$ **não se consulta**: ele só serve quando o $\tau_2$ não rejeita.
 - **(6)** A estatística quase não mudou de III para II ($-2{,}83$ e $-2{,}93$). O que mudou foi o crítico: tirar a tendência devolveu poder ao teste.

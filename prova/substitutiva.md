@@ -30,10 +30,10 @@ A substitutiva sai **da P1 de 05/11**. Então o treino é um só: refazer a P1 a
 
 | Prioridade | Item | Pontos em jogo | O que falta | Tempo de treino |
 |---|---|---|---|---|
-| 1 | Q4 a) e b) | 2,5 | escrever a resposta: o papel das defasagens e a tabela dos passos com $H_0$ | 40 min |
+| 1 | Q4 a) e b) | 2,5 | escrever a resposta: as seis frases do quadro ([correção, seção 5](correcao_p1.md)) e a tabela dos passos com $H_0$ | 40 min |
 | 2 | Q3 a) e b) | 2,1 | terminar em números e listar as três condições de $z_t$ | 40 min |
 | 3 | Q1 c) e d) | 1,25 | filtrar pelo enunciado antes do AIC; o molde do SARIMA | 1 h |
-| 4 | Q1 a) e b) | 0,65 | quatro etapas com a volta; três testes com $H_0$ e $H_1$ | 30 min |
+| 4 | Q1 a) e b) | 0,65 | quatro etapas com a volta; quatro testes com $H_0$ e $H_1$ | 30 min |
 | 5 | Q2 b) | 0,5 | a coluna dos três auxiliares | 30 min |
 
 As três primeiras linhas valem 5,85 pontos e não pedem conta nova.
