@@ -61,6 +61,7 @@ O que se sabe da prova: **5 ou 6 questões, de 1h50 a 2h, sem consulta, tiradas 
 | [simulado_05.md](simulado_05.md) · [gabarito](simulado_05_gabarito.md) | **o formato anunciado em 04/11**: 4 questões de 2,5, em 1 hora |
 | [correcao_p1.md](correcao_p1.md) | **a correção definitiva da P1**, pela folha devolvida, e o que a aula prática do café acrescenta ao Dickey-Fuller |
 | [interpretacao.md](interpretacao.md) | **entender e dizer**: a definição e a interpretação de cada item da P1, o método de três linhas e as perguntas de arguição |
+| [contas_linha_a_linha.md](contas_linha_a_linha.md) | **as contas da P1 sem pulo**: uma operação por linha, o algoritmo de cada conta, o ARMA(1,2) com letras e a lista de conferências |
 | [substitutiva.md](substitutiva.md) · [gabarito](substitutiva_gabarito.md) | **a substitutiva de 09/12**: plano, moldes e a prova gêmea da P1 |
 | [o_que_cai.md](o_que_cai.md) | o quadro do professor (04/11): as quatro questões prováveis, montar e desenhar a FAC, previsão, ciclo e interpretação de critérios |
 | [log_erros.md](log_erros.md) | registro dos erros com revisão em +1, +3 e +7 dias |
