@@ -216,6 +216,28 @@ Pedia $\gamma_1$, $\gamma_2$ e $\gamma_3$. As linhas anotadas batem com a seçã
 
 Igual à seção 3: $\gamma_x(0)=4/3$ pela equação $\gamma_x(0)=0{,}25\gamma_x(0)+1$; $\gamma_z(0)=\gamma_x(0)+4$; $\gamma_z(k)=\gamma_x(k)$ para $k\ge1$, porque os termos cruzados zeram e $E(v_tv_{t-k})=0$. No b), as três condições, com $E(z_t)=0$ saindo de $\mu_x=0{,}5\mu_x$.
 
+## 6. O que uma prova nota 7 mostra da rubrica
+
+Pela folha corrigida de um colega que tirou 7, com as notas por item nas margens. Dá para ler os pesos da Q1 e da Q4, que são as duas questões em que mais perdi.
+
+| Item | Nota do colega | O que ele escreveu | A minha nota |
+|---|---|---|---|
+| Q1 a) | 0,5 | um parágrafo: olhar a série, testar a estacionariedade, diferenciar, FAC e FACP, sazonalidade, selecionar modelos, análise dos resíduos | 0,4 |
+| Q1 b) | 0,75 | **uma tabela** com três colunas (teste, $H_0$, $H_1$) e seis linhas: ADF, PP, KPSS, Ljung-Box, Jarque-Bera, Breusch-Pagan; embaixo, uma frase de objetivo para cada grupo | 0 |
+| Q1 c) | 0,75 | SARIMA$(1,1,1)(1,0,0)_{12}$, justificado pela raiz unitária ($d=1$) e pelo componente sazonal | 0,2 |
+| Q1 d) | 0,1 | só $\phi(B)\Phi(B)(1-B)y_t=\theta(B)a_t$; o professor anotou "Definir…" | 0 |
+| Q4 a) | 0,75 | três linhas: as defasagens controlam a autocorrelação; omitir prejudica a estatística do teste, porque a dinâmica vai para o erro | 0 |
+| Q4 b) | 1,5 | ADF III não rejeita a raiz unitária nem $\gamma=a_2=0$; ADF II não rejeita a raiz unitária e rejeita $\gamma=a_0=0$; modelo com constante e sem tendência | 0 |
+
+**O que se tira daí:**
+- **Os pesos da Q1** parecem ser 0,5; 0,75; 0,75 e 0,5. Os itens b) e c) valem 1,5 juntos: são a tabela de testes e o filtro pelo enunciado.
+- **O b) se responde com uma tabela.** Teste, $H_0$, $H_1$, e uma linha de objetivo. Seis linhas curtas valeram o item inteiro.
+- **O d) exige os polinômios escritos por extenso.** A forma compacta valeu 0,1 de 0,5. Escreva $(1-\phi_1B)(1-\Phi_1B^{12})(1-B)y_t=(1+\theta_1B)a_t$ e depois expanda.
+- **Na Q4, respostas curtas e diretas pontuam.** O a) de três linhas valeu 0,75; as seis frases do quadro (seção 5) cobrem o que faltou.
+- **No b), o professor cobrou a justificativa da constante**: anotou "E por que tem constante?". A resposta é a linha do $\phi_1$: $5{,}80\gt4{,}71$ rejeita $a_0=\gamma=0$, logo a constante fica. Escreva essa frase.
+
+Os pesos são inferidos das margens de uma única prova: os do a) e do b) da Q4 podem ser 1,0 e 1,5, mas não dá para ter certeza.
+
 <!-- conferência numérica
 | chave_R | nota |
 |---|---|
