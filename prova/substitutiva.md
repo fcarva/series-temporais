@@ -80,6 +80,7 @@ $$
 | dom, 06/12 | refazer a **Q2 b)** com a coluna dos auxiliares e a **Q1** inteira; conferir com a [resolução](p1_resolucao.md) | $\gamma_0=1{,}5\sigma^2$ e o modelo $(1,1,1)(1,0,0)_{12}$ saem sem olhar |
 | seg, 07/12 | a **prova gêmea** abaixo, em 1h50, cronometrada; corrigir pela rubrica e lançar no [log](log_erros.md) | nota pela rubrica |
 | ter, 08/12 | refazer só os itens errados da gêmea; reler a seção 4 da correção (aula do café); a P1 original de novo, em 1 hora | P1 original inteira sem consulta |
+| todo dia | 15 minutos de [definição e interpretação](interpretacao.md#5-como-treinar-interpretação-15-minutos-por-dia) | cinco definições em voz alta e três frases de sentido |
 | qua, 09/12 | de manhã, só os três moldes e a tabela de decisão; nada de questão nova | — |
 
 A data de 09/12 é a que entendi da sua mensagem; se a prova for em outro dia, o plano desliza junto.
