@@ -654,4 +654,94 @@ registrar("pv_sub_q4_kpss_short", as.numeric(0.842 > 0.463))        # 1 = rejeit
 A <- matrix(c(1, -0.8, -0.8, 1), 2); b <- c(0.86, -0.3); ge <- solve(A, b)
 registrar("pv_p1_err_g0", ge[1]); registrar("pv_p1_err_g1", ge[2]); registrar("pv_p1_err_g2", 0.8 * ge[2] - 0.1)
 
+## ===================================================================================
+## AULA PRÁTICA DO CAFÉ (01/12) — o roteiro do professor refeito com os mesmos dados
+## Exportações de café, trimestral, 1977T1–2008T4 (Ipeadata); dados/cafe_trimestral.csv
+## ===================================================================================
+cafe <- utils::read.csv(caminho_repo("dados", "cafe_trimestral.csv"))
+yc <- stats::ts(cafe$expor_cafe, start = c(1977, 1), frequency = 4)
+registrar("pv_cafe_n", length(yc)); registrar("pv_cafe_media", mean(yc))
+
+## Passo 1: sazonalidade (dummies trimestrais e teste OCSB) -> D = 0
+fd <- summary(forecast::tslm(yc ~ season))$fstatistic
+registrar("pv_cafe_dummy_F", fd[1]); registrar("pv_cafe_dummy_p", stats::pf(fd[1], fd[2], fd[3], lower.tail = FALSE))
+registrar("pv_cafe_nsdiffs", forecast::nsdiffs(yc, test = "ocsb"))
+dc <- forecast::mstl(yc); Rc <- dc[, "Remainder"]
+registrar("pv_cafe_forca_s", max(0, 1 - stats::var(Rc) / stats::var(dc[, "Seasonal4"] + Rc)))
+registrar("pv_cafe_forca_t", max(0, 1 - stats::var(Rc) / stats::var(dc[, "Trend"] + Rc)))
+
+## Passo 2: a cadeia do Dickey-Fuller (defasagens pelo AIC, máximo de 14)
+c3 <- urca::ur.df(yc, type = "trend", lags = 14, selectlags = "AIC")
+c2 <- urca::ur.df(yc, type = "drift", lags = 14, selectlags = "AIC")
+c1 <- urca::ur.df(yc, type = "none", lags = 14, selectlags = "AIC")
+registrar("pv_cafe_tau3", c3@teststat[1, "tau3"]); registrar("pv_cafe_phi2", c3@teststat[1, "phi2"])
+registrar("pv_cafe_phi3", c3@teststat[1, "phi3"])
+registrar("pv_cafe_tau3_c5", c3@cval["tau3", "5pct"]); registrar("pv_cafe_tau3_c10", c3@cval["tau3", "10pct"])
+registrar("pv_cafe_phi3_c5", c3@cval["phi3", "5pct"]); registrar("pv_cafe_phi3_c10", c3@cval["phi3", "10pct"])
+registrar("pv_cafe_p", sum(grepl("z.diff.lag", rownames(coef(c2@testreg)))))      # defasagens escolhidas: 2
+registrar("pv_cafe_tau2", c2@teststat[1, "tau2"]); registrar("pv_cafe_phi1", c2@teststat[1, "phi1"])
+registrar("pv_cafe_tau2_c5", c2@cval["tau2", "5pct"]); registrar("pv_cafe_tau2_c1", c2@cval["tau2", "1pct"])
+registrar("pv_cafe_phi1_c5", c2@cval["phi1", "5pct"])
+registrar("pv_cafe_tau1", c1@teststat[1, "tau1"]); registrar("pv_cafe_tau1_c5", c1@cval["tau1", "5pct"])
+cf2 <- coef(c2@testreg)
+registrar("pv_cafe_a0", cf2["(Intercept)", "Estimate"]); registrar("pv_cafe_gamma", cf2["z.lag.1", "Estimate"])
+registrar("pv_cafe_mu_impl", -cf2["(Intercept)", "Estimate"] / cf2["z.lag.1", "Estimate"])   # a0 = -gamma*mu
+registrar("pv_cafe_b1", cf2["z.diff.lag1", "Estimate"]); registrar("pv_cafe_b1_t", cf2["z.diff.lag1", "t value"])
+registrar("pv_cafe_gamma_p3", coef(c3@testreg)["z.lag.1", "Pr(>|t|)"])        # p-valor da t de Student: não vale
+registrar("pv_cafe_rejeita_tau2", as.numeric(c2@teststat[1, "tau2"] < c2@cval["tau2", "5pct"]))
+
+## Q4 a) no código: o mesmo teste sem as defasagens de Delta y
+c2_0 <- urca::ur.df(yc, type = "drift", lags = 0)
+lb_df <- function(obj, K = 8) stats::Box.test(stats::residuals(obj@testreg), lag = K, type = "Ljung-Box")$p.value
+registrar("pv_cafe_tau2_sem", c2_0@teststat[1, "tau2"])
+registrar("pv_cafe_lb_sem", lb_df(c2_0)); registrar("pv_cafe_lb_com", lb_df(c2))
+
+## KPSS: a nula invertida, e a sensibilidade à janela
+k_s <- urca::ur.kpss(yc, type = "mu", lags = "short"); k_l <- urca::ur.kpss(yc, type = "mu", lags = "long")
+registrar("pv_cafe_kpss_short", k_s@teststat); registrar("pv_cafe_kpss_long", k_l@teststat)
+registrar("pv_cafe_kpss_lag_s", k_s@lag); registrar("pv_cafe_kpss_lag_l", k_l@lag)
+registrar("pv_cafe_kpss_c5", k_s@cval[1, "5pct"])
+
+## Passo 3: candidatos com d = 0 e, só para comparar, o melhor com d = 1
+ll_k <- function(m) c(AIC = stats::AIC(m), BIC = stats::BIC(m))
+m100 <- forecast::Arima(yc, order = c(1, 0, 0)); m200 <- forecast::Arima(yc, order = c(2, 0, 0))
+m101 <- forecast::Arima(yc, order = c(1, 0, 1)); m112 <- forecast::Arima(yc, order = c(1, 1, 2))
+registrar("pv_cafe_aic_100", ll_k(m100)["AIC"]); registrar("pv_cafe_aic_200", ll_k(m200)["AIC"])
+registrar("pv_cafe_aic_101", ll_k(m101)["AIC"]); registrar("pv_cafe_bic_100", ll_k(m100)["BIC"])
+registrar("pv_cafe_bic_200", ll_k(m200)["BIC"]); registrar("pv_cafe_bic_101", ll_k(m101)["BIC"])
+registrar("pv_cafe_aic_112", ll_k(m112)["AIC"])
+registrar("pv_cafe_ar1", coef(m101)["ar1"]); registrar("pv_cafe_ma1", coef(m101)["ma1"])     # sinal positivo
+registrar("pv_cafe_mean", coef(m101)["intercept"]); registrar("pv_cafe_s2", m101$sigma2)
+registrar("pv_cafe_raiz_ar", 1 / coef(m101)["ar1"]); registrar("pv_cafe_raiz_ma", abs(-1 / coef(m101)["ma1"]))
+
+## Passo 4: diagnóstico dos resíduos do ARIMA(1,0,1)
+rc <- stats::residuals(m101); nr <- length(rc)
+lbc <- stats::Box.test(rc, lag = 8, type = "Ljung-Box", fitdf = 2)
+registrar("pv_cafe_lb_q", lbc$statistic); registrar("pv_cafe_lb_gl", lbc$parameter); registrar("pv_cafe_lb_p", lbc$p.value)
+zc <- rc - mean(rc); ass <- mean(zc^3) / mean(zc^2)^1.5; cur <- mean(zc^4) / mean(zc^2)^2
+jb <- nr / 6 * (ass^2 + (cur - 3)^2 / 4)
+registrar("pv_cafe_ass", ass); registrar("pv_cafe_cur", cur); registrar("pv_cafe_jb", jb)
+registrar("pv_cafe_jb_p", stats::pchisq(jb, 2, lower.tail = FALSE)); registrar("pv_cafe_qui2_2", stats::qchisq(0.95, 2))
+registrar("pv_cafe_qui2_6", stats::qchisq(0.95, 6))
+registrar("pv_cafe_ml_p", stats::Box.test(rc^2, lag = 8, type = "Ljung-Box")$p.value)       # McLeod-Li: ARCH
+
+## Passo 5: previsão fora da amostra (treino até 2006T4, teste 2007T1-2008T4)
+tr <- stats::window(yc, end = c(2006, 4)); te <- stats::window(yc, start = c(2007, 1))
+ac0 <- forecast::accuracy(forecast::forecast(forecast::Arima(tr, order = c(1, 0, 1)), h = 8), te)
+ac1 <- forecast::accuracy(forecast::forecast(forecast::Arima(tr, order = c(1, 1, 2)), h = 8), te)
+registrar("pv_cafe_rmse_d0", ac0["Test set", "RMSE"]); registrar("pv_cafe_mape_d0", ac0["Test set", "MAPE"])
+registrar("pv_cafe_rmse_d1", ac1["Test set", "RMSE"]); registrar("pv_cafe_mape_d1", ac1["Test set", "MAPE"])
+
+## P1, Q2 e Q3 pelas funções do R que a aula usa (conferência das contas à mão)
+registrar("pv_p1_q2_psi3", stats::ARMAtoMA(ar = 0.8, ma = c(-0.3, -0.1), lag.max = 3)[3])    # 0,24
+registrar("pv_p1_q2_g0_psi", sum(stats::ARMAtoMA(ar = 0.8, ma = c(-0.3, -0.1), lag.max = 400)^2) + 1)
+registrar("pv_p1_q2_rho4", stats::ARMAacf(ar = 0.8, ma = c(-0.3, -0.1), lag.max = 4)[5])
+registrar("pv_p1_q2_g4", 0.8 * acvf_arma(0.8, c(0.3, 0.1), 1, lag.max = 3)[4])
+## Q3 como ARMA(1,1): w_t = z_t - 0,5 z_{t-1} = e_t + 2 v_t - v_{t-1} é um MA(1)
+gw0 <- 1 + 4 + 1; gw1 <- -2
+th_z <- (-3 + sqrt(5)) / 2                                 # raiz invertível de th^2 + 3 th + 1 = 0
+registrar("pv_p1_q3_gw0", gw0); registrar("pv_p1_q3_gw1", gw1); registrar("pv_p1_q3_rhow1", gw1 / gw0)
+registrar("pv_p1_q3_theta", th_z); registrar("pv_p1_q3_s2u", gw1 / th_z)
+registrar("pv_p1_q3_rho1_arma", stats::ARMAacf(ar = 0.5, ma = th_z, lag.max = 1)[2])
+
 gravar_resultados("pv")

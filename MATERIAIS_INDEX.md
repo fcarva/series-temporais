@@ -48,3 +48,4 @@ Lista de leituras do curso: [leituras_2026.xlsx](materiais/leituras_2026.xlsx).
 | Id | Fonte | Arquivo |
 |---|---|---|
 | INPC | IBGE, SIDRA, tabela 1736 (variáveis 44 e 2289) | [dados/inpc.csv](dados/inpc.csv), versionado, atualizado por `scripts/baixar_inpc.R` |
+| CAFE | Ipeadata, exportações de café, trimestral, 1977T1–2008T4 (a série da aula prática de 01/12) | [dados/cafe_trimestral.csv](dados/cafe_trimestral.csv), versionado; usado em [prova/codigo_professor.md](prova/codigo_professor.md) |

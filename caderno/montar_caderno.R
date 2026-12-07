@@ -576,9 +576,32 @@ volume_substitutiva <- function() {
   }
 }
 
+# O material completo da P1 (para a substitutiva): um volume só, mais a Q2 e o código à parte
+volume_p1final <- function() {
+  partes <- list(
+    "A prova, a correção e a resposta de cada questão" = c("prova/p1_material_completo.md"),
+    "As questões de conta, sem pulo" = c("prova/q2_derivacao_completa.md", "prova/q3_derivacao_completa.md"),
+    "As questões de texto, no R" = c("prova/codigo_professor.md"),
+    "A correção, item por item" = c("prova/correcao_p1.md"),
+    "Treino" = c("prova/substitutiva.md", "prova/substitutiva_gabarito.md"))
+  md <- file.path(BUILD, "p1_material_completo.md"); montar_md(partes, md)
+  capa("P1: o material completo", "A prova, a correção, a resolução linha por linha e o código do professor",
+       file.path(BUILD, "capa_p1final.tex"))
+  compilar("caderno_p1_material_completo", md, file.path(BUILD, "capa_p1final.tex"), OPC_IMPRESSAO, passes = 3, impressao = TRUE)
+  itens <- list(
+    list("q2_derivacao_completa", "caderno_q2_derivacao_completa", "Questão 2 da P1", "A derivação completa, linha por linha, sem pulo"),
+    list("codigo_professor", "caderno_codigo_professor", "O código do professor", "A aula prática do café, ligada a cada item da P1"))
+  for (it in itens) {
+    md <- file.path(BUILD, paste0(it[[1]], ".md"))
+    writeLines(enc2utf8(preparar_nota(file.path("prova", paste0(it[[1]], ".md")))), md, useBytes = TRUE)
+    cp <- file.path(BUILD, paste0("capa_", it[[1]], ".tex")); capa(it[[3]], it[[4]], cp)
+    compilar(it[[2]], md, cp, OPC_IMPRESSAO[!OPC_IMPRESSAO %in% c("--toc", "--toc-depth=1")], passes = 2, impressao = TRUE)
+  }
+}
+
 ## ---- execução ------------------------------------------------------------------------
 alvos <- commandArgs(trailingOnly = TRUE)
-if (!length(alvos)) alvos <- c("teoria", "lista", "trabalho", "lista01", "guia", "prova", "simulados", "comentada", "amao", "amao_blocos", "apostila", "completo", "correcao", "basico", "naoerrar", "simulado02", "plano", "quadro", "auditoria", "correcao5", "vespera", "p1", "substitutiva")
+if (!length(alvos)) alvos <- c("teoria", "lista", "trabalho", "lista01", "guia", "prova", "simulados", "comentada", "amao", "amao_blocos", "apostila", "completo", "correcao", "basico", "naoerrar", "simulado02", "plano", "quadro", "auditoria", "correcao5", "vespera", "p1", "substitutiva", "p1final")
 cat("pandoc:  ", PANDOC, "\nlualatex:", LUALATEX, "\n")
 if ("teoria" %in% alvos) volume_teoria()
 if ("lista" %in% alvos) volume_lista()
@@ -602,5 +625,6 @@ if ("correcao5" %in% alvos) volume_correcao5()
 if ("vespera" %in% alvos) volume_vespera()
 if ("p1" %in% alvos) volume_p1()
 if ("substitutiva" %in% alvos) volume_substitutiva()
+if ("p1final" %in% alvos) volume_p1final()
 if ("plano" %in% alvos) volume_plano()
 cat("\nPDFs em caderno/pdf/\n")

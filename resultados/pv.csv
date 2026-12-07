@@ -514,3 +514,77 @@ pv_sub_q4_kpss_short,            1
 pv_p1_err_g0,1.72222222222
 pv_p1_err_g1,1.07777777778
 pv_p1_err_g2,0.762222222222
+pv_cafe_n,          128
+pv_cafe_media, 108.58265625
+pv_cafe_dummy_F,0.0872914490502
+pv_cafe_dummy_p,0.966892920566
+pv_cafe_nsdiffs,            0
+pv_cafe_forca_s,0.240757555435
+pv_cafe_forca_t,0.94925794392
+pv_cafe_tau3,-2.83092549988
+pv_cafe_phi2,2.86494048858
+pv_cafe_phi3,4.29014472906
+pv_cafe_tau3_c5,        -3.43
+pv_cafe_tau3_c10,        -3.13
+pv_cafe_phi3_c5,         6.49
+pv_cafe_phi3_c10,         5.47
+pv_cafe_p,            2
+pv_cafe_tau2,-2.92821591224
+pv_cafe_phi1, 4.2945521803
+pv_cafe_tau2_c5,        -2.88
+pv_cafe_tau2_c1,        -3.46
+pv_cafe_phi1_c5,         4.63
+pv_cafe_tau1,-1.04676150864
+pv_cafe_tau1_c5,        -1.95
+pv_cafe_a0,13.7492563537
+pv_cafe_gamma,-0.139619089105
+pv_cafe_mu_impl,98.4769091522
+pv_cafe_b1,0.261653049272
+pv_cafe_b1_t,2.87545580719
+pv_cafe_gamma_p3,0.00553667191686
+pv_cafe_rejeita_tau2,            1
+pv_cafe_tau2_sem,-2.88823966902
+pv_cafe_lb_sem,0.16543006474
+pv_cafe_lb_com,0.953072945826
+pv_cafe_kpss_short,0.841903065288
+pv_cafe_kpss_long,0.451614293865
+pv_cafe_kpss_lag_s,            4
+pv_cafe_kpss_lag_l,           12
+pv_cafe_kpss_c5,        0.463
+pv_cafe_aic_100,1137.14211118
+pv_cafe_aic_200,1131.54759307
+pv_cafe_aic_101,1129.78079197
+pv_cafe_bic_100,1145.69820197
+pv_cafe_bic_200,1142.95571413
+pv_cafe_bic_101,1141.18891303
+pv_cafe_aic_112,1121.98967557
+pv_cafe_ar1,0.833863018799
+pv_cafe_ma1,0.323519271492
+pv_cafe_mean,111.626560482
+pv_cafe_s2,378.369433572
+pv_cafe_raiz_ar,1.19923773744
+pv_cafe_raiz_ma,3.09100597126
+pv_cafe_lb_q,2.98448355614
+pv_cafe_lb_gl,            6
+pv_cafe_lb_p,0.810791777132
+pv_cafe_ass,1.49979266975
+pv_cafe_cur,11.9395287984
+pv_cafe_jb, 474.20099918
+pv_cafe_jb_p,1.06797570102e-103
+pv_cafe_qui2_2,5.99146454711
+pv_cafe_qui2_6,12.5915872437
+pv_cafe_ml_p,0.838140261455
+pv_cafe_rmse_d0,18.9578561347
+pv_cafe_mape_d0,12.8476069166
+pv_cafe_rmse_d1,32.8436580991
+pv_cafe_mape_d1,23.3259807565
+pv_p1_q2_psi3,         0.24
+pv_p1_q2_g0_psi,          1.5
+pv_p1_q2_rho4,0.247466666667
+pv_p1_q2_g4,       0.3712
+pv_p1_q3_gw0,            6
+pv_p1_q3_gw1,           -2
+pv_p1_q3_rhow1,-0.333333333333
+pv_p1_q3_theta,-0.38196601125
+pv_p1_q3_s2u, 5.2360679775
+pv_p1_q3_rho1_arma,        0.125
