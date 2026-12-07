@@ -565,6 +565,7 @@ volume_substitutiva <- function() {
     list("correcao_p1", "caderno_correcao_p1", "P1 de 05/11", "A correção definitiva, pela folha corrigida"),
     list("interpretacao", "caderno_interpretacao", "Entender e dizer", "Definição e interpretação de cada item da P1"),
     list("contas_linha_a_linha", "caderno_contas_linha_a_linha", "As contas, linha por linha", "Uma operação por linha, com o algoritmo e a conferência de cada conta"),
+    list("q3_derivacao_completa", "caderno_q3_derivacao_completa", "Questão 3 da P1", "A derivação completa, linha por linha, sem pulo"),
     list("substitutiva", "caderno_substitutiva", "Substitutiva de 09/12", "O plano, os três moldes e a prova gêmea da P1"),
     list("substitutiva_gabarito", "caderno_substitutiva_gabarito", "Prova gêmea", "Gabarito linha a linha, com rubrica"))
   for (it in itens) {

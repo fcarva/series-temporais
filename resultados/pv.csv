@@ -476,6 +476,10 @@ pv_p1_q3_gz1,0.666666666667
 pv_p1_q3_gz2,0.333333333333
 pv_p1_q3_gz3,0.166666666667
 pv_p1_q3_rho1,        0.125
+pv_p1_q3_rho2,       0.0625
+pv_p1_q3_rho3,      0.03125
+pv_p1_q3_sinal,         0.25
+pv_p1_q3_gx0_psi,1.33333333333
 pv_p1_q4_decisao,            2
 pv_p1_q4_normal,-1.64485362695
 pv_sub_q1_ma1,          0.5

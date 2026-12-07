@@ -407,7 +407,7 @@ $$
 \end{aligned}
 $$
 
-Os cruzados zeram porque $x_t$ é feito só de choques $\varepsilon$, e o enunciado diz que $\varepsilon$ e $v$ não se correlacionam em nenhuma data. A sua folha chegou até a linha (8). O que faltou vem agora.
+Os cruzados zeram porque $x_t$ é feito só de choques $\varepsilon$, e o enunciado diz que $\varepsilon$ e $v$ não se correlacionam em nenhuma data. A sua folha chegou até a linha (8). O que faltou vem agora. O $\tfrac43$ da linha (10) é o $\gamma_x(0)$ calculado na seção 7, linha (12); a [derivação completa da Q3](q3_derivacao_completa.md) refaz tudo num só lugar.
 
 $$
 \begin{aligned}

@@ -608,6 +608,10 @@ gz <- gx; gz[1] <- gz[1] + 4
 registrar("pv_p1_q3_gx0", gx[1]); registrar("pv_p1_q3_gz0", gz[1]); registrar("pv_p1_q3_gz1", gz[2])
 registrar("pv_p1_q3_gz2", gz[3]); registrar("pv_p1_q3_gz3", gz[4]); registrar("pv_p1_q3_rho1", gz[2] / gz[1])
 
+registrar("pv_p1_q3_rho2", gz[3] / gz[1]); registrar("pv_p1_q3_rho3", gz[4] / gz[1])
+registrar("pv_p1_q3_sinal", gx[1] / gz[1])                          # 0,25: fração da variância que é sinal
+registrar("pv_p1_q3_gx0_psi", sum(0.5^(2 * (0:200))))               # 4/3 pela soma dos pesos ao quadrado
+
 ## Q4: a cadeia do Dickey-Fuller com as estatísticas da prova
 registrar("pv_p1_q4_decisao", cadeia_df(-2.10, 2.40, NA, -1.20, 5.80, -1.20))
 registrar("pv_p1_q4_normal", stats::qnorm(0.05))
