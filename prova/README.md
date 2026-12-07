@@ -18,7 +18,7 @@ aliases:
 
 > [!IMPORTANT]
 > **Comece por aqui (07/12)**
-> O [material completo da P1](p1_material_completo.md) junta a prova, a correção, a resposta de cada questão como vai na folha e o plano até 09/12. As contas estão sem pulo na [Q2](q2_derivacao_completa.md) e na [Q3](q3_derivacao_completa.md), e a Q1 e a Q4 aparecem feitas no R em [o código do professor](codigo_professor.md). Em papel: `caderno_p1_material_completo.pdf`, na pasta `caderno/pdf/`.
+> O [material completo da P1](p1_material_completo.md) junta a prova, a correção, a resposta de cada questão como vai na folha e o plano até 09/12. As contas estão sem pulo na [Q2](q2_derivacao_completa.md) e na [Q3](q3_derivacao_completa.md), a Q1 e a Q4 têm a [resposta completa, para copiar e treinar](q1_q4_resposta_completa.md), e aparecem feitas no R em [o código do professor](codigo_professor.md). Em papel: `caderno_p1_material_completo.pdf`, na pasta `caderno/pdf/`.
 
 > [!IMPORTANT]
 > **Substitutiva (09/12)**
@@ -67,6 +67,7 @@ O que se sabe da prova: **5 ou 6 questões, de 1h50 a 2h, sem consulta, tiradas 
 | [interpretacao.md](interpretacao.md) | **entender e dizer**: a definição e a interpretação de cada item da P1, o método de três linhas e as perguntas de arguição |
 | [contas_linha_a_linha.md](contas_linha_a_linha.md) | **as contas da P1 sem pulo**: uma operação por linha, o algoritmo de cada conta, o ARMA(1,2) com letras e a lista de conferências |
 | [p1_material_completo.md](p1_material_completo.md) | **o ponto de entrada da P1**: a prova num quadro, as quatro questões com a resposta-modelo, a resolução do quadro e o que a folha tinha |
+| [q1_q4_resposta_completa.md](q1_q4_resposta_completa.md) | **a Q1 e a Q4 por extenso**: o que cada item pede, a resposta para copiar, o esqueleto, a escada de treino e as variações |
 | [q2_derivacao_completa.md](q2_derivacao_completa.md) | **a Q2 inteira, sem pulo**: raízes, os três auxiliares, o sistema, a recursão e a conferência pelos pesos $\psi_j$ |
 | [codigo_professor.md](codigo_professor.md) | **a aula prática do café (01/12)**: cada item da P1 com a função do R e a leitura da saída |
 | [q3_derivacao_completa.md](q3_derivacao_completa.md) | **a Q3 inteira, sem pulo**: de onde vem o $4/3$, os quatro termos, os dois casos de $k$ e as três condições |

@@ -20,7 +20,7 @@ aliases:
 
 # P1: o material completo
 
-Este é o ponto de entrada de tudo o que existe sobre a P1 de 05/11 e a substitutiva de 09/12. Ele junta, questão por questão, **o que se pediu, a resposta como vai na folha, a resolução do quadro do professor, o que a minha folha tinha e a regra que impede o erro de voltar**. As duas questões de conta têm a derivação inteira, sem pulo, em notas próprias: a [Q2](q2_derivacao_completa.md) e a [Q3](q3_derivacao_completa.md). As duas questões de texto, Q1 e Q4, estão completas aqui, e aparecem feitas no R em [o código do professor](codigo_professor.md).
+Este é o ponto de entrada de tudo o que existe sobre a P1 de 05/11 e a substitutiva de 09/12. Ele junta, questão por questão, **o que se pediu, a resposta como vai na folha, a resolução do quadro do professor, o que a minha folha tinha e a regra que impede o erro de voltar**. As duas questões de conta têm a derivação inteira, sem pulo, em notas próprias: a [Q2](q2_derivacao_completa.md) e a [Q3](q3_derivacao_completa.md). As duas questões de texto, Q1 e Q4, estão aqui na versão curta, têm a [resposta completa, com a escada de treino](q1_q4_resposta_completa.md), e aparecem feitas no R em [o código do professor](codigo_professor.md).
 
 ## 1. Como usar
 
@@ -300,6 +300,7 @@ A data de 09/12 é a que consta das anotações da substitutiva; se mudar, o pla
 |---|---|
 | [p1_resolucao.md](p1_resolucao.md) | a resolução feita no dia da prova, com rubrica por passo |
 | [correcao_p1.md](correcao_p1.md) | a correção pela folha devolvida, o quadro do professor e a prova nota 7 |
+| [q1_q4_resposta_completa.md](q1_q4_resposta_completa.md) | a Q1 e a Q4 por extenso: o que cada item pede, a resposta para copiar, o treino e as variações |
 | [q2_derivacao_completa.md](q2_derivacao_completa.md) | a Q2 sem pulo |
 | [q3_derivacao_completa.md](q3_derivacao_completa.md) | a Q3 sem pulo, com a origem do $\tfrac43$ |
 | [contas_linha_a_linha.md](contas_linha_a_linha.md) | cada conta como algoritmo, com a lista de conferências |

@@ -580,6 +580,7 @@ volume_substitutiva <- function() {
 volume_p1final <- function() {
   partes <- list(
     "A prova, a correção e a resposta de cada questão" = c("prova/p1_material_completo.md"),
+    "As questões de texto, a resposta completa" = c("prova/q1_q4_resposta_completa.md"),
     "As questões de conta, sem pulo" = c("prova/q2_derivacao_completa.md", "prova/q3_derivacao_completa.md"),
     "As questões de texto, no R" = c("prova/codigo_professor.md"),
     "A correção, item por item" = c("prova/correcao_p1.md"),
@@ -589,6 +590,7 @@ volume_p1final <- function() {
        file.path(BUILD, "capa_p1final.tex"))
   compilar("caderno_p1_material_completo", md, file.path(BUILD, "capa_p1final.tex"), OPC_IMPRESSAO, passes = 3, impressao = TRUE)
   itens <- list(
+    list("q1_q4_resposta_completa", "caderno_q1_q4_resposta_completa", "Questões 1 e 4 da P1", "A resposta completa, para copiar e depois escrever sozinho"),
     list("q2_derivacao_completa", "caderno_q2_derivacao_completa", "Questão 2 da P1", "A derivação completa, linha por linha, sem pulo"),
     list("codigo_professor", "caderno_codigo_professor", "O código do professor", "A aula prática do café, ligada a cada item da P1"))
   for (it in itens) {

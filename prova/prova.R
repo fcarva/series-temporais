@@ -615,6 +615,11 @@ registrar("pv_p1_q3_gx0_psi", sum(0.5^(2 * (0:200))))               # 4/3 pela s
 ## Q4: a cadeia do Dickey-Fuller com as estatísticas da prova
 registrar("pv_p1_q4_decisao", cadeia_df(-2.10, 2.40, NA, -1.20, 5.80, -1.20))
 registrar("pv_p1_q4_normal", stats::qnorm(0.05))
+# variantes de treino da nota q1_q4_resposta_completa (1 = sem raiz unitária, 2 = raiz unitária)
+registrar("pv_q14_var_a", cadeia_df(-3.80))                                  # tau3 rejeita: tendência-estacionária
+registrar("pv_q14_var_b", cadeia_df(-2.50, 3.10, NA, -3.20))                 # tau2 rejeita: estacionária em torno da média
+registrar("pv_q14_var_c", cadeia_df(-1.90, 2.20, NA, -1.50, 3.00, NA, -0.60)) # nada rejeita: passeio sem drift
+registrar("pv_q14_var_d", cadeia_df(-1.90, 2.20, NA, -1.50, 3.00, NA, -2.40)) # tau1 rejeita: estacionária de média zero
 
 ## ===================================================================================
 ## SUBSTITUTIVA (09/12) — prova gêmea da P1, com números novos
