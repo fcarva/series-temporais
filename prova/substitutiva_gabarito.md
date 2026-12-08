@@ -53,7 +53,7 @@ $$
 - **(8)** O modelo de $d=0$ contradiz a raiz unitária.
 - **(9)** **A armadilha desta vez é dupla.** O menor AIC, 305, é de um modelo com $D=1$, que contradiz "sazonal estacionário". E ele nem é comparável: com $D$ diferente, a série modelada é outra.
 - **(10)** O modelo sem parte sazonal ignora o padrão sazonal.
-- **(11)** Sobra um. O AIC maior não importa: ele só desempata modelos que passaram pelo filtro e têm os mesmos $d$ e $D$.
+- **(11)** Sobra um. O AIC maior não importa: ele só desempata modelos que passaram pelo filtro **inteiro**. Este passo é mais duro que o da P1: o $(1,1,0)(0,0,0)_4$ tem os mesmos $d$ e $D$ e AIC menor, e só cai por ignorar a sazonalidade que o enunciado afirma. Quem o escolhe pelo AIC, tendo eliminado os outros dois, faz jus à maior parte do item.
 - **(12)** Um fator por letra não nula: $d=1$ à esquerda; $q=1$ e $Q=1$ à direita. Sinal dos slides; na convenção da lista seria $(1-\theta L)(1-\Theta L^4)$.
 - **(13)** O produto dos dois MA gera o termo cruzado na defasagem **5**, com coeficiente $\theta\Theta$. Com $\theta=0{,}5$ e $\Theta=0{,}4$: 0,5; 0,4 e 0,2, e zero nas defasagens 2 e 3.
 

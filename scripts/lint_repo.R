@@ -147,7 +147,8 @@ if (dir.exists(file.path(RAIZ, ".git"))) {
                      "caderno/pdf/caderno_correcao_p1.pdf", "caderno/pdf/caderno_substitutiva.pdf",
                      "caderno/pdf/caderno_substitutiva_gabarito.pdf", "caderno/pdf/caderno_interpretacao.pdf",
                      "caderno/pdf/caderno_contas_linha_a_linha.pdf",
-                     "caderno/pdf/caderno_q3_derivacao_completa.pdf")
+                     "caderno/pdf/caderno_q3_derivacao_completa.pdf",
+                     "caderno/pdf/caderno_correcao_substitutiva.pdf")
   for (p in setdiff(grep("\\.(pdf|jpe?g)$|^materiais/", rastreados, value = TRUE), pdfs_proprios))
     E("arquivo proibido versionado: %s", p)
 }

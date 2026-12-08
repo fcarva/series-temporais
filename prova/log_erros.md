@@ -75,6 +75,12 @@ Os seis erros da P1 de Econometria I, com a ação traduzida para séries tempor
 | 05/11 | P1 Q2 b) | D/H | $E(y_t\varepsilon_{t-2})=-0{,}1\sigma^2$: zerou $0{,}8E(y_{t-1}\varepsilon_{t-2})$ | coluna dos três auxiliares, cada um a partir do anterior | 06/12 · 07/12 · 08/12 |
 | 05/11 | P1 Q2 b) | D/H | em $\gamma_1$, zerou $-0{,}1E(\varepsilon_{t-2}y_{t-1})$, que vale $-0{,}05\sigma^2$ | choque mais velho que o $y$ não zera: mesma distância, mesmo auxiliar | 06/12 · 07/12 · 08/12 |
 | 05/11 | P1 Q2 b) | D/N | $\sigma^2$ trocado por 1 no meio da conta | $\sigma^2$ em todas as linhas | 06/12 · 07/12 · 08/12 |
+| 07/12 | Gêmea G3 a) | D/A | $\gamma_x(k)=4(1/2)^k$ com $\phi=-0{,}5$: o sinal sumiu | escrever $(\phi)^k$ com parêntese; $\phi$ negativo alterna | 08/12 |
+| 07/12 | Gêmea G3 a), b) | C/A | $\gamma_z(0)=6$ calculado e depois trocado por 4; $\rho$ dividido por 4 | no quadro final, $k=0$ é a soma; $\rho$ divide por ela | 08/12 |
+| 07/12 | Gêmea G1 d) | D/A | $\phi L^2$ virou $\phi^2y_{t-1}$; faltou $=\varepsilon_t$ | $L^k$ vira defasagem $k$; coeficientes de $y$ somam 1 se $d=1$ | 08/12 |
+| 07/12 | Gêmea G1 c) | C/L | escolheu o modelo sem parte sazonal, pelo AIC | filtro em três linhas ($d$, $D$, sazonal) antes do AIC | 08/12 |
+| 07/12 | Gêmea G4 c) | T/V | KPSS só com as comparações: sem $H_0$ e sem a leitura com o ADF | três linhas: definição, números, sentido | 08/12 |
+| 07/12 | Gêmea G1 b) | T/E | Ljung-Box sem "$=0$" e sem $H_1$; ARCH fora da lista | tabela teste, $H_0$, $H_1$, objetivo | 08/12 |
 |  |  |  |  |  |  |
 
 ## Placar por causa
