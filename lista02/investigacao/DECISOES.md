@@ -25,31 +25,31 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | aberta |
 | D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | "Diagnóstico dos resíduos" | aberta |
 | D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | "Diagnóstico dos resíduos" | aberta |
-| D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | a investigar | aberta |
-| D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | a investigar | aberta |
-| D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | a investigar | aberta |
-| D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | a investigar | aberta |
-| D-A5.1 | k das equações marginais | fixo; por critério em cada equação; igual ao do ARDL | 3 | a investigar | aberta |
-| D-A5.2 | Erros-padrão do teste de λ | MQO; HC; HAC | MQO e HC | a investigar | aberta |
+| D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | `A3_bounds_test`, "O caso dos termos determinísticos" | aberta |
+| D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | `A3_bounds_test`, "Valores críticos: assintóticos ou exatos" | aberta |
+| D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | `A4_longo_prazo`, "Erros-padrão: MQO ou robustos" | aberta |
+| D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | `A4_longo_prazo`, "Multiplicadores de longo prazo" | aberta |
+| D-A5.1 | k das equações marginais | fixo; por critério em cada equação; igual ao do ARDL | 3 | `A5_exogeneidade_fraca`, "Quantas defasagens nas equações marginais" e "Sensibilidade a k" | aberta |
+| D-A5.2 | Erros-padrão do teste de λ | MQO; HC; HAC | MQO e HC | `A5_exogeneidade_fraca`, "As equações marginais" | aberta |
 
 ## Parte B
 
 | ID | Decisão | Opções | 1ª passada | Evidência | Estado |
 |---|---|---|---|---|---|
-| D-B1.1 | Testes e termos determinísticos por série | roteiro RS-VECM (PFAFF tab. 8.12); bateria própria | bateria própria | a investigar | aberta |
-| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | a investigar | aberta |
-| D-B1.3 | Termo determinístico no Johansen | `const`; `trend`; `none` | `trend` | a investigar | aberta |
-| D-B1.4 | `spec` do VECM | `transitory`; `longrun` | `transitory` | a investigar | aberta |
-| D-B1.5 | Posto r | 1; 2 | 1 | a investigar | aberta |
-| D-B1.6 | "VAR(p) padrão": em nível, e com qual termo determinístico | `const`; `both` | `both` | a investigar | aberta |
-| D-B2.1 | Normalização de β | em `rw` (PFAFF); em outra variável | `rw` | a investigar | aberta |
-| D-B2.2 | Estatística dos testes de causalidade | F da regressão; Wald robusto | F | a investigar | aberta |
-| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | a investigar | aberta |
-| D-B3.2 | Estimação | `direct`; `scoring` | `scoring` | a investigar | aberta |
-| D-B4.1 | Horizonte e replicações | horizonte 20, 40; `runs` 100, 500, 1000 | 40 e 1000 | a investigar | aberta |
-| D-B4.2 | Intervalo | 68%; 90%; 95% | 95% | a investigar | aberta |
-| D-B5.1 | Horizontes da FEVD | 1, 4, 8, 20, 40 | 1, 4, 8, 20, 40 | a investigar | aberta |
-| D-B5.2 | Ordenação alternativa | inverter `e` e `U`; ordem inversa | as duas | a investigar | aberta |
+| D-B1.1 | Testes e termos determinísticos por série | roteiro RS-VECM (PFAFF tab. 8.12); bateria própria | bateria própria | `B1_especificacao`, "Item (a): ordem de integração" | aberta |
+| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | `B1_especificacao`, "Item (b): defasagens do VAR em nível" | aberta |
+| D-B1.3 | Termo determinístico no Johansen | `const`; `trend`; `none` | `trend` | `B1_especificacao`, "Item (b): teste de Johansen" | aberta |
+| D-B1.4 | `spec` do VECM | `transitory`; `longrun` | `transitory` | `B1_especificacao`, "transitory ou longrun" | aberta |
+| D-B1.5 | Posto r | 1; 2 | 1 | `B1_especificacao`, "Item (b): teste de Johansen" | aberta |
+| D-B1.6 | "VAR(p) padrão": em nível, e com qual termo determinístico | `const`; `both` | `both` | `B1_especificacao`, "Item (c): VAR(p), autovalores e resíduos" | aberta |
+| D-B2.1 | Normalização de β | em `rw` (PFAFF); em outra variável | `rw` | `B2_vecm_granger`, "Normalização em prod" | aberta |
+| D-B2.2 | Estatística dos testes de causalidade | F da regressão; Wald robusto | F | `B2_vecm_granger`, "Item (c): causalidade de Granger no VECM" | aberta |
+| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | `B3_identificacao_recursiva`, "Outras bases para o SVAR"; `B4_impulso_resposta`, "O que muda com o VECM" | aberta |
+| D-B3.2 | Estimação | `direct`; `scoring` | `scoring` | `B3_identificacao_recursiva`, "scoring ou direct" | aberta |
+| D-B4.1 | Horizonte e replicações | horizonte 20, 40; `runs` 100, 500, 1000 | 40 e 1000 | `B4_impulso_resposta`, "Intervalo e replicações" | aberta |
+| D-B4.2 | Intervalo | 68%; 90%; 95% | 95% | `B4_impulso_resposta`, "Intervalo e replicações" | aberta |
+| D-B5.1 | Horizontes da FEVD | 1, 4, 8, 20, 40 | 1, 4, 8, 20, 40 | `B5_fevd_ordenacao`, "Item (a): a decomposição" | aberta |
+| D-B5.2 | Ordenação alternativa | inverter `e` e `U`; ordem inversa | as duas | `B5_fevd_ordenacao`, "Item (c): outra ordenação" | aberta |
 
 ## Como fechar uma decisão
 

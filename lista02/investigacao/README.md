@@ -48,6 +48,14 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `_modelo.qmd` | Esqueleto de um caderno de investigação. |
 | `A1_ordem_integracao.qmd` | Questão A.1: ordem de integração. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
+| `A3_bounds_test.qmd` | Questão A.3: *bounds test*, casos III, IV e V, para os dois candidatos da A.2. |
+| `A4_longo_prazo.qmd` | Questão A.4: multiplicadores de longo prazo, elasticidade unitária e velocidade de ajuste. |
+| `A5_exogeneidade_fraca.qmd` | Questão A.5: equações marginais e exogeneidade fraca. |
+| `B1_especificacao.qmd` | Questão B.1: ordem de integração, Johansen, VAR(p), autovalores e resíduos. |
+| `B2_vecm_granger.qmd` | Questão B.2: VECM, β, α e causalidade de Granger de curto e de longo prazo. |
+| `B3_identificacao_recursiva.qmd` | Questão B.3: SVAR recursivo na notação da lista e as três matrizes de covariância. |
+| `B4_impulso_resposta.qmd` | Questão B.4: respostas estruturais com *bootstrap*; VAR em nível e VECM. |
+| `B5_fevd_ordenacao.qmd` | Questão B.5: decomposição da variância e ordenações alternativas. |
 
 ## Comandos
 

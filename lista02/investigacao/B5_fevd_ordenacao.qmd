@@ -1,0 +1,295 @@
+---
+title: "Questão B.5: decomposição da variância e robustez à ordenação"
+subtitle: "Lista 02, Parte B · de onde vem a incerteza sobre o desemprego · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+A decomposição depende da forma reduzida (D-B1.2, D-B1.6, D-B3.1) e da ordenação.
+O caderno desenvolve o **ramo de referência** (VAR(3) em nível com constante e tendência) e compara ordenações e formas reduzidas.
+As decisões desta questão são D-B5.1 e D-B5.2.
+:::
+
+```{r}
+#| label: pacotes
+library(urca)  # ca.jo()
+library(vars)  # Canada, VAR(), SVAR(), fevd(), irf(), vec2var()
+```
+
+## O que a questão pede
+
+a. Calcular a decomposição da variância do erro de previsão (FEVD) das quatro variáveis, nos horizontes que se julgar relevantes, em uma tabela.
+b. Dizer quais choques explicam a variância do erro de previsão do desemprego em horizontes longos, e interpretar.
+c. Escolher outra ordenação, reestimar impulso-resposta e FEVD e comparar.
+
+## A economia por trás
+
+A impulso-resposta diz **como** a economia reage a um choque de tamanho típico.
+A decomposição da variância diz **quanto** cada choque importa: da incerteza sobre o desemprego daqui a $h$ trimestres, que fração vem de surpresas de tecnologia, de demanda por trabalho, do próprio desemprego e de salários.
+
+A pergunta por trás do item (b) é antiga: as flutuações do desemprego vêm de choques de tecnologia (a visão de ciclos reais), de choques de demanda por trabalho ou de choques de salário (a visão de que salário real alto demais gera desemprego)?
+Se o salário explica pouco da variância do desemprego, a história de desemprego clássico perde força nestes dados.
+
+O item (c) lembra que a resposta depende da hipótese de identificação.
+Com identificação recursiva, o choque que vem primeiro na ordem fica com toda a correlação contemporânea que divide com os seguintes.
+A B.3 mostrou onde isso pesa: a correlação entre os resíduos de emprego e de desemprego é de cerca de $-0{,}7$; as outras são pequenas.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| PFAFF | 57 | Decomposição da variância do erro de previsão no VAR |
+| PFAFF | 63 | FEVD no SVAR |
+| RS-SVAR | l.103-108 | `fevd()` sobre o objeto `svarest` |
+| RS-SVAR | l.109 em diante | Ordenação e Cholesky |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-B5.1 | Horizontes reportados | 1, 4, 8, 20 e 40 trimestres, ou um subconjunto |
+| D-B5.2 | Ordenação alternativa | trocar `e` e `U`; inverter toda a ordem; as duas |
+
+Herdadas e ainda abertas: D-B1.2, D-B1.6, D-B3.1.
+
+## Item (a): a decomposição {#sec-fevd}
+
+```{r}
+#| label: svar
+#| warning: false
+data(Canada)
+canada <- Canada[, c("prod", "e", "U", "rw")]
+var3   <- VAR(canada, p = 3, type = "both")
+
+Amat <- diag(4)
+Amat[lower.tri(Amat)] <- NA
+Bmat <- diag(NA, 4)
+svar <- SVAR(var3, Amat = Amat, Bmat = Bmat, estmethod = "scoring", max.iter = 1000)
+```
+
+```{r}
+#| label: fevd
+decomposicao <- fevd(svar, n.ahead = 40)
+# desemprego: uma linha por horizonte, uma coluna por choque; cada linha soma 1
+round(decomposicao$U[c(1, 4, 8, 20, 40), ], 3)
+```
+
+Como ler: no horizonte 1, a variância do erro de previsão do desemprego se divide entre os choques que o afetam no trimestre.
+O choque de salário tem parcela zero no horizonte 1 por construção: `rw` vem depois de `U` na ordem.
+
+```{r}
+#| label: tbl-fevd
+#| tbl-cap: "Decomposição da variância do erro de previsão (%), por variável e horizonte. Colunas: choque estrutural."
+horizontes <- c(1, 4, 8, 20, 40)
+tabela <- do.call(rbind, lapply(colnames(canada), function(v)
+  data.frame(variável = v, h = horizontes, 100 * decomposicao[[v]][horizontes, ], check.names = FALSE)))
+knitr::kable(tabela, digits = 1, row.names = FALSE)
+```
+
+```{r}
+#| label: fig-fevd
+#| fig-cap: "Decomposição da variância do erro de previsão de cada variável, do horizonte 1 ao 40."
+#| fig-height: 6.5
+par(mfrow = c(2, 2))
+for (v in colnames(canada)) {
+  barplot(t(100 * decomposicao[[v]]), col = pastel[1:4], border = NA, space = 0, main = v,
+          xlab = "horizonte (trimestres)", ylab = "%")
+  axis(1, at = c(1, 10, 20, 30, 40) - 0.5, labels = c(1, 10, 20, 30, 40))
+}
+legend("bottomright", legend = paste("choque de", colnames(canada)), fill = pastel[1:4], border = NA, bg = papel, cex = 0.8)
+```
+
+```{r}
+#| label: fevd-resumo
+#| include: false
+U40 <- 100 * decomposicao$U[40, ]; U1 <- 100 * decomposicao$U[1, ]
+maior40 <- names(which.max(U40))
+proprio <- sapply(colnames(canada), function(v) unname(100 * decomposicao[[v]][40, v]))
+bloco <- 100 * rowSums(decomposicao$U[, c("e", "U")])
+```
+
+::: {.resposta .pendente}
+**Item (a).** Depende de D-B1.2, D-B1.6, D-B3.1 e D-B5.1.
+No ramo de referência, a tabela pedida é a @tbl-fevd.
+Em dez anos, a parcela da variância de cada variável explicada pelo seu próprio choque é: `r paste0(names(proprio), " ", round(proprio), "%", collapse = ", ")`.
+:::
+
+## Item (b): o desemprego em horizontes longos {#sec-desemprego}
+
+No horizonte de 1 trimestre, o choque de emprego responde por `r round(U1[["e"]])`% da variância do erro de previsão do desemprego e o próprio choque de desemprego por `r round(U1[["U"]])`%.
+Em 40 trimestres, a divisão é: produtividade `r round(U40[["prod"]])`%, emprego `r round(U40[["e"]])`%, desemprego `r round(U40[["U"]])`%, salário real `r round(U40[["rw"]])`%.
+O maior componente no longo prazo é o choque de `r maior40`.
+
+A leitura econômica, neste ramo e nesta ordenação:
+
+- **No curto prazo, o desemprego é um fenômeno do próprio mercado de trabalho.** Emprego e desemprego, somados, respondem por `r round(bloco[1])`% da variância em 1 trimestre e por `r round(bloco[4])`% em 4. O choque de emprego (demanda por trabalho não explicada pela produtividade) é o principal.
+- **No longo prazo, a variância se espalha.** Em 40 trimestres o bloco emprego-desemprego fica com `r round(bloco[40])`%, e produtividade e salário real, que não pesavam nada no início, respondem juntos por `r round(U40[["prod"]] + U40[["rw"]])`%.
+- **Tecnologia e salário importam com defasagem.** A parcela da produtividade passa de `r round(U1[["prod"]])`% para `r round(U40[["prod"]])`% e a do salário real de `r round(U1[["rw"]])`% para `r round(U40[["rw"]])`%: são choques que chegam ao desemprego devagar, pelas decisões de contratação.
+
+A @sec-vecm mostra que a divisão de longo prazo é a parte menos robusta deste resultado.
+
+## Item (c): outra ordenação {#sec-ordenacao}
+
+Com identificação recursiva exata, o SVAR é a decomposição de Cholesky (B.3).
+O `fevd()` e o `irf()` aplicados diretamente ao VAR usam Cholesky na ordem das colunas, de modo que basta reordenar as colunas.
+
+```{r}
+#| label: equivalencia
+# conferência: FEVD do SVAR recursivo = FEVD de Cholesky do VAR na mesma ordem
+max(abs(decomposicao$U - fevd(var3, n.ahead = 40)$U))
+```
+
+Duas alternativas:
+
+- **Trocar emprego e desemprego**: $(prod, U, e, rw)$. É a troca que ataca a única correlação alta. A história muda: agora o desemprego reage primeiro (as demissões e a procura por trabalho se movem antes) e o emprego reage ao desemprego no trimestre.
+- **Inverter tudo**: $(rw, U, e, prod)$. O salário passa a ser predeterminado e a produtividade reage a tudo; é o extremo oposto da hipótese da lista.
+
+```{r}
+#| label: ordenacoes
+ordens <- list("prod, e, U, rw (lista)" = c("prod", "e", "U", "rw"),
+               "prod, U, e, rw"         = c("prod", "U", "e", "rw"),
+               "rw, U, e, prod"         = c("rw", "U", "e", "prod"))
+var_ordem  <- lapply(ordens, function(o) VAR(Canada[, o], p = 3, type = "both"))
+fevd_ordem <- lapply(var_ordem, fevd, n.ahead = 40)
+```
+
+```{r}
+#| label: tbl-ordenacao-U
+#| tbl-cap: "FEVD do desemprego (%) em três ordenações. As colunas estão sempre na ordem (prod, e, U, rw), para comparação."
+fevd_U <- do.call(rbind, lapply(names(ordens), function(o)
+  data.frame(ordenação = o, h = c(1, 8, 40), 100 * fevd_ordem[[o]]$U[c(1, 8, 40), colnames(canada)], check.names = FALSE)))
+knitr::kable(fevd_U, digits = 1, row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-ordenacao-todas
+#| tbl-cap: "Maior diferença (pontos percentuais) na FEVD em 40 trimestres entre a ordenação da lista e cada alternativa, por variável."
+diferenca <- sapply(names(ordens)[-1], function(o) sapply(colnames(canada), function(v)
+  max(abs(100 * fevd_ordem[[o]][[v]][40, colnames(canada)] - 100 * fevd_ordem[[1]][[v]][40, colnames(canada)]))))
+knitr::kable(diferenca, digits = 1)
+```
+
+```{r}
+#| label: ordenacao-resumo
+#| include: false
+e_lista <- fevd_U[fevd_U$ordenação == names(ordens)[1], ]; e_troca <- fevd_U[fevd_U$ordenação == names(ordens)[2], ]
+```
+
+Na ordenação da lista, o choque de emprego explica `r round(e_lista$e[1])`% da variância do desemprego no horizonte 1 e `r round(e_lista$e[3])`% no horizonte 40.
+Trocando emprego e desemprego, essas parcelas passam a `r round(e_troca$e[1])`% e `r round(e_troca$e[3])`%, e a do choque de desemprego vai de `r round(e_lista$U[3])`% para `r round(e_troca$U[3])`% no horizonte 40.
+A soma das parcelas de emprego e desemprego no horizonte 40 é `r round(e_lista$e[3] + e_lista$U[3])`% em uma ordenação e `r round(e_troca$e[3] + e_troca$U[3])`% na outra.
+
+A troca redistribui a variância **entre** os dois choques do bloco emprego-desemprego, e deixa iguais o total do bloco e as parcelas de produtividade e de salário real.
+Isso é exato, e não aproximado: `prod` continua em primeiro e `rw` em último, e o primeiro e o último choque de uma ordenação recursiva não dependem da ordem das variáveis do meio.
+Na ordem invertida, todos os choques mudam; ainda assim, as parcelas de produtividade e salário no desemprego em 40 trimestres ficam em `r round(fevd_U$prod[9])`% e `r round(fevd_U$rw[9])`%, contra `r round(fevd_U$prod[3])`% e `r round(fevd_U$rw[3])`% na ordem da lista.
+
+### As respostas ao impulso nas duas ordenações
+
+```{r}
+#| label: irf-ordenacao
+#| cache: true
+#| warning: false
+# respostas de Cholesky, com intervalo de 95% por bootstrap (1000 replicações)
+var_lista <- var_ordem[[1]]
+var_troca <- var_ordem[[2]]
+set.seed(2026); irf_lista <- irf(var_lista, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 1000, ci = 0.95)
+set.seed(2026); irf_troca <- irf(var_troca, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 1000, ci = 0.95)
+```
+
+```{r}
+#| label: fig-ordenacao
+#| fig-cap: "Respostas cruzadas de emprego e desemprego nas duas ordenações, com intervalos de 95%. Cor 1: ordenação da lista. Cor 2: emprego e desemprego trocados."
+#| fig-height: 6.5
+# as duas ordenações no mesmo painel
+duas <- function(choque, variavel) {
+  h <- 0:40
+  a <- irf_lista; b <- irf_troca
+  plot(h, a$irf[[choque]][, variavel], type = "n", xlab = "", ylab = "", main = paste(choque, "→", variavel),
+       ylim = range(0, a$Lower[[choque]][, variavel], a$Upper[[choque]][, variavel],
+                    b$Lower[[choque]][, variavel], b$Upper[[choque]][, variavel]))
+  polygon(c(h, rev(h)), c(a$Lower[[choque]][, variavel], rev(a$Upper[[choque]][, variavel])),
+          col = adjustcolor(pastel[1], alpha.f = 0.3), border = NA)
+  polygon(c(h, rev(h)), c(b$Lower[[choque]][, variavel], rev(b$Upper[[choque]][, variavel])),
+          col = adjustcolor(pastel[2], alpha.f = 0.3), border = NA)
+  abline(h = 0, lty = 3)
+  lines(h, a$irf[[choque]][, variavel], col = 1, lwd = 2)
+  lines(h, b$irf[[choque]][, variavel], col = 2, lwd = 2, lty = 2)
+}
+par(mfrow = c(2, 2))
+duas("e", "U"); duas("U", "U"); duas("e", "e"); duas("U", "e")
+legend("bottomright", legend = c("prod, e, U, rw", "prod, U, e, rw"), col = 1:2, lwd = 2, lty = 1:2, bty = "n", cex = 0.85)
+```
+
+```{r}
+#| label: tbl-impacto
+#| tbl-cap: "Respostas no impacto (h = 0) dentro do bloco emprego-desemprego, nas duas ordenações."
+impacto <- rbind(
+  "prod, e, U, rw" = c(irf_lista$irf$e[1, "U"], irf_lista$irf$U[1, "U"], irf_lista$irf$e[1, "e"], irf_lista$irf$U[1, "e"]),
+  "prod, U, e, rw" = c(irf_troca$irf$e[1, "U"], irf_troca$irf$U[1, "U"], irf_troca$irf$e[1, "e"], irf_troca$irf$U[1, "e"]))
+colnames(impacto) <- c("e → U", "U → U", "e → e", "U → e")
+knitr::kable(impacto, digits = 3)
+```
+
+```{r}
+#| label: fora-do-bloco
+# as respostas a choques de produtividade não dependem da troca: prod vem primeiro nas duas
+max(abs(irf_lista$irf$prod[, colnames(canada)] - irf_troca$irf$prod[, colnames(canada)]))
+```
+
+No impacto, a diferença é só de quem leva o zero: na ordem da lista, o emprego não reage ao choque de desemprego; na troca, o desemprego não reage ao choque de emprego (@tbl-impacto).
+As respostas ao choque de produtividade são idênticas nas duas ordenações, porque `prod` vem primeiro em ambas e a ordem relativa das variáveis seguintes não afeta o primeiro choque.
+O mesmo vale para o choque de salário, que vem por último em ambas.
+
+::: {.resposta .pendente}
+**Item (b).** Depende de D-B1.2, D-B1.6, D-B3.1 e da ordenação.
+No ramo de referência e na ordenação da lista, em 40 trimestres a variância do erro de previsão do desemprego se divide em: produtividade `r round(U40[["prod"]])`%, emprego `r round(U40[["e"]])`%, desemprego `r round(U40[["U"]])`%, salário real `r round(U40[["rw"]])`%.
+O que é robusto às ordenações examinadas: no curto prazo, quase toda a variância vem do bloco emprego-desemprego; no longo prazo, produtividade e salário real respondem, cada um, por algo entre um quinto e um terço.
+O que não é robusto à forma reduzida: no VECM, o choque de emprego domina também no longo prazo e o salário real quase desaparece (@tbl-vecm).
+A leitura: o desemprego é dominado, no ciclo, por choques do lado das quantidades do mercado de trabalho; o peso de tecnologia e salários no longo prazo depende de se impor ou não a cointegração.
+
+**Item (c).** Mesmas dependências, mais D-B5.2.
+Trocar emprego e desemprego muda a divisão **dentro** do bloco (@tbl-ordenacao-U): a parcela que a lista atribui ao choque de emprego passa em boa parte ao choque de desemprego.
+As respostas a choques de produtividade e de salário e as parcelas desses choques ficam iguais.
+A conclusão que depende da ordenação é qual dos dois, emprego ou desemprego, é a fonte primária das flutuações de curto prazo; a que não depende é o tamanho do bloco e o papel de tecnologia e salário.
+:::
+
+## O que muda com o VECM {#sec-vecm}
+
+```{r}
+#| label: tbl-vecm
+#| tbl-cap: "FEVD do desemprego (%) no VAR(3) em nível e no VECM com r = 1, ordenação da lista."
+vecm_nivel <- vec2var(ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1)
+fevd_vecm  <- fevd(vecm_nivel, n.ahead = 40)
+bases <- rbind(
+  data.frame(base = "VAR(3) em nível", h = horizontes, 100 * decomposicao$U[horizontes, ], check.names = FALSE),
+  data.frame(base = "VECM, r = 1",     h = horizontes, 100 * fevd_vecm$U[horizontes, ],    check.names = FALSE))
+knitr::kable(bases, digits = 1, row.names = FALSE)
+```
+
+Em 40 trimestres, a parcela do choque de emprego na variância do desemprego é `r round(bases$e[5])`% no VAR em nível e `r round(bases$e[10])`% no VECM; a de produtividade, `r round(bases$prod[5])`% e `r round(bases$prod[10])`%; a de salário real, `r round(bases$rw[5])`% e `r round(bases$rw[10])`%.
+Até 4 trimestres as duas bases quase coincidem.
+Depois se separam: no VECM o choque de emprego tem efeito permanente sobre o desemprego (B.4) e continua dominante; no VAR em nível o seu efeito se dissipa e reverte, e a variância de longo prazo é redistribuída para produtividade e salário.
+A resposta ao item (b) depende mais de D-B3.1 do que da ordenação.
+
+## Quadro da evidência {#sec-quadro}
+
+| Conclusão | Depende da ordenação? | Depende da forma reduzida? |
+|---|---|---|
+| No curto prazo, o desemprego é explicado pelo bloco emprego-desemprego | não | não |
+| Qual dos dois choques do bloco domina | **sim** | não |
+| Parcelas de produtividade e de salário no desemprego | não, na troca de `e` e `U`; pouco, na ordem invertida | **sim**, em horizontes longos |
+| Quem domina o desemprego em 40 trimestres | pouco | **sim** (@tbl-vecm) |
+
+## Em aberto
+
+**D-B5.1, horizontes.** 1, 4 e 8 mostram o ciclo; 20 e 40 mostram o longo prazo. Com raízes próximas de 1, as parcelas ainda mudam entre 20 e 40 (@fig-fevd), o que justifica reportar os dois.
+
+**D-B5.2, ordenação alternativa.** A troca de `e` e `U` é a mais informativa: muda só a hipótese que os dados tornam relevante, e tem uma história econômica defensável. A ordem invertida serve de teste de estresse, mas contraria a justificativa da lista (produtividade predeterminada). A lista pede uma; reportar as duas custa uma tabela.
+
+**Ligação com D-B3.1.** Em horizontes longos, a forma reduzida pesa mais que a ordenação.

@@ -1,0 +1,486 @@
+---
+title: "Questão B.1: especificação do sistema"
+subtitle: "Lista 02, Parte B · o mercado de trabalho canadense · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+Este caderno abre a Parte B.
+Ele mostra as alternativas de teste, de defasagem e de termo determinístico lado a lado.
+As decisões desta questão são D-B1.1 a D-B1.6, todas abertas em `DECISOES.md`.
+:::
+
+```{r}
+#| label: pacotes
+library(urca)  # ur.df(), ur.kpss(), ca.jo(), cajorls(), blrtest()
+library(vars)  # Canada, VARselect(), VAR(), roots(), serial.test(), normality.test(), arch.test()
+```
+
+## O que a questão pede
+
+a. Dizer a ordem de integração de cada uma das quatro séries, justificando testes e especificações.
+b. Testar cointegração pelo procedimento de Johansen, justificando defasagens e termos determinísticos; dizer o posto $r$ e se traço e autovalor máximo concordam.
+c. Escolher $p$, estimar o VAR($p$), calcular os módulos dos autovalores da matriz companheira e avaliar os resíduos (autocorrelação, normalidade, heterocedasticidade).
+d. Explicar o que acontece com os intervalos de confiança das funções impulso-resposta quando essas hipóteses sobre os resíduos falham.
+
+## A economia por trás
+
+As quatro séries descrevem um mercado de trabalho agregado: produtividade (`prod`), emprego (`e`), taxa de desemprego (`U`) e salário real (`rw`).
+A teoria que organiza a leitura é a de fixação de salários: no longo prazo, o salário real acompanha a produtividade e é contido pelo desemprego.
+Se essa relação existe, as séries podem vagar individualmente, mas não se afastam umas das outras para sempre: são **cointegradas**.
+
+A forma reduzida segue daí.
+
+| O que os dados dizem | Forma reduzida | Consequência |
+|---|---|---|
+| Todas estacionárias | VAR em nível | choques têm efeito transitório |
+| I(1) sem cointegração | VAR em diferenças | não há equilíbrio de longo prazo entre os níveis |
+| I(1) com cointegração de posto $r$ | VECM | $r$ relações de equilíbrio e $n - r$ tendências estocásticas comuns |
+
+Com $n = 4$, o posto $r$ diz quantas forças independentes empurram o sistema no longo prazo: $4 - r$.
+Com $r = 1$ haveria três tendências comuns (por exemplo tecnologia, oferta de trabalho e um choque de salários); com $r = 2$, duas.
+É uma afirmação sobre a estrutura da economia, e não só um detalhe técnico.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| RS-VECM | l.25-42 | Roteiro do ADF por série, com as defasagens de Pfaff |
+| PFAFF | 155-156 | Tabela 8.12 (raiz unitária) e tabela 8.13 (ordem do VAR) para estes dados |
+| PFAFF | 91-98, 135-141 | Johansen: traço, autovalor máximo e termos determinísticos |
+| RS-VECM | l.45-75 | `VARselect()`, diagnóstico por ordem e `ca.jo()` |
+| PFAFF | 38-49 | VAR: estabilidade, matriz companheira e testes de diagnóstico |
+| RS-VAR | l.24-57 | `VAR()`, `roots()`, `serial.test()`, `normality.test()`, `arch.test()` |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-B1.1 | Testes e defasagens por série | defasagens fixas de Pfaff; AIC ou BIC com máximo de Schwert; com ou sem KPSS |
+| D-B1.2 | $K$ do VAR em nível | 1 (SC), 2 (HQ), 3 (AIC e FPE) |
+| D-B1.3 | Termo determinístico no Johansen | `none`, `const`, `trend` |
+| D-B1.4 | `spec` do VECM | `transitory`, `longrun` |
+| D-B1.5 | Posto $r$ | 1 ou 2 |
+| D-B1.6 | Termo determinístico do "VAR($p$) padrão" | `const`, `both` |
+
+## Dados {#sec-dados}
+
+```{r}
+#| label: dados
+data(Canada)
+canada <- Canada[, c("prod", "e", "U", "rw")]   # a ordem da lista (e de Breitung et al.)
+window(canada, end = c(1980, 4))
+```
+
+`prod`, `e` e `rw` estão em 100 vezes o logaritmo, de modo que uma variação de 1 é aproximadamente 1%.
+`U` é a taxa em pontos percentuais.
+São `r nrow(canada)` trimestres, de 1980T1 a 2000T4.
+
+```{r}
+#| label: fig-series
+#| fig-cap: "As quatro séries em nível (esquerda) e em primeira diferença (direita)."
+#| fig-height: 8
+par(mfrow = c(4, 2))
+for (v in colnames(canada)) {
+  plot(canada[, v], col = 1, main = v, xlab = "", ylab = "")
+  plot(diff(canada[, v]), col = 2, main = paste0("Δ", v), xlab = "", ylab = ""); abline(h = 0, lty = 3)
+}
+```
+
+O que a @fig-series sugere:
+
+- `prod`, `e` e `rw` crescem ao longo da amostra: o teste em nível precisa admitir tendência.
+- `U` é uma taxa, sem tendência visível, mas com ciclos longos (as recessões do início dos anos 1980 e 1990).
+- As diferenças oscilam em torno de uma média; a de `U`, em torno de zero.
+
+## Item (a): ordem de integração {#sec-integracao}
+
+::: {.hipoteses}
+**ADF.** $H_0$: a série tem raiz unitária ($\pi = 0$ na regressão de teste). $H_1$: é estacionária (em torno de constante ou de tendência, conforme o termo incluído).
+Rejeita-se $H_0$ quando $\tau$ é **menor** que o valor crítico.
+
+**KPSS.** $H_0$: a série é estacionária. $H_1$: tem raiz unitária.
+Rejeita-se $H_0$ quando a estatística é **maior** que o valor crítico.
+:::
+
+A chamada canônica, para a produtividade em nível, com tendência e as duas defasagens usadas no script de aula:
+
+```{r}
+#| label: adf-prod
+# H0: raiz unitária. tau3 é a estatística do coeficiente de z.lag.1.
+summary(ur.df(canada[, "prod"], type = "trend", lags = 2))
+```
+
+Como ler: `tau3` é comparado com a linha `tau3` dos valores críticos; `phi3` testa em conjunto raiz unitária e ausência de tendência.
+Aqui $\tau$ fica acima do valor crítico de 5%: não se rejeita a raiz unitária.
+
+A especificação por série, seguindo PFAFF p.155 e RS-VECM: tendência no nível de `prod`, `e` e `rw`; constante no nível de `U`; nas diferenças, constante (sem termo determinístico para `U`).
+A @tbl-raiz compara três regras de defasagem, com o máximo de Schwert, $k_{max} = \lfloor 12 (T/100)^{1/4} \rfloor$.
+
+```{r}
+#| label: tbl-raiz
+#| tbl-cap: "ADF com três regras de defasagem e KPSS. A estatística ADF rejeita a raiz unitária se for menor que o crítico; a KPSS rejeita a estacionariedade se for maior."
+kmax <- floor(12 * (nrow(canada) / 100)^0.25)
+
+# devolve a defasagem usada e a estatística tau
+adf <- function(serie, tipo, k, selecao = "Fixed") {
+  m <- ur.df(serie, type = tipo, lags = k, selectlags = selecao)
+  c(nrow(m@testreg$coefficients) - c(trend = 3, drift = 2, none = 1)[[tipo]], m@teststat[1, 1], m@cval[1, "5pct"])
+}
+
+casos <- data.frame(
+  serie = rep(colnames(canada), each = 2), transf = rep(c("nível", "diferença"), 4),
+  tipo  = c("trend", "drift", "trend", "drift", "drift", "none", "trend", "drift"),
+  k     = c(2, 1, 2, 1, 1, 0, 4, 3))                     # defasagens de Pfaff (tab. 8.12)
+
+raiz <- do.call(rbind, lapply(seq_len(nrow(casos)), function(i) {
+  x <- if (casos$transf[i] == "nível") canada[, casos$serie[i]] else diff(canada[, casos$serie[i]])
+  fixo <- adf(x, casos$tipo[i], casos$k[i])
+  aic  <- adf(x, casos$tipo[i], kmax, "AIC")
+  bic  <- adf(x, casos$tipo[i], kmax, "BIC")
+  kpss <- ur.kpss(x, type = if (casos$tipo[i] == "trend") "tau" else "mu", lags = "short")
+  data.frame(série = casos$serie[i], transf = casos$transf[i], determ = casos$tipo[i],
+             "k Pfaff" = fixo[1], "τ Pfaff" = fixo[2], "k AIC" = aic[1], "τ AIC" = aic[2],
+             "k BIC" = bic[1], "τ BIC" = bic[2], "crít. 5%" = fixo[3],
+             KPSS = kpss@teststat, "crít. KPSS" = kpss@cval[1, "5pct"], check.names = FALSE)
+}))
+knitr::kable(raiz, digits = 2, row.names = FALSE)
+```
+
+```{r}
+#| label: raiz-resumo
+# quantas das quatro séries seguem o padrão I(1): não rejeita em nível e rejeita em diferença
+nivel <- raiz$transf == "nível"
+padrao <- sapply(c("τ Pfaff", "τ AIC", "τ BIC"), function(regra)
+  sum(raiz[nivel, regra] > raiz[nivel, "crít. 5%"] & raiz[!nivel, regra] < raiz[!nivel, "crít. 5%"]))
+padrao
+# KPSS: rejeita a estacionariedade em nível e não rejeita em diferença
+kpss_ok <- raiz$KPSS[nivel] > raiz$`crít. KPSS`[nivel] & raiz$KPSS[!nivel] < raiz$`crít. KPSS`[!nivel]
+setNames(kpss_ok, colnames(canada))
+```
+
+Com as defasagens de Pfaff, `r padrao[[1]]` das 4 séries têm o padrão I(1) a 5%: raiz unitária não rejeitada em nível e rejeitada na diferença.
+Com AIC são `r padrao[[2]]` e com BIC são `r padrao[[3]]`.
+O KPSS confirma o padrão (rejeita em nível, não rejeita na diferença) em `r sum(kpss_ok)` das 4.
+
+Três pontos da @tbl-raiz pedem atenção.
+
+- **Salário real.** A diferença de `rw` com três defasagens tem $\tau$ = `r round(raiz[8, "τ Pfaff"], 2)`, acima do crítico de 5% (`r raiz[8, "crít. 5%"]`): a raiz unitária na diferença só é rejeitada a 10%. O KPSS da diferença rejeita a estacionariedade. A @tbl-rw mostra quanto isso depende das defasagens; PFAFF p.155 reporta a mesma série também com zero defasagens.
+- **Emprego.** Com AIC, o teste em nível usa `r raiz[3, "k AIC"]` defasagens e rejeita a raiz unitária; com 1 ou 2 defasagens, não rejeita.
+- **Desemprego.** O KPSS não rejeita a estacionariedade de `U` em nível, e o ADF não rejeita a raiz unitária: os dois testes "não rejeitam", o que com 84 observações é sinal de baixa potência, e não de evidência a favor de um dos lados.
+
+```{r}
+#| label: tbl-rw
+#| tbl-cap: "ADF da diferença do salário real (com constante), por número de defasagens. Crítico de 5%: -2,89."
+rw_dif <- t(sapply(0:4, function(k) c(k = k, adf(diff(canada[, "rw"]), "drift", k)[2])))
+colnames(rw_dif) <- c("k", "τ")
+knitr::kable(rw_dif, digits = 2)
+```
+
+A diferença de `rw` rejeita a raiz unitária a 5% com `r paste(rw_dif[rw_dif[, 2] < -2.89, 1], collapse = ", ")` defasagens e não rejeita com `r paste(rw_dif[rw_dif[, 2] >= -2.89, 1], collapse = ", ")`.
+A @fig-series ajuda a entender: o crescimento do salário real desacelera ao longo da amostra, e a diferença tem média que cai.
+
+::: {.resposta .pendente}
+**Item (a).** Depende de D-B1.1.
+O que já é firme: com a especificação do material (tendência em `prod`, `e`, `rw`; constante em `U`), nenhuma das quatro séries é estacionária em nível pelas defasagens de PFAFF p.155, e `prod`, `e` e `U` são estacionárias na diferença: são I(1).
+Para `rw`, a conclusão I(1) depende do número de defasagens no teste da diferença (@tbl-rw); o material e a literatura sobre estes dados a tratam como I(1).
+O que fica pendente: quais testes e qual regra de defasagem reportar como principais, e como apresentar os casos em que AIC, BIC, defasagem fixa e KPSS discordam.
+Economicamente, I(1) quer dizer que choques em produtividade, emprego, desemprego e salário real não se dissipam sozinhos; no caso do desemprego, é histerese.
+:::
+
+## Item (b): defasagens do VAR em nível {#sec-defasagens}
+
+O teste de Johansen parte de um VAR em nível com $K$ defasagens; o VECM correspondente tem $K - 1$ defasagens em diferença.
+
+```{r}
+#| label: varselect
+# critérios de informação para o VAR em nível, com constante e tendência
+selecao <- VARselect(canada, lag.max = 8, type = "both")
+selecao$selection
+round(selecao$criteria[, 1:4], 3)
+```
+
+Os critérios não concordam: SC aponta `r selecao$selection[["SC(n)"]]`, HQ aponta `r selecao$selection[["HQ(n)"]]`, AIC e FPE apontam `r selecao$selection[["AIC(n)"]]` (o mesmo de PFAFF p.156).
+O desempate usual é o diagnóstico de autocorrelação: defasagens de menos deixam dinâmica nos resíduos e invalidam os testes seguintes.
+
+::: {.hipoteses}
+**Portmanteau, Breusch-Godfrey e Edgerton-Shukur.** $H_0$: os resíduos do VAR não têm autocorrelação até a ordem $h$. $H_1$: têm.
+Rejeita-se $H_0$ com p-valor abaixo de 0,05.
+:::
+
+```{r}
+#| label: tbl-autocorrelacao
+#| tbl-cap: "P-valores dos testes de autocorrelação dos resíduos do VAR em nível (constante e tendência), por ordem."
+autocorrelacao <- t(sapply(1:4, function(p) {
+  v <- VAR(canada, p = p, type = "both")
+  c(p = p,
+    "Portmanteau (16)"     = serial.test(v, lags.pt = 16, type = "PT.adjusted")$serial$p.value,
+    "Breusch-Godfrey (4)"  = serial.test(v, lags.bg = 4, type = "BG")$serial$p.value,
+    "Edgerton-Shukur (4)"  = serial.test(v, lags.bg = 4, type = "ES")$serial$p.value)
+}))
+knitr::kable(autocorrelacao, digits = 3)
+```
+
+Com $p = 1$, Breusch-Godfrey e Edgerton-Shukur rejeitam a ausência de autocorrelação.
+Com $p = 2$, o Breusch-Godfrey tem p-valor de `r round(autocorrelacao[2, 3], 3)` e o Edgerton-Shukur (a versão corrigida para amostra pequena) de `r round(autocorrelacao[2, 4], 3)`.
+Com $p = 3$, nenhum dos três rejeita.
+O Portmanteau não distingue as ordens: não rejeita em nenhuma.
+
+## Item (b): teste de Johansen {#sec-johansen}
+
+::: {.hipoteses}
+**Traço.** $H_0$: posto $\le r$. $H_1$: posto $> r$.
+
+**Autovalor máximo.** $H_0$: posto $= r$. $H_1$: posto $= r + 1$.
+
+Os testes são sequenciais, a partir de $r = 0$: o posto estimado é o primeiro $r$ **não** rejeitado (estatística menor que o valor crítico).
+:::
+
+A chamada canônica, no ramo de RS-VECM e PFAFF: $K = 3$ e tendência restrita à relação de cointegração.
+
+```{r}
+#| label: johansen-traco
+# ecdet = "trend": tendência dentro da relação de cointegração; constante livre fora dela
+jo_traco <- ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+summary(jo_traco)
+```
+
+```{r}
+#| label: johansen-eigen
+jo_eigen <- ca.jo(canada, type = "eigen", ecdet = "trend", K = 3, spec = "transitory")
+cbind(estatística = jo_eigen@teststat, jo_eigen@cval)
+```
+
+Como ler a saída do traço: as linhas vêm de baixo para cima.
+A linha de $r = 0$ tem estatística `r round(jo_traco@teststat[4], 1)`, acima do crítico de 5% (`r jo_traco@cval[4, 2]`): rejeita-se a ausência de cointegração.
+A de $r \le 1$ tem `r round(jo_traco@teststat[3], 1)`, abaixo do crítico (`r jo_traco@cval[3, 2]`): não se rejeita.
+O autovalor máximo conta a mesma história: `r round(jo_eigen@teststat[4], 1)` contra `r jo_eigen@cval[4, 2]` e depois `r round(jo_eigen@teststat[3], 1)` contra `r jo_eigen@cval[3, 2]`.
+Neste ramo, os dois testes concordam em $r = 1$.
+
+### O que muda com $K$ e com o termo determinístico
+
+As três opções de `ecdet` são hipóteses diferentes sobre o longo prazo.
+
+| `ecdet` | Onde fica o termo determinístico | O que afirma |
+|---|---|---|
+| `none` | constante livre, nada na relação de cointegração | as séries têm tendência, e ela se cancela na relação de equilíbrio |
+| `const` | constante só dentro da relação de cointegração | as séries **não** têm tendência linear |
+| `trend` | constante livre, tendência dentro da relação | as séries têm tendência, e o equilíbrio é estacionário em torno de uma tendência |
+
+```{r}
+#| label: ecdet-regressores
+# conferência: quais regressores determinísticos cada opção põe no VECM e no vetor
+sapply(c("none", "const", "trend"), function(d) {
+  v <- cajorls(ca.jo(canada, type = "trace", ecdet = d, K = 3, spec = "transitory"), r = 1)
+  c("no vetor" = paste(setdiff(rownames(v$beta), paste0(colnames(canada), ".l1")), collapse = ""),
+    "fora do vetor" = paste(intersect(rownames(coef(v$rlm)), "constant"), collapse = ""))
+})
+```
+
+```{r}
+#| label: tbl-posto
+#| tbl-cap: "Posto estimado a 5% pelo traço e pelo autovalor máximo, por K e por termo determinístico."
+# posto: primeiro r não rejeitado a 5% (as linhas do objeto vêm de r <= 3 até r = 0)
+posto <- function(tipo, d, K) {
+  jo <- ca.jo(canada, type = tipo, ecdet = d, K = K, spec = "transitory")
+  sum(cumprod(rev(jo@teststat > jo@cval[, "5pct"])))
+}
+grade <- expand.grid(K = 2:4, ecdet = c("none", "const", "trend"), stringsAsFactors = FALSE)
+grade$traço            <- mapply(posto, "trace", grade$ecdet, grade$K)
+grade$`autovalor máx.` <- mapply(posto, "eigen", grade$ecdet, grade$K)
+knitr::kable(grade)
+```
+
+Em `r sum(grade[, 3] == 1 & grade[, 4] == 1)` das `r nrow(grade)` combinações, os dois testes dão $r = 1$.
+Os dois testes discordam entre si em `r sum(grade[, 3] != grade[, 4])` combinações.
+O posto 2 aparece em `r sum(grade[, 3] == 2 | grade[, 4] == 2)`: com $K = 2$ e constante restrita.
+
+A tendência pode sair do vetor de cointegração?
+
+::: {.hipoteses}
+**Exclusão da tendência.** $H_0$: o coeficiente da tendência no vetor de cointegração é zero (basta `ecdet = "none"`). $H_1$: é diferente de zero.
+Teste de razão de verossimilhança, $\chi^2$ com $r$ graus de liberdade.
+:::
+
+```{r}
+#| label: tendencia-no-vetor
+# H: as quatro variáveis ficam livres e a quinta linha (tendência) é zerada
+lr_tendencia <- blrtest(jo_traco, H = rbind(diag(4), 0), r = 1)
+c(LR = lr_tendencia@teststat, "p-valor" = lr_tendencia@pval[1])
+```
+
+Com p-valor de `r format.pval(lr_tendencia@pval[1], digits = 2)`, a exclusão da tendência é `r if (lr_tendencia@pval[1] < 0.05) "rejeitada" else "não rejeitada"` a 5%, dado $r = 1$ e $K = 3$.
+
+### `transitory` ou `longrun`
+
+As duas formas escrevem o mesmo modelo: muda só se o nível entra em $t - 1$ ou em $t - K$, e com isso o significado das matrizes $\Gamma_i$.
+
+```{r}
+#| label: spec
+# as estatísticas do teste são idênticas nas duas formas
+jo_longrun <- ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "longrun")
+rbind(transitory = jo_traco@teststat, longrun = jo_longrun@teststat)
+```
+
+O posto e $\beta$ não mudam; `transitory` é a forma do material (RS-VECM l.60-75), em que o termo de correção de erros é o desvio do trimestre anterior.
+
+::: {.resposta .pendente}
+**Item (b).** Depende de D-B1.2, D-B1.3 e D-B1.5.
+O que já é firme: há cointegração em todas as combinações examinadas (a hipótese $r = 0$ é sempre rejeitada), e traço e autovalor máximo concordam entre si em todas elas (@tbl-posto).
+No ramo do material ($K = 3$, tendência restrita), $r = 1$: uma relação de equilíbrio e três tendências estocásticas comuns.
+O que fica pendente: a escolha de $K$ (os critérios indicam 1, 2 e 3; só com 3 os três testes de autocorrelação não rejeitam) e do termo determinístico; com $K = 2$ e constante restrita o posto seria 2.
+:::
+
+## Item (c): VAR(p), autovalores e resíduos {#sec-var}
+
+"VAR($p$) padrão" é lido aqui como o VAR irrestrito em nível.
+Segue o ramo $p = 3$ com constante e tendência; as alternativas vêm em seguida.
+
+```{r}
+#| label: var3
+var3 <- VAR(canada, p = 3, type = "both")
+var3$varresult$U |> summary() |> coef() |> round(3)   # a equação do desemprego, como exemplo
+```
+
+### A matriz companheira
+
+Um VAR($p$) se escreve como VAR(1) no vetor empilhado $(x_t', x_{t-1}', \dots, x_{t-p+1}')'$, com matriz de coeficientes $F$.
+O VAR é estável, e tem representação VMA($\infty$) com coeficientes que somem, se todos os autovalores de $F$ têm módulo menor que 1.
+
+```{r}
+#| label: companheira
+# F: os blocos A1, A2, A3 na primeira linha e identidades abaixo
+A <- Acoef(var3)
+companheira <- rbind(cbind(A[[1]], A[[2]], A[[3]]),
+                     cbind(diag(8), matrix(0, nrow = 8, ncol = 4)))
+Mod(eigen(companheira)$values)
+roots(var3)                       # o mesmo, pela função do pacote
+```
+
+O maior módulo é `r round(max(roots(var3)), 3)`: abaixo de 1, mas perto.
+Um autovalor de módulo $\rho$ faz o efeito de um choque decair à taxa $\rho^h$; com `r round(max(roots(var3)), 3)`, a meia-vida é de `r round(log(0.5) / log(max(roots(var3))))` trimestres.
+Os autovalores complexos (módulos repetidos aos pares) indicam que o retorno é em ciclos amortecidos.
+
+```{r}
+#| label: tbl-raizes
+#| tbl-cap: "Maior módulo dos autovalores da companheira, por ordem e por termo determinístico do VAR em nível."
+maior <- sapply(c(const = "const", both = "both"), function(d)
+  sapply(1:4, function(p) max(roots(VAR(canada, p = p, type = d)))))
+rownames(maior) <- paste("p =", 1:4)
+knitr::kable(maior, digits = 3)
+```
+
+Sem a tendência (`const`), o maior módulo sobe e passa de 1 em `r sum(maior[, "const"] > 1)` das 4 ordens: o VAR estimado seria explosivo.
+É o reflexo, no VAR em nível, das raízes unitárias do item (a).
+
+O VECM impõe essas raízes em vez de estimá-las: com $n = 4$ e $r = 1$, exatamente $n - r = 3$ autovalores são iguais a 1.
+
+```{r}
+#| label: raizes-vecm
+# o VECM com r = 1 reescrito como VAR em nível
+vecm_nivel <- vec2var(jo_traco, r = 1)
+companheira_vecm <- rbind(cbind(vecm_nivel$A$A1, vecm_nivel$A$A2, vecm_nivel$A$A3),
+                          cbind(diag(8), matrix(0, nrow = 8, ncol = 4)))
+round(sort(Mod(eigen(companheira_vecm)$values), decreasing = TRUE), 3)
+```
+
+### Resíduos
+
+::: {.hipoteses}
+**Autocorrelação** (Portmanteau, Breusch-Godfrey, Edgerton-Shukur). $H_0$: sem autocorrelação até a ordem indicada.
+
+**Normalidade** (Jarque-Bera multivariado). $H_0$: resíduos normais; decompõe-se em assimetria nula e curtose igual a 3.
+
+**Heterocedasticidade** (ARCH-LM multivariado). $H_0$: sem efeito ARCH até a ordem indicada.
+
+Em todos, rejeita-se $H_0$ com p-valor abaixo de 0,05.
+:::
+
+```{r}
+#| label: diagnostico-var3
+serial.test(var3, lags.pt = 16, type = "PT.adjusted")
+normality.test(var3)$jb.mul
+arch.test(var3, lags.multi = 5)
+```
+
+```{r}
+#| label: tbl-diagnostico
+#| tbl-cap: "P-valores do diagnóstico dos resíduos, por ordem e por termo determinístico do VAR em nível."
+diagnostico <- do.call(rbind, lapply(c("const", "both"), function(d) do.call(rbind, lapply(1:4, function(p) {
+  v <- VAR(canada, p = p, type = d); n <- normality.test(v)$jb.mul
+  data.frame(determ = d, p = p,
+             "Portmanteau (16)" = serial.test(v, lags.pt = 16, type = "PT.adjusted")$serial$p.value,
+             "BG (4)" = serial.test(v, lags.bg = 4, type = "BG")$serial$p.value,
+             "ES (4)" = serial.test(v, lags.bg = 4, type = "ES")$serial$p.value,
+             "Jarque-Bera" = n$JB$p.value, assimetria = n$Skewness$p.value, curtose = n$Kurtosis$p.value,
+             "ARCH (5)" = arch.test(v, lags.multi = 5)$arch.mul$p.value, check.names = FALSE)
+}))))
+knitr::kable(diagnostico, digits = 3)
+```
+
+```{r}
+#| label: diagnostico-por-equacao
+# p-valores por equação no VAR(3) com constante e tendência
+rbind("Jarque-Bera" = sapply(normality.test(var3, multivariate.only = FALSE)$jb.uni, function(z) z$p.value),
+      "ARCH (4)"    = sapply(arch.test(var3, lags.single = 4, multivariate.only = FALSE)$arch.uni, function(z) z$p.value)) |>
+  round(3)
+```
+
+No ramo `both` com $p = 3$ (linha `r which(diagnostico$determ == "both" & diagnostico$p == 3)` da @tbl-diagnostico), nenhum dos sete testes rejeita a 5%.
+Com $p = 1$, autocorrelação e efeito ARCH são rejeitados nos dois termos determinísticos.
+Com $p = 2$ e $p = 4$ no ramo `both`, o Breusch-Godfrey rejeita e o Edgerton-Shukur não.
+
+::: {.resposta .pendente}
+**Item (c).** Depende de D-B1.2 e D-B1.6.
+O que já é firme: os critérios dão $p$ entre 1 e 3, e $p = 1$ é descartado pelo diagnóstico (autocorrelação e ARCH).
+No VAR(3) com constante e tendência, todos os autovalores da companheira têm módulo menor que 1 (o maior é `r round(max(roots(var3)), 3)`): o VAR estimado é estável e tem representação VMA($\infty$), mas com persistência alta, o que é esperado em um sistema com raízes unitárias estimado em nível.
+Os resíduos desse modelo não mostram autocorrelação, desvio de normalidade nem efeito ARCH a 5%.
+O que fica pendente: $p = 2$ ou $p = 3$, e se a tendência entra; sem ela o maior módulo chega a `r round(max(maior[, "const"]), 3)`.
+:::
+
+## Item (d): resíduos mal comportados e os intervalos das impulso-resposta {#sec-conceitual}
+
+::: {.resposta}
+**Item (d).** As funções impulso-resposta são funções não lineares dos coeficientes do VAR e de $\Sigma$; o intervalo de confiança herda as propriedades da estimação desses dois blocos.
+
+- **Autocorrelação.** É a violação mais grave. Com defasagens da variável dependente entre os regressores, erro autocorrelacionado torna o MQO inconsistente: as próprias respostas estimadas ficam erradas, e não só o intervalo. Além disso, o *bootstrap* dos resíduos reamostra como se fossem independentes e destrói a dependência que existe, de modo que o intervalo fica centrado no lugar errado e com largura errada. O remédio é respecificar (mais defasagens), e não corrigir o erro-padrão.
+- **Heterocedasticidade** (condicional ou não). Os coeficientes continuam consistentes, mas a variância assintótica usual está errada. O intervalo assintótico e o *bootstrap* i.i.d. dos resíduos tendem a ficar estreitos demais, com cobertura abaixo da nominal. Um *wild bootstrap* ou um *bootstrap* em blocos preserva o padrão de variância. Em um SVAR recursivo há um agravante: a identificação usa $\Sigma$ como se fosse constante.
+- **Não normalidade.** Não afeta a consistência nem a distribuição assintótica dos coeficientes, que vem de um teorema central do limite. Afeta os intervalos baseados em normalidade exata em amostra pequena e a interpretação de verossimilhança do SVAR. O *bootstrap* dos resíduos, por reamostrar da distribuição empírica, não depende de normalidade; é o motivo de ser o método usual.
+
+Há um ponto que independe dos resíduos: com raízes unitárias ou quase, as respostas em horizontes longos têm distribuição não padrão e os intervalos por percentil perdem cobertura mesmo com resíduos bem comportados.
+:::
+
+## Quadro da evidência {#sec-quadro}
+
+```{r}
+#| label: tbl-quadro
+#| tbl-cap: "O que cada escolha de K implica."
+quadro <- data.frame(
+  K = 2:3,
+  "indicado por" = c("HQ", "AIC e FPE"),
+  "autocorrelação (BG, 4)" = round(autocorrelacao[2:3, 3], 3),
+  "posto com tendência restrita" = grade$traço[grade$ecdet == "trend" & grade$K %in% 2:3],
+  "posto com constante restrita" = grade$traço[grade$ecdet == "const" & grade$K %in% 2:3],
+  "maior módulo (both)" = round(maior[2:3, "both"], 3), check.names = FALSE)
+knitr::kable(quadro, row.names = FALSE)
+```
+
+## Em aberto
+
+**D-B1.1, testes e defasagens.** As defasagens fixas de Pfaff reproduzem o material e a literatura sobre estes dados. Um critério automático é mais defensável como procedimento, mas com 84 observações e $k_{max} = `r kmax`$ perde `r kmax` observações e pode escolher defasagens demais (é o caso de `e` com AIC). Falta decidir também como tratar `rw`: I(1), como no material, ou com a ressalva da @tbl-rw. O KPSS dá a confirmação com a hipótese nula invertida.
+
+**D-B1.2, $K$.** $K = 3$ é o único que passa nos três testes de autocorrelação e é o de Breitung e coautores; custa 16 coeficientes a mais que $K = 2$. $K = 2$ é o do HQ e passa no Edgerton-Shukur. Tudo o que vem depois (posto, $\alpha$, causalidade, impulso-resposta) é estimado com esse $K$.
+
+**D-B1.3, termo determinístico no Johansen.** `trend` é coerente com três séries que crescem e com o teste de exclusão da tendência. `const` afirma que as séries não têm tendência linear, o que a @fig-series contradiz para três delas. `none` é o caso intermediário.
+
+**D-B1.4, `spec`.** Não altera teste nem $\beta$; `transitory` é a do material.
+
+**D-B1.5, posto.** $r = 1$ na grande maioria das combinações. $r = 2$ só com $K = 2$ e constante restrita.
+
+**D-B1.6, o VAR padrão.** Com tendência (`both`), o VAR em nível é estável e bem diagnosticado. Só com constante, aparece raiz acima de 1. Essa escolha é a base do SVAR da B.3, a menos que lá se use o VECM (D-B3.1).

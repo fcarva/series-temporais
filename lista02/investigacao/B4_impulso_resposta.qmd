@@ -1,0 +1,272 @@
+---
+title: "Questão B.4: funções impulso-resposta"
+subtitle: "Lista 02, Parte B · como o desemprego reage a tecnologia e a emprego · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+As respostas dependem da forma reduzida (D-B1.2, D-B1.6, D-B3.1) e da ordenação (B.5).
+O caderno desenvolve o **ramo de referência** (VAR(3) em nível com constante e tendência, ordenação da lista) e mostra na @sec-vecm o que muda com o VECM.
+As decisões desta questão são D-B4.1 e D-B4.2.
+:::
+
+```{r}
+#| label: pacotes
+library(urca)  # ca.jo()
+library(vars)  # Canada, VAR(), SVAR(), irf(), vec2var()
+```
+
+## O que a questão pede
+
+a. Calcular as respostas das quatro variáveis aos quatro choques estruturais da B.3, com intervalos por *bootstrap*, e dizer se o choque reportado é de um desvio-padrão ou de uma unidade.
+b. Descrever a resposta do desemprego aos choques de produtividade e de emprego.
+
+## A economia por trás
+
+A função impulso-resposta responde à pergunta de política: se hoje ocorre um choque isolado, por onde ele se propaga e por quanto tempo.
+
+- **Choque de produtividade e desemprego.** É um debate clássico. Em um modelo de ciclos reais sem fricção, tecnologia melhor aumenta a demanda por trabalho e o desemprego cai. Com preços rígidos ou demanda limitada, a mesma produção passa a exigir menos trabalho e o desemprego pode **subir** no curto prazo. O sinal e o tempo da resposta separam as duas histórias.
+- **Choque de emprego e desemprego.** Na ordenação da lista, é a variação do emprego não explicada pela produtividade: demanda por trabalho. Espera-se queda do desemprego; o interesse está em quanto dura.
+- **Persistência.** Se a resposta do desemprego demora muitos anos a voltar, há histerese: recessões deixam marcas duradouras no mercado de trabalho.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| PFAFF | 55 | Impulso-resposta no VAR e intervalos por *bootstrap* |
+| PFAFF | 63 | Impulso-resposta no SVAR |
+| RS-SVAR | l.92-102 | `irf()` sobre o objeto `svarest` |
+| RS-SVAR | l.109-117 | `irf()` sobre o VAR com `ortho = TRUE` (Cholesky) |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-B4.1 | Horizonte e número de replicações | horizonte de 20 ou 40 trimestres; 100, 500 ou 1000 replicações |
+| D-B4.2 | Nível do intervalo | 68%, 90% ou 95% |
+
+Herdadas e ainda abertas: D-B1.2, D-B1.6, D-B3.1.
+
+## O modelo da B.3
+
+```{r}
+#| label: svar
+#| warning: false
+data(Canada)
+canada <- Canada[, c("prod", "e", "U", "rw")]
+var3   <- VAR(canada, p = 3, type = "both")
+
+Amat <- diag(4)
+Amat[lower.tri(Amat)] <- NA
+Bmat <- diag(NA, 4)
+svar <- SVAR(var3, Amat = Amat, Bmat = Bmat, estmethod = "scoring", max.iter = 1000)
+```
+
+## Item (a): as respostas e a magnitude do choque {#sec-irf}
+
+```{r}
+#| label: irf
+#| cache: true
+#| warning: false
+# 40 trimestres, bootstrap dos resíduos com 1000 replicações, intervalo percentil de 95%
+set.seed(2026)
+resposta <- irf(svar, n.ahead = 40, boot = TRUE, runs = 1000, ci = 0.95)
+```
+
+O objeto guarda, para cada choque, uma matriz de horizontes por variáveis, e os limites `Lower` e `Upper`.
+
+```{r}
+#| label: irf-objeto
+# respostas ao choque de emprego nos quatro primeiros trimestres
+round(resposta$irf$e[1:5, ], 3)
+```
+
+### Um desvio-padrão ou uma unidade?
+
+```{r}
+#| label: magnitude
+# impacto (h = 0) de cada choque: as linhas são os choques, as colunas as variáveis
+impacto <- t(sapply(resposta$irf, function(m) m[1, ]))
+round(impacto, 3)
+
+# a matriz B^{-1} D^{1/2} da B.3, transposta para a mesma disposição
+round(t(solve(svar$A) %*% svar$B), 3)
+```
+
+As duas matrizes são iguais.
+O impacto de cada choque sobre a própria variável é o desvio-padrão do choque estrutural ($D^{1/2}$): `r paste(colnames(canada), round(diag(impacto), 2), sep = " = ", collapse = ", ")`.
+
+::: {.resposta}
+**Item (a), magnitude.** O `irf()` aplicado ao SVAR reporta a resposta a um choque de **um desvio-padrão** em cada $\varepsilon_j$: no impacto, a matriz de respostas é $B^{-1} D^{1/2}$.
+Para obter a resposta a um choque de uma unidade, divide-se a coluna de respostas pelo desvio-padrão do choque correspondente.
+O choque de um desvio-padrão é o mais informativo para comparar choques entre si, porque tem o tamanho típico de cada um: `r round(impacto["prod", "prod"], 2)`% na produtividade, `r round(impacto["e", "e"], 2)`% no emprego, `r round(impacto["U", "U"], 2)` ponto percentual no desemprego e `r round(impacto["rw", "rw"], 2)`% no salário real.
+:::
+
+### As dezesseis respostas
+
+```{r}
+#| label: fig-irf
+#| fig-cap: "Respostas a choques estruturais de um desvio-padrão, com intervalo de 95% por bootstrap. Linhas: variável que responde. Colunas: choque."
+#| fig-height: 9
+#| fig-width: 10
+# uma resposta com a faixa do intervalo
+painel <- function(ir, choque, variavel, cor = 1, titulo = paste(choque, "→", variavel)) {
+  h <- seq_len(nrow(ir$irf[[choque]])) - 1
+  centro <- ir$irf[[choque]][, variavel]; inf <- ir$Lower[[choque]][, variavel]; sup <- ir$Upper[[choque]][, variavel]
+  plot(h, centro, type = "n", ylim = range(inf, sup, 0), xlab = "", ylab = "", main = titulo)
+  polygon(c(h, rev(h)), c(inf, rev(sup)), col = adjustcolor(pastel[cor], alpha.f = 0.35), border = NA)
+  abline(h = 0, lty = 3)
+  lines(h, centro, col = cor, lwd = 2)
+}
+par(mfrow = c(4, 4), mar = c(2.2, 2.6, 2, 0.6))
+for (variavel in colnames(canada)) for (choque in colnames(canada)) painel(resposta, choque, variavel)
+```
+
+## Item (b): a resposta do desemprego {#sec-desemprego}
+
+```{r}
+#| label: tbl-desemprego
+#| tbl-cap: "Resposta do desemprego (pontos percentuais) a choques de um desvio-padrão em produtividade e em emprego, com intervalo de 95%."
+horizontes <- c(0, 1, 2, 4, 8, 12, 20, 40)
+linhas <- function(ir, choque) data.frame(
+  choque = choque, h = horizontes,
+  resposta = ir$irf[[choque]][horizontes + 1, "U"],
+  inferior = ir$Lower[[choque]][horizontes + 1, "U"],
+  superior = ir$Upper[[choque]][horizontes + 1, "U"])
+desemprego <- rbind(linhas(resposta, "prod"), linhas(resposta, "e"))
+desemprego$`exclui zero` <- ifelse(desemprego$inferior > 0 | desemprego$superior < 0, "sim", "não")
+knitr::kable(desemprego, digits = 3, row.names = FALSE)
+```
+
+```{r}
+#| label: desemprego-resumo
+# pico (em módulo) e trimestres em que o intervalo de 95% exclui o zero
+resumo <- function(ir, choque) {
+  centro <- ir$irf[[choque]][, "U"]
+  fora <- which(ir$Lower[[choque]][, "U"] > 0 | ir$Upper[[choque]][, "U"] < 0) - 1
+  c("pico" = centro[which.max(abs(centro))], "trimestre do pico" = which.max(abs(centro)) - 1,
+    "no impacto" = centro[1], "primeiro h significativo" = if (length(fora)) min(fora) else NA,
+    "último h significativo" = if (length(fora)) max(fora) else NA, "em h = 40" = centro[41])
+}
+picos <- rbind(prod = resumo(resposta, "prod"), e = resumo(resposta, "e"))
+round(picos, 3)
+```
+
+- **Choque de emprego.** O desemprego cai `r round(abs(picos["e", "no impacto"]), 2)` ponto percentual no impacto, e o efeito máximo, de `r round(picos["e", "pico"], 2)`, ocorre no trimestre `r picos["e", "trimestre do pico"]`. O intervalo de 95% exclui o zero do trimestre `r picos["e", "primeiro h significativo"]` ao `r picos["e", "último h significativo"]`. Em dez anos, a resposta é `r round(picos["e", "em h = 40"], 3)`.
+- **Choque de produtividade.** No impacto a resposta é `r round(picos["prod", "no impacto"], 3)`, praticamente nula (é o $-b_{31}$ da B.3). Depois o desemprego `r if (picos["prod", "pico"] < 0) "cai" else "sobe"`, com efeito máximo de `r round(picos["prod", "pico"], 2)` no trimestre `r picos["prod", "trimestre do pico"]`. `r if (is.na(picos["prod", "primeiro h significativo"])) "O intervalo de 95% contém o zero em todos os horizontes." else paste0("O intervalo de 95% exclui o zero do trimestre ", picos["prod", "primeiro h significativo"], " ao ", picos["prod", "último h significativo"], ".")`
+
+## Intervalo e replicações {#sec-intervalo}
+
+```{r}
+#| label: irf-niveis
+#| cache: true
+#| warning: false
+# os mesmos sorteios (mesma semente), com outros níveis de confiança
+set.seed(2026); resposta_90 <- irf(svar, n.ahead = 40, boot = TRUE, runs = 1000, ci = 0.90)
+set.seed(2026); resposta_68 <- irf(svar, n.ahead = 40, boot = TRUE, runs = 1000, ci = 0.68)
+```
+
+```{r}
+#| label: tbl-niveis
+#| tbl-cap: "Número de trimestres (de 0 a 40) em que o intervalo da resposta do desemprego exclui o zero, por nível de confiança."
+exclui <- function(ir, choque) sum(ir$Lower[[choque]][, "U"] > 0 | ir$Upper[[choque]][, "U"] < 0)
+niveis <- sapply(list("68%" = resposta_68, "90%" = resposta_90, "95%" = resposta), function(ir)
+  c("choque de prod" = exclui(ir, "prod"), "choque de e" = exclui(ir, "e")))
+knitr::kable(niveis)
+```
+
+```{r}
+#| label: irf-runs
+#| cache: true
+#| warning: false
+# estabilidade dos limites: três sementes para cada número de replicações
+limites <- function(runs, semente) {
+  set.seed(semente)
+  ir <- irf(svar, impulse = "e", response = "U", n.ahead = 8, boot = TRUE, runs = runs, ci = 0.95)
+  c(ir$Lower$e[9, "U"], ir$Upper$e[9, "U"])
+}
+replicacoes <- t(sapply(c(100, 500, 1000), function(runs) {
+  l <- sapply(1:3, function(s) limites(runs, s))
+  c(runs = runs, "amplitude do limite inferior" = diff(range(l[1, ])), "amplitude do limite superior" = diff(range(l[2, ])))
+}))
+```
+
+```{r}
+#| label: tbl-runs
+#| tbl-cap: "Quanto os limites de 95% da resposta do desemprego ao choque de emprego (h = 8) variam entre três sementes."
+knitr::kable(replicacoes, digits = 4)
+```
+
+O que a @tbl-niveis e a @tbl-runs mostram:
+
+- Para o choque de emprego, o intervalo exclui o zero em `r niveis[2, 3]` trimestres a 95%, em `r niveis[2, 2]` a 90% e em `r niveis[2, 1]` a 68%. A queda inicial do desemprego é significativa em qualquer nível; o que o nível decide é se a reversão posterior (a resposta muda de sinal por volta de dois anos) se distingue de zero.
+- Para o choque de produtividade, o intervalo exclui o zero em `r niveis[1, 3]` trimestres a 95%, em `r niveis[1, 2]` a 90% e em `r niveis[1, 1]` a 68%.
+- Com 100 replicações, os limites mudam em até `r round(max(replicacoes[1, 2:3]), 3)` de uma semente para outra; com 1000, em até `r round(max(replicacoes[3, 2:3]), 3)`. A resposta pontual em h = 8 é `r round(resposta$irf$e[9, "U"], 2)`.
+
+## O que muda com o VECM {#sec-vecm}
+
+O `irf()` aceita o VECM reescrito em nível.
+Com `ortho = TRUE`, usa a decomposição de Cholesky na ordem das variáveis: é a mesma identificação recursiva, sobre outra forma reduzida.
+
+```{r}
+#| label: irf-vecm
+#| cache: true
+#| warning: false
+vecm_nivel <- vec2var(ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1)
+set.seed(2026)
+resposta_vecm <- irf(vecm_nivel, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 1000, ci = 0.95)
+```
+
+```{r}
+#| label: fig-vecm
+#| fig-cap: "Resposta do desemprego nas duas formas reduzidas: VAR(3) em nível (em cima) e VECM com r = 1 (embaixo)."
+#| fig-height: 6
+par(mfrow = c(2, 2))
+painel(resposta, "prod", "U", cor = 1, titulo = "VAR em nível: prod → U")
+painel(resposta, "e", "U", cor = 1, titulo = "VAR em nível: e → U")
+painel(resposta_vecm, "prod", "U", cor = 2, titulo = "VECM: prod → U")
+painel(resposta_vecm, "e", "U", cor = 2, titulo = "VECM: e → U")
+```
+
+```{r}
+#| label: tbl-vecm
+#| tbl-cap: "Resposta do desemprego nas duas formas reduzidas, em horizontes selecionados."
+picos_vecm <- rbind(prod = resumo(resposta_vecm, "prod"), e = resumo(resposta_vecm, "e"))
+comparacao <- data.frame(
+  h = horizontes,
+  "prod → U, VAR"  = resposta$irf$prod[horizontes + 1, "U"],
+  "prod → U, VECM" = resposta_vecm$irf$prod[horizontes + 1, "U"],
+  "e → U, VAR"     = resposta$irf$e[horizontes + 1, "U"],
+  "e → U, VECM"    = resposta_vecm$irf$e[horizontes + 1, "U"], check.names = FALSE)
+knitr::kable(comparacao, digits = 3)
+```
+
+Nos primeiros trimestres as duas formas contam a mesma história.
+A diferença está no longo prazo: em dez anos, a resposta do desemprego ao choque de emprego é `r round(picos["e", "em h = 40"], 2)` no VAR em nível e `r round(picos_vecm["e", "em h = 40"], 2)` no VECM; ao choque de produtividade, `r round(picos["prod", "em h = 40"], 2)` e `r round(picos_vecm["prod", "em h = 40"], 2)`.
+No VECM, os choques têm efeito permanente, porque três raízes são unitárias; no VAR em nível com tendência, o modelo estimado é estável e toda resposta acaba voltando a zero.
+A escolha da forma reduzida é, na prática, uma escolha sobre haver ou não histerese.
+
+::: {.resposta .pendente}
+**Item (a), respostas.** Depende de D-B1.2, D-B1.6, D-B3.1, D-B4.1 e D-B4.2.
+No ramo de referência, as dezesseis respostas estão na @fig-irf, com intervalo percentil de 95% obtido por *bootstrap* dos resíduos com 1000 replicações.
+
+**Item (b).** Mesmas dependências.
+O que é comum a todos os ramos examinados: um choque positivo de emprego reduz o desemprego já no trimestre (`r round(picos["e", "no impacto"], 2)` ponto percentual), o efeito máximo ocorre no trimestre `r picos["e", "trimestre do pico"]` e a resposta é estatisticamente distinta de zero, a 95%, até o trimestre `r picos["e", "último h significativo"]`; um choque de produtividade não move o desemprego no impacto e a resposta posterior é `r if (picos["prod", "pico"] < 0) "negativa" else "positiva"`, estimada com menos precisão.
+O que depende do ramo: se esses efeitos se dissipam, com reversão de sinal no caso do choque de emprego (VAR em nível), ou são permanentes (VECM), e por quantos trimestres a resposta ao choque de produtividade se distingue de zero (@tbl-niveis).
+:::
+
+## Em aberto
+
+**D-B4.1, horizonte e replicações.** Com raízes próximas de 1, 20 trimestres não mostram o retorno; 40 mostram. A @tbl-runs dá o ganho de estabilidade dos limites ao passar de 100 para 1000 replicações; o custo é de segundos. O script de aula usa 500 replicações e horizonte 10 em outro conjunto de dados (RS-SVAR l.96).
+
+**D-B4.2, nível do intervalo.** 95% é a convenção de teste de hipótese e o nível do script de aula. A literatura de VAR usa muito 68% (um desvio-padrão) e 90%, porque os intervalos de impulso-resposta são largos. A @tbl-niveis mostra o que muda.
+
+**Ligação com D-B3.1.** É a decisão que mais pesa aqui: muda a leitura do longo prazo (@fig-vecm).
+
+**Uma ressalva comum a todas as opções.** O intervalo percentil de `irf()` reamostra resíduos como independentes e não corrige o viés de amostra pequena dos coeficientes; com raízes próximas de 1, a cobertura em horizontes longos fica abaixo da nominal (B.1, item d).

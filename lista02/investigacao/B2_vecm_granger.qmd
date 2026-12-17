@@ -1,0 +1,371 @@
+---
+title: "Questão B.2: VECM e causalidade de Granger"
+subtitle: "Lista 02, Parte B · quem se ajusta ao desequilíbrio e quem antecipa quem · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+O VECM depende de três decisões abertas da B.1: $K$ (D-B1.2), termo determinístico (D-B1.3) e posto (D-B1.5).
+O caderno desenvolve o **ramo de referência** do material ($K = 3$, tendência restrita, $r = 1$) e mostra na @sec-ramos o que muda nos outros.
+As decisões desta questão são D-B2.1 e D-B2.2.
+:::
+
+```{r}
+#| label: pacotes
+library(urca)      # ca.jo(), cajorls(), blrtest(), alrtest()
+library(vars)      # Canada
+library(car)       # linearHypothesis()
+library(sandwich)  # vcovHC()
+```
+
+## O que a questão pede
+
+a. Estimar o VECM com o posto da B.1, escrever a relação de cointegração normalizada e interpretar os sinais de $\widehat{\beta}$.
+b. Reportar $\widehat{\alpha}$ com as estatísticas *t* e dizer quais variáveis corrigem o desequilíbrio.
+c. Para os pares $e \to U$, $U \to e$, $prod \to rw$ e $rw \to prod$, testar a causalidade de Granger de curto prazo (defasagens de $\Delta z$ na equação de $\Delta y$) e de longo prazo (coeficiente do termo de correção de erros na equação de $\Delta y$).
+d. Interpretar e explicar por que o teste de longo prazo coincide com um teste de exogeneidade fraca.
+
+## A economia por trás
+
+O VECM separa dois tempos do mercado de trabalho:
+
+$$
+\Delta x_t = \alpha \, \beta' x_{t-1} + \Gamma_1 \Delta x_{t-1} + \dots + \Gamma_{K-1} \Delta x_{t-K+1} + \mu + u_t .
+$$
+
+- $\beta' x_{t-1}$ é o desvio em relação ao equilíbrio de longo prazo. Normalizado no salário real, lê-se como uma **equação de salários**: o salário que a barganha sustenta dados produtividade, emprego e desemprego.
+- $\alpha$ diz **quem se mexe** quando há desvio. Se só o salário reage, o equilíbrio é restabelecido por preços; se emprego e desemprego reagem, é restabelecido por quantidades. É a pergunta clássica sobre rigidez salarial.
+- $\Gamma_i$ é a dinâmica de curto prazo: o que o trimestre passado diz sobre este.
+
+A causalidade de Granger pergunta se $z$ ajuda a **prever** $y$, e não se $z$ causa $y$ no sentido estrutural (isso é assunto da B.3).
+Os pares escolhidos têm leitura direta: emprego e desemprego (a lei de Okun vista pelo lado do trabalho) e produtividade e salário real (quem puxa quem na repartição dos ganhos).
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| RS-VECM | l.76-125 | `cajorls()`, $\beta$ normalizado em `rw`, $\alpha$ na linha `ect1` |
+| PFAFF | 135-141 | VECM: $\alpha$, $\beta$, normalização e testes de restrição |
+| PFAFF | 151-160 | A aplicação a estes dados e a equação de salários |
+| PFAFF | 142 | Exogeneidade fraca como restrição em $\alpha$ |
+| AU06 | 51-56 | Causalidade de Granger: definição e teste |
+| PFAFF | 49-51 | Causalidade de Granger no VAR |
+| LST02 | 3 | A nota sobre `causality()` e `cajorls()$rlm` |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-B2.1 | Normalização de $\beta$ | em `rw` (equação de salários, a do material); em `prod` (a ordem da lista) |
+| D-B2.2 | Estatística dos testes de causalidade | F e *t* de MQO; versões robustas (HC1) |
+
+Herdadas e ainda abertas: D-B1.2, D-B1.3 e D-B1.5.
+
+## Item (a): o VECM e a relação de cointegração {#sec-beta}
+
+```{r}
+#| label: vecm
+data(Canada)
+canada <- Canada[, c("rw", "prod", "e", "U")]   # rw primeiro: é a variável de normalização
+
+jo   <- ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+vecm <- cajorls(jo, r = 1)
+vecm$beta
+```
+
+O `cajorls()` normaliza na primeira variável do sistema, por isso `rw` vem primeiro.
+A ordem não altera o teste de Johansen nem o espaço de cointegração.
+
+```{r}
+#| label: beta
+beta <- vecm$beta[, 1]
+# a relação escrita com rw do lado esquerdo: os sinais se invertem
+round(-beta[-1], 3)
+```
+
+Como $\beta' x_t$ é estacionário, a relação de longo prazo é
+
+$$
+rw_t = `r round(-beta[2], 3)` \, prod_t + `r round(-beta[3], 3)` \, e_t `r sprintf("%+.3f", -beta[4])` \, U_t + `r round(-beta[5], 3)` \, t + ECT_t .
+$$
+
+```{r}
+#| label: fig-ect
+#| fig-cap: "O termo de correção de erros (centrado): o desvio do salário real em relação à equação de salários."
+#| fig-height: 3.6
+ect <- ts(canada %*% beta[1:4] + beta[5] * seq_len(nrow(canada)), start = start(canada), frequency = 4)
+plot(ect - mean(ect), col = 1, xlab = "", ylab = "")
+abline(h = 0, lty = 3)
+```
+
+O `cajorls()` não devolve erro-padrão para $\beta$.
+A inferência sobre cada coeficiente se faz por razão de verossimilhança: reestima-se o sistema com o coeficiente zerado.
+
+::: {.hipoteses}
+**Exclusão de uma variável do vetor.** $H_0$: $\beta_i = 0$ (a variável não participa do equilíbrio de longo prazo). $H_1$: $\beta_i \neq 0$.
+Estatística LR, $\chi^2$ com $r = 1$ grau de liberdade; rejeita-se com p-valor abaixo de 0,05.
+:::
+
+```{r}
+#| label: tbl-exclusao
+#| tbl-cap: "Coeficientes da equação de salários (com rw à esquerda) e teste LR de exclusão de cada variável do vetor de cointegração."
+# H tira a i-ésima linha de beta: a variável fica fora do vetor
+exclusao <- t(sapply(2:5, function(i) {
+  lr <- blrtest(jo, H = diag(5)[, -i], r = 1)
+  c(coeficiente = unname(-beta[i]), LR = lr@teststat, "p-valor" = lr@pval[1])
+}))
+rownames(exclusao) <- c("prod", "e", "U", "tendência")
+knitr::kable(exclusao, digits = 3)
+```
+
+Leitura dos sinais:
+
+- **Desemprego**: coeficiente `r round(exclusao["U", 1], 2)`. Um ponto percentual a mais de desemprego está associado a um salário real cerca de `r round(abs(exclusao["U", 1]), 1)`% menor no longo prazo. É o sinal da curva de salários. P-valor da exclusão: `r round(exclusao["U", 3], 3)`.
+- **Produtividade**: coeficiente `r round(exclusao["prod", 1], 2)`, de sinal contrário ao que a teoria pede. P-valor da exclusão: `r round(exclusao["prod", 3], 3)`.
+- **Emprego**: coeficiente `r round(exclusao["e", 1], 3)`, praticamente zero. P-valor: `r round(exclusao["e", 3], 3)`.
+- **Tendência**: `r round(exclusao["tendência", 1], 2)` por trimestre, isto é, cerca de `r round(4 * exclusao["tendência", 1], 1)`% ao ano. P-valor: `r round(exclusao["tendência", 3], 3)`.
+
+Dos quatro coeficientes, a exclusão é rejeitada a 5% em `r sum(exclusao[, 3] < 0.05)`: `r paste(rownames(exclusao)[exclusao[, 3] < 0.05], collapse = ", ")`.
+Para os demais, o sinal estimado não se distingue estatisticamente de zero quando testado um a um; em conjunto eles não podem ser todos nulos, porque a B.1 rejeitou a ausência de cointegração.
+
+A tendência e a produtividade disputam o mesmo papel: as duas crescem quase linearmente.
+Com a tendência no vetor, ela absorve o crescimento conjunto de salário e produtividade, e o coeficiente da produtividade perde o sentido de elasticidade de longo prazo.
+É a mesma leitura do script de aula (RS-VECM l.105-125).
+
+### Normalização em `prod` {#sec-normalizacao}
+
+```{r}
+#| label: normalizacao
+# o mesmo vetor, dividido pelo coeficiente de prod
+rbind("normalizado em rw" = beta, "normalizado em prod" = beta / beta[["prod.l1"]]) |> round(3)
+```
+
+É o mesmo espaço de cointegração: só muda a escala, e com ela a de $\alpha$.
+A normalização escolhe em qual variável se lê a relação; não é uma hipótese testável.
+
+::: {.resposta .pendente}
+**Item (a).** Depende de D-B1.2, D-B1.3, D-B1.5 e D-B2.1.
+No ramo de referência, a relação normalizada no salário real tem desemprego com sinal negativo (o esperado em uma equação de salários), produtividade com sinal negativo (contrário ao esperado) e uma tendência positiva que absorve o crescimento comum.
+Individualmente, só a tendência é significativa no vetor (@tbl-exclusao): os sinais de produtividade, emprego e desemprego são estimados com pouca precisão.
+A comparação com os outros ramos está na @tbl-ramos.
+:::
+
+## Item (b): os coeficientes de ajuste {#sec-alpha}
+
+::: {.hipoteses}
+**Ajuste ao desequilíbrio.** $H_0$: $\alpha_i = 0$ (a variável $i$ não reage ao desvio do trimestre anterior). $H_1$: $\alpha_i \neq 0$.
+Estatística *t* da linha `ect1` na equação de $\Delta x_i$.
+Como $\widehat{\beta}$ é superconsistente, o termo de correção de erros pode ser tratado como regressor conhecido e o *t* tem distribuição assintótica normal.
+:::
+
+O `cajorls()$rlm` é uma regressão multivariada: `summary()` devolve uma tabela por equação.
+A do salário real, por extenso:
+
+```{r}
+#| label: equacao-rw
+resumo <- summary(vecm$rlm)
+round(coef(resumo[["Response rw.d"]]), 3)
+```
+
+A linha `ect1` de cada equação:
+
+```{r}
+#| label: tbl-alpha
+#| tbl-cap: "Coeficientes de ajuste (linha ect1 de cada equação do VECM) e teste LR de exogeneidade fraca pelo sistema."
+alpha <- t(sapply(resumo, function(eq) coef(eq)["ect1", ]))
+rownames(alpha) <- paste0("Δ", colnames(canada))
+
+# conferência pelo sistema: LR de Johansen para H0: alpha_i = 0
+lr_alpha <- sapply(1:4, function(i) alrtest(jo, A = diag(4)[, -i], r = 1)@pval[1])
+knitr::kable(cbind(alpha, "p-valor LR" = lr_alpha), digits = c(4, 4, 2, 4, 4),
+             col.names = c("α", "erro-padrão", "t", "p-valor", "p-valor LR"))
+```
+
+```{r}
+#| label: alpha-resumo
+corrigem_t  <- colnames(canada)[alpha[, 4] < 0.05]
+corrigem_lr <- colnames(canada)[lr_alpha < 0.05]
+list("t a 5%" = corrigem_t, "LR a 5%" = corrigem_lr)
+```
+
+Pelo teste *t*, reagem ao desequilíbrio: `r paste(corrigem_t, collapse = ", ")`.
+Pelo teste LR do sistema: `r paste(corrigem_lr, collapse = ", ")`.
+
+O coeficiente do salário real é `r round(alpha[1, 1], 3)`: quando o salário está 1% acima do que a equação de salários sustenta, ele cai cerca de `r round(-alpha[1, 1], 2)`% no trimestre seguinte, tudo o mais constante.
+O sinal negativo na equação da variável de normalização é o que caracteriza correção de erro.
+A meia-vida do desvio, se só o salário se ajustasse, seria de `r round(log(0.5) / log(1 + alpha[1, 1]))` trimestres.
+
+::: {.resposta .pendente}
+**Item (b).** Depende de D-B1.2, D-B1.3 e D-B1.5.
+No ramo de referência, o ajuste é feito sobretudo pelo salário real ($\widehat{\alpha}$ = `r round(alpha[1, 1], 3)`, *t* = `r round(alpha[1, 3], 2)`); os coeficientes das demais equações estão na @tbl-alpha.
+A leitura econômica: o desequilíbrio na equação de salários é corrigido pelo próprio salário, o que sustenta a interpretação do vetor como equação de salários.
+:::
+
+## Item (c): causalidade de Granger no VECM {#sec-granger}
+
+Com $K = 3$, a equação de $\Delta y$ é
+
+$$
+\Delta y_t = \alpha_y \, ECT_{t-1} + \mu_y + \sum_{i=1}^{2} \left( \gamma_i \, \Delta z_{t-i} + \dots \right) + u_t .
+$$
+
+::: {.hipoteses}
+**Curto prazo.** $H_0$: $\gamma_1 = \gamma_2 = 0$ (as defasagens de $\Delta z$ não ajudam a prever $\Delta y$). $H_1$: alguma é diferente de zero. Teste F.
+
+**Longo prazo.** $H_0$: $\alpha_y = 0$ ($y$ não reage ao desequilíbrio, que contém o nível de $z$). $H_1$: $\alpha_y \neq 0$. Teste *t*.
+
+**Conjunto.** $H_0$: $\gamma_1 = \gamma_2 = \alpha_y = 0$ ($z$ não antecipa $y$ por nenhum canal). Teste F.
+:::
+
+O teste se faz equação por equação, com os regressores do próprio `cajorls()` (LST02 p.3).
+
+```{r}
+#| label: equacoes
+# a equação de Δy como um lm, com os mesmos regressores do VECM
+equacao <- function(vecm, y) {
+  base <- data.frame(y = model.response(model.frame(vecm$rlm))[, paste0(y, ".d")], model.matrix(vecm$rlm))
+  lm(y ~ . - 1, data = base)
+}
+eq_U <- equacao(vecm, "U")
+names(coef(eq_U))
+```
+
+O caso $e \to U$ por extenso:
+
+```{r}
+#| label: granger-e-U
+# curto prazo: as duas defasagens de Δe na equação de ΔU
+linearHypothesis(eq_U, c("e.dl1 = 0", "e.dl2 = 0"))
+# longo prazo: o coeficiente do ECT na equação de ΔU
+coef(summary(eq_U))["ect1", ]
+```
+
+Os quatro pares, com a variância de MQO e com a robusta à heterocedasticidade:
+
+```{r}
+#| label: tbl-granger
+#| tbl-cap: "Causalidade de Granger no VECM (K = 3, r = 1, tendência restrita): p-valores com variância de MQO e robusta (HC1)."
+granger <- function(vecm, z, y, defasagens = 1:2) {
+  eq <- equacao(vecm, y)
+  curto <- paste0(z, ".dl", defasagens, " = 0")
+  cp  <- linearHypothesis(eq, curto)
+  cph <- linearHypothesis(eq, curto, white.adjust = "hc1")
+  cj  <- linearHypothesis(eq, c(curto, "ect1 = 0"))
+  lp  <- coef(summary(eq))["ect1", ]
+  t_hc <- lp[["Estimate"]] / sqrt(vcovHC(eq, type = "HC1")["ect1", "ect1"])
+  data.frame(par = paste(z, "→", y),
+             "F curto" = cp$F[2], "p" = cp$`Pr(>F)`[2], "p (HC1)" = cph$`Pr(>F)`[2],
+             "t longo" = lp[["t value"]], "p " = lp[["Pr(>|t|)"]], "p  (HC1)" = 2 * pt(-abs(t_hc), df.residual(eq)),
+             "p conjunto" = cj$`Pr(>F)`[2], check.names = FALSE)
+}
+pares <- list(c("e", "U"), c("U", "e"), c("prod", "rw"), c("rw", "prod"))
+causalidade <- do.call(rbind, lapply(pares, function(p) granger(vecm, p[1], p[2])))
+knitr::kable(causalidade, digits = c(0, 2, 3, 3, 2, 3, 3, 3))
+```
+
+```{r}
+#| label: granger-resumo
+# decisão a 5% com a variância de MQO, e se a versão robusta muda a decisão
+data.frame(par = causalidade$par,
+           curto = ifelse(causalidade$p < 0.05, "rejeita", "não rejeita"),
+           longo = ifelse(causalidade$`p ` < 0.05, "rejeita", "não rejeita"),
+           "muda com HC1" = (causalidade$p < 0.05) != (causalidade$`p (HC1)` < 0.05) |
+                            (causalidade$`p ` < 0.05) != (causalidade$`p  (HC1)` < 0.05), check.names = FALSE)
+```
+
+```{r}
+#| label: granger-contagens
+#| include: false
+rej_curto <- causalidade$par[causalidade$p < 0.05]
+rej_longo <- causalidade$par[causalidade$`p ` < 0.05]
+lista <- function(x) if (length(x)) paste(x, collapse = "; ") else "nenhum"
+```
+
+No curto prazo, a não causalidade é rejeitada a 5% em: `r lista(rej_curto)`.
+No longo prazo, em: `r lista(rej_longo)`.
+
+O teste de longo prazo não é específico do par: na equação de $\Delta U$ ele é o mesmo, quer se pergunte por $e \to U$ ou por qualquer outra variável do vetor.
+Com $r = 1$ há um único termo de correção de erros, que contém todas as variáveis.
+
+::: {.resposta .pendente}
+**Item (c).** Depende de D-B1.2, D-B1.3, D-B1.5 e D-B2.2.
+No ramo de referência, a @tbl-granger dá as estatísticas dos quatro pares.
+Curto prazo: rejeição a 5% em `r lista(rej_curto)`.
+Longo prazo: rejeição a 5% em `r lista(rej_longo)`.
+A @tbl-ramos mostra quais dessas conclusões sobrevivem à troca de $K$ e do termo determinístico.
+:::
+
+## O que muda nos outros ramos {#sec-ramos}
+
+```{r}
+#| label: tbl-ramos
+#| tbl-cap: "Vetor de cointegração (com rw à esquerda) e coeficientes de ajuste (estatística t entre parênteses) em quatro ramos, todos com r = 1."
+ramo <- function(K, ecdet) {
+  v <- cajorls(ca.jo(canada, type = "trace", ecdet = ecdet, K = K, spec = "transitory"), r = 1)
+  s <- summary(v$rlm)
+  a <- sapply(s, function(eq) sprintf("%.3f (%.1f)", coef(eq)["ect1", 1], coef(eq)["ect1", 3]))
+  data.frame(K = K, ecdet = ecdet, "β prod" = -v$beta[2, 1], "β e" = -v$beta[3, 1], "β U" = -v$beta[4, 1],
+             "α rw" = a[1], "α prod" = a[2], "α e" = a[3], "α U" = a[4], check.names = FALSE)
+}
+ramos <- rbind(ramo(3, "trend"), ramo(2, "trend"), ramo(3, "none"), ramo(3, "const"))
+knitr::kable(ramos, digits = 3, row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-granger-k2
+#| tbl-cap: "Causalidade de Granger com K = 2 (uma defasagem em diferença), r = 1 e tendência restrita."
+vecm_k2 <- cajorls(ca.jo(canada, type = "trace", ecdet = "trend", K = 2, spec = "transitory"), r = 1)
+causalidade_k2 <- do.call(rbind, lapply(pares, function(p) granger(vecm_k2, p[1], p[2], defasagens = 1)))
+knitr::kable(causalidade_k2, digits = c(0, 2, 3, 3, 2, 3, 3, 3))
+```
+
+```{r}
+#| label: ramos-resumo
+# as decisões a 5% (MQO) são as mesmas com K = 2 e com K = 3?
+data.frame(par = causalidade$par,
+           "curto: mesma decisão" = (causalidade$p < 0.05) == (causalidade_k2$p < 0.05),
+           "longo: mesma decisão" = (causalidade$`p ` < 0.05) == (causalidade_k2$`p ` < 0.05), check.names = FALSE)
+```
+
+O sinal do desemprego na equação de salários é negativo em `r sum(ramos[, "β U"] < 0)` dos `r nrow(ramos)` ramos; o da produtividade é positivo em `r sum(ramos[, "β prod"] > 0)`.
+O coeficiente de ajuste do salário real é negativo em `r sum(as.numeric(sub(" .*", "", ramos[, "α rw"])) < 0)` deles.
+No ramo $K = 2$ com tendência, os coeficientes ficam uma ordem de grandeza maiores e $\alpha_{rw}$ troca de sinal: o peso de `rw` no vetor estimado é próximo de zero, e normalizar nele divide tudo por um número pequeno.
+Nesse ramo, a leitura de "equação de salários" não se sustenta.
+Entre $K = 2$ e $K = 3$, a decisão de curto prazo é a mesma em `r sum((causalidade$p < 0.05) == (causalidade_k2$p < 0.05))` dos 4 pares e a de longo prazo em `r sum((causalidade[, 6] < 0.05) == (causalidade_k2[, 6] < 0.05))`.
+
+## Item (d): interpretação e exogeneidade fraca {#sec-conceitual}
+
+::: {.resposta}
+**Item (d), parte conceitual.** Na equação de $\Delta y$, o termo de correção de erros é $\alpha_y \, \beta' x_{t-1}$.
+É por ele que os **níveis** defasados das outras variáveis entram na previsão de $\Delta y$.
+Testar a causalidade de longo prazo é testar $H_0: \alpha_y = 0$.
+
+Essa é exatamente a hipótese de exogeneidade fraca de $y$ em relação aos parâmetros de longo prazo $\beta$ (PFAFF p.142): se $\alpha_y = 0$, a equação de $\Delta y$ não contém informação sobre $\beta$, $y$ não reage ao desequilíbrio e pode ser tratado como dado na estimação da relação de longo prazo.
+Na linguagem de tendências comuns, a variável com $\alpha_y = 0$ é uma das que **empurram** o sistema; as que têm $\alpha \neq 0$ são as que se **ajustam**.
+
+Duas ressalvas.
+Com $r = 1$ o termo de correção é único e contém todas as variáveis, de modo que o teste de longo prazo diz que $y$ reage ao desequilíbrio, e não a qual variável em particular.
+E "não causalidade" no sentido de Granger exige as duas coisas: $\alpha_y = 0$ e defasagens de $\Delta z$ nulas; é o teste conjunto da @tbl-granger.
+
+A ligação com a Parte A: é a mesma pergunta da A.5, em que o ARDL de uma equação supunha que só o salário corrigia o desequilíbrio; aqui o sistema permite testar isso diretamente.
+:::
+
+::: {.resposta .pendente}
+**Item (d), interpretação econômica.** Depende das mesmas decisões dos itens anteriores.
+No ramo de referência: reagem ao desequilíbrio, pelo teste *t*, `r paste(corrigem_t, collapse = ", ")`; as demais se comportam como fracamente exógenas.
+Para os pares do enunciado, a leitura de cada resultado da @tbl-granger é: emprego e desemprego se antecipam no curto prazo se as defasagens forem significativas (a dinâmica de Okun); produtividade antecipa salário no longo prazo se o salário corrige o desvio, e o inverso se a produtividade corrige.
+:::
+
+## Em aberto
+
+**D-B2.1, normalização.** Em `rw`, o vetor se lê como equação de salários e $\alpha$ mostra que é o salário que se ajusta, o que dá coerência à leitura; é a do material (RS-VECM l.95-125). Em `prod`, segue-se a ordem da lista, mas a relação não tem interpretação imediata.
+
+**D-B2.2, estatística.** F e *t* de MQO são o padrão. O script de aula reporta a causalidade no VAR nas duas versões, usual e robusta (RS-VAR l.58-90). A versão HC1 responde a eventual heterocedasticidade; a B.1 não a detectou no VAR(3), e a @tbl-granger mostra se alguma decisão muda.
+
+**Ligação com a B.1.** Os sinais de $\beta$ e os $\alpha$ mudam entre ramos (@tbl-ramos). A interpretação de "equação de salários" depende de manter a tendência no vetor e $r = 1$.
