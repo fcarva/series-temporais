@@ -50,6 +50,8 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `A0_economia_do_artigo.qmd` | Leitura econômica de PSS: a barganha, a cunha, a cadeia do choque ao equilíbrio e o que a economia diz sobre cada decisão. Ler antes dos demais. |
 | `A0b_cunha_do_zero.qmd` | A cunha fiscal sem pré-requisito de macroeconomia: a palavra, o contracheque, os dois preços, quem paga, e a ponte até a variável `Wedge` e o coeficiente dela. Com diagramas. |
 | `A0c_variaveis_do_zero.qmd` | Todas as variáveis da lista na mesma economia de brinquedo (a padaria): salário real, produtividade, desemprego, sindicatos, cunha, políticas de rendas, o ajuste, e o sistema canadense com o emprego. Uma história, uma conta e um diagrama por variável. |
+| `A0d_taxa_natural_do_zero.qmd` | Os fios da macroeconomia por trás da lista: curva de Phillips, a crítica de Friedman e Phelps, taxa natural, o que a move, histerese, e um mapa ligando cada ideia à questão em que aparece. Com simulações e diagramas. |
+| `A0e_testes_e_modelos_do_zero.qmd` | Cada teste e modelo da lista como uma pergunta em português: raiz unitária, regressão espúria, cointegração, ARDL, teste de limites, correção de erros, exogeneidade fraca, VAR, Johansen, VECM, Granger, SVAR, resposta ao impulso e decomposição da variância. |
 | `A1_ordem_integracao.qmd` | Questão A.1: ordem de integração. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
 | `A3_bounds_test.qmd` | Questão A.3: *bounds test*, casos III, IV e V, para os dois candidatos da A.2. |

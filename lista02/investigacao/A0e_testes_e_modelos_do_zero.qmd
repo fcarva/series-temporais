@@ -1,0 +1,595 @@
+---
+title: "Os testes e os modelos, do zero"
+subtitle: "Lista 02 · o que cada ferramenta pergunta, em português, com a economia da padaria e os números da lista"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo); library(vars); library(urca)
+
+v  <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+legenda <- function(...) legend(..., bty = "n", cex = 0.85, text.col = "#403E3C")
+
+# Parte A: especificação de PSS (cadernos A.1 a A.4)
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+ardl_pss <- ardl(w ~ Prod + UR + Wedge + Union | D7475 + D7579, data = pss,
+                 order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+th <- setNames(multipliers(ardl_pss)$Estimate, c("const", "Prod", "UR", "Wedge", "Union"))
+ajuste  <- coef(summary(recm(ardl_pss, case = 3)))["ect", "Estimate"]
+limites <- bounds_f_test(ardl_pss, case = 3, alpha = 0.05)$tab
+adf_nivel <- ur.df(pss[, "w"], type = "trend", lags = 4)
+adf_dif   <- ur.df(diff(pss[, "w"]), type = "drift", lags = 4)
+
+# Parte B: roteiro dos scripts de aula (cadernos B.1 a B.5)
+data(Canada)
+Canada <- Canada[, c("prod", "e", "U", "rw")]
+sel <- VARselect(Canada, lag.max = 8, type = "both")$selection
+jo_trace <- ca.jo(Canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+traco <- cbind(estatistica = jo_trace@teststat, critico = jo_trace@cval[, "5pct"])
+mod <- VAR(Canada, p = 3, type = "both")
+correl <- cor(resid(mod))
+resposta <- irf(mod, impulse = "e", response = "U", n.ahead = 24, boot = FALSE)$irf$e[, "U"]
+decomp <- 100 * fevd(mod, n.ahead = 40)$U
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+Os cadernos anteriores explicaram a economia.
+Este explica as ferramentas: cada teste e cada modelo da lista, sem fórmula, como uma pergunta feita aos dados.
+
+Cada seção tem a mesma forma: o problema que a ferramenta resolve, a história na padaria, o diagrama, e o que ela respondeu na lista.
+As simulações são inventadas, para mostrar o mecanismo.
+Os resultados são os da especificação de referência de cada parte; os cadernos A.1 a B.5 mostram as alternativas.
+Nada aqui fecha decisão.
+:::
+
+## O mapa: dez perguntas em sequência {#sec-mapa}
+
+A lista parece uma coleção de técnicas.
+É uma sequência de perguntas, em que cada resposta autoriza a seguinte.
+
+```{r}
+#| label: fig-mapa-a
+#| results: asis
+mermaid('flowchart LR
+  a1("<b>A.1</b><br>As séries voltam<br>ou vagam?"):::gatilho --> a2("<b>A.2</b><br>Quanta memória<br>o modelo precisa?") --> a3("<b>A.3</b><br>Existe um equilíbrio<br>que as amarra?"):::numero --> a4("<b>A.4</b><br>Como é o equilíbrio<br>e quão rápido se volta?"):::numero --> a5("<b>A.5</b><br>Uma equação só<br>basta?"):::neutro')
+```
+
+```{r}
+#| label: fig-mapa-b
+#| results: asis
+mermaid('flowchart LR
+  b1("<b>B.1</b><br>Quanta memória?<br>Quantos equilíbrios?"):::gatilho --> b2("<b>B.2</b><br>Quem se ajusta?<br>Quem antecipa quem?"):::numero --> b3("<b>B.3</b><br>Quem se mexeu<br>primeiro?") --> b4("<b>B.4</b><br>O que um choque<br>faz ao longo do tempo?"):::numero --> b5("<b>B.5</b><br>De quem vem<br>a incerteza?"):::neutro')
+```
+
+| Questão | Ferramenta | A pergunta em português |
+|---|---|---|
+| A.1 | teste de raiz unitária (ADF, KPSS) | os choques nessa série somem ou ficam? |
+| A.2 | ARDL e critérios de informação | quantos trimestres de passado entram na equação? |
+| A.3 | teste de limites | existe um salário de equilíbrio? |
+| A.4 | coeficientes de longo prazo e correção de erros | qual é o equilíbrio e em quanto tempo se volta a ele? |
+| A.5 | exogeneidade fraca | os regressores também reagem ao salário? |
+| B.1 | VAR, critérios, teste de Johansen | quantas relações de equilíbrio há no sistema? |
+| B.2 | VECM e causalidade de Granger | quem faz o ajuste e quem ajuda a prever quem? |
+| B.3 | SVAR com ordenação recursiva | no mesmo trimestre, quem afeta quem? |
+| B.4 | funções de resposta ao impulso | qual é o filme de um choque? |
+| B.5 | decomposição da variância | que choque explica a incerteza de cada variável? |
+
+## Série que volta e série que vaga {#sec-raiz}
+
+**O problema.**
+Antes de relacionar duas séries, é preciso saber de que tipo cada uma é.
+Há dois tipos, e eles se comportam de modo oposto diante de um choque.
+
+**A história.**
+A padaria anota duas coisas todo dia.
+
+- **As vendas do dia.** Giram em torno de 500 pães. Um dia de chuva derruba para 420; na semana seguinte está de volta. O choque some.
+- **O saldo do caixa.** Cada dia soma o resultado do dia ao saldo anterior. Um dia ruim tira R$ 80 do caixa, e esses R$ 80 não voltam nunca: todo saldo futuro parte de um nível mais baixo. O choque fica.
+
+```{r}
+#| label: fig-dois-tipos
+#| fig-cap: "Duas séries inventadas que recebem exatamente os mesmos choques. À esquerda, cada choque se desfaz aos poucos. À direita, cada choque se soma aos anteriores."
+#| fig-height: 3.6
+set.seed(2026)
+choques <- rnorm(200)
+volta <- as.numeric(stats::filter(choques, 0.5, method = "recursive"))
+vaga  <- cumsum(choques)
+par(mfrow = c(1, 2), mar = c(3, 3, 2.5, 1))
+plot(volta, type = "l", col = 1, xlab = "", ylab = "", main = "Volta: estacionária"); abline(h = 0, lty = 3)
+plot(vaga,  type = "l", col = 2, xlab = "", ylab = "", main = "Vaga: raiz unitária"); abline(h = 0, lty = 3)
+```
+
+A da esquerda tem uma média para a qual retorna: é **estacionária**, ou I(0).
+A da direita não tem para onde voltar: tem **raiz unitária**, ou I(1).
+O nome I(1) vem de "integrada de ordem 1": é preciso tirar a diferença uma vez (olhar a variação, e não o nível) para ela virar uma série que volta.
+
+**O teste.**
+O teste ADF parte da hipótese de que a série vaga, e procura evidência de que ela é puxada de volta.
+
+```{r}
+#| label: fig-adf
+#| results: asis
+mermaid('flowchart LR
+  a("<b>Hipótese nula:</b><br>a série vaga"):::gatilho --> b("A estatística é mais negativa<br>que o valor crítico?"):::neutro
+  b -->|"sim"| c("Rejeita: há força puxando<br>de volta. A série <b>volta</b>"):::bom
+  b -->|"não"| d("Não rejeita: sem evidência<br>de retorno. Trata-se como <b>vaga</b>"):::ruim')
+```
+
+**Na lista.**
+Para o salário real britânico, em nível, a estatística é `r v(adf_nivel@teststat[1])` e o valor crítico a 5% é `r v(adf_nivel@cval[1, "5pct"])`: não rejeita, o salário vaga.
+Para a variação trimestral do salário, a estatística é `r v(adf_dif@teststat[1])` contra `r v(adf_dif@cval[1, "5pct"])`: rejeita, a variação volta.
+O salário real é I(1).
+(As duas contas usam quatro defasagens; o caderno A.1 mostra as outras escolhas.)
+
+**Por que importa para a economia.**
+É a pergunta da histerese.
+Se o desemprego volta, as recessões são passageiras; se vaga, deixam marca.
+O KPSS, que a lista também usa, faz a mesma pergunta com a hipótese invertida (parte de "a série volta"), e serve de contraprova.
+
+## O perigo: relações que não existem {#sec-espuria}
+
+**O problema.**
+Duas séries que vagam parecem relacionadas mesmo quando não têm nada a ver uma com a outra.
+
+**A história.**
+O saldo do caixa da padaria e o número de gols do time da cidade, acumulados ao longo dos anos.
+Os dois sobem e descem em ondas longas.
+Uma regressão de um no outro encontra, quase sempre, um coeficiente "significativo".
+
+```{r}
+#| label: espuria
+set.seed(1)
+significativo <- replicate(2000, {
+  x <- cumsum(rnorm(100)); y <- cumsum(rnorm(100))       # dois passeios sem relação nenhuma
+  abs(coef(summary(lm(y ~ x)))["x", "t value"]) > 1.96
+})
+```
+
+Fazendo a conta `r length(significativo)` vezes com pares de séries inventadas e **independentes**, a regressão declara relação significativa em `r v(100 * mean(significativo), 0)`% dos casos.
+Deveria ser 5%.
+
+```{r}
+#| label: fig-espuria
+#| results: asis
+mermaid('flowchart LR
+  a("Duas séries que vagam,<br>sem relação nenhuma"):::gatilho --> b("Regressão de<br>uma na outra") --> c("Relação significativa em<br><b>{{v(100 * mean(significativo), 0)}}%</b> das vezes"):::ruim --> d("A estatística t de sempre<br>não vale aqui"):::neutro')
+```
+
+**O que guardar.**
+Com séries que vagam, significância estatística comum não prova nada.
+Quase tudo o que a lista faz existe para contornar esse problema: separar a relação verdadeira da coincidência de duas tendências.
+
+## Cointegração: duas séries presas por um elástico {#sec-cointegracao}
+
+**O problema.**
+Se regressão entre séries que vagam é suspeita, como saber quando a relação é real?
+
+**A história.**
+Salário real e produtividade vagam, os dois.
+Mas não vagam livres um do outro: se o salário ficar muito acima do que o trabalho rende, as padarias demitem; se ficar muito abaixo, disputam funcionários.
+Há um elástico entre os dois.
+Cada um vai para onde quer, e a **distância** entre eles volta sempre para perto do mesmo valor.
+
+```{r}
+#| label: fig-elastico
+#| fig-cap: "Duas séries inventadas presas por um elástico. Em cima, as duas vagam. Embaixo, a distância entre elas, que volta sempre para perto de zero."
+#| fig-height: 4.8
+set.seed(7)
+produtividade <- cumsum(rnorm(160, 0.1))
+distancia <- as.numeric(stats::filter(rnorm(160), 0.7, method = "recursive"))
+salario <- produtividade + distancia
+par(mfrow = c(2, 1), mar = c(2.5, 3, 2.2, 1))
+plot(produtividade, type = "l", col = 1, xlab = "", ylab = "", main = "Cada uma vaga")
+lines(salario, col = 2); legenda("topleft", lty = 1, col = 1:2, legend = c("produtividade", "salário real"))
+plot(distancia, type = "l", col = 4, xlab = "", ylab = "", main = "A distância entre elas volta"); abline(h = 0, lty = 3)
+```
+
+Isso é **cointegração**: séries que vagam, com uma combinação entre elas que volta.
+A combinação que volta é a **relação de longo prazo**, o equilíbrio.
+
+```{r}
+#| label: fig-cointegracao
+#| results: asis
+mermaid('flowchart TB
+  a("Salário real: vaga"):::gatilho --> c("A distância entre os dois")
+  b("Produtividade: vaga"):::gatilho --> c
+  c --> q("A distância volta?"):::neutro
+  q -->|"sim"| s("<b>Cointegradas</b>: existe um equilíbrio.<br>A regressão mede algo real"):::bom
+  q -->|"não"| n("Cada uma por si:<br>a regressão é espúria"):::ruim')
+```
+
+**O que guardar.**
+Cointegração é a tradução estatística de "existe um equilíbrio econômico".
+Testar cointegração é perguntar se o elástico existe.
+A Parte A faz essa pergunta com o teste de limites; a Parte B, com o teste de Johansen.
+
+## ARDL: uma regressão com memória {#sec-ardl}
+
+**O problema.**
+O salário não reage na hora.
+Uma regressão do salário de hoje na produtividade de hoje ignora os contratos em vigor e as negociações que só acontecem uma vez por ano.
+
+**A história.**
+O salário de Ana neste trimestre depende de duas coisas: do salário dela no trimestre passado, porque o contrato não se refaz do zero, e do que mudou na padaria.
+
+```{r}
+#| label: ardl-brinquedo
+inercia <- 0.75; repasse <- 0.25
+longo <- repasse / (1 - inercia)
+```
+
+Um exemplo com números redondos:
+
+$$
+\text{salário}_t = `r gsub(",", "{,}", v(inercia))` \times \text{salário}_{t-1} + `r gsub(",", "{,}", v(repasse))` \times \text{produtividade}_t .
+$$
+
+A produtividade sobe 1% e fica lá.
+No primeiro trimestre o salário sobe `r v(repasse)`%.
+No segundo, mais um pouco, porque `r v(100 * inercia, 0)`% do ganho anterior se mantém e o repasse se repete.
+A soma converge para `r v(repasse)` ÷ (1 − `r v(inercia)`) = `r v(longo, 0)`%.
+
+```{r}
+#| label: fig-ardl
+#| results: asis
+mermaid('flowchart LR
+  a("Produtividade<br>sobe 1%"):::gatilho --> b("No trimestre:<br>salário +{{v(repasse)}}%"):::numero --> c("A cada trimestre fecha<br>{{v(100 * (1 - inercia), 0)}}% do que falta") --> d("No longo prazo:<br>salário +{{v(longo, 0)}}%"):::numero')
+```
+
+Esse é o modelo **ARDL**: a variável explicada depende do próprio passado e do presente e passado das explicativas.
+A sigla quer dizer "autorregressivo com defasagens distribuídas".
+Dele saem três números, e a questão A.4 pede os três:
+
+| Número | No exemplo | O que é |
+|---|---|---|
+| efeito de impacto | `r v(repasse)` | o que acontece no mesmo trimestre |
+| efeito de longo prazo | `r v(longo, 0)` | onde o salário vai parar |
+| velocidade de ajuste | `r v(100 * (1 - inercia), 0)`% por trimestre | quão depressa chega lá |
+
+**Quanta memória?**
+É preciso decidir quantos trimestres de passado entram.
+Poucos, e o modelo esquece dinâmica que existe; muitos, e ele gasta os dados estimando coeficientes demais.
+Os critérios de informação fazem essa troca: o AIC tolera mais defasagens, o BIC pune mais e escolhe modelos menores.
+
+**Na lista.**
+O AIC escolhe o ARDL(6, 0, 5, 4, 5), que é o do artigo; o BIC, o ARDL(4, 0, 0, 4, 2).
+Os números são as defasagens de salário, produtividade, desemprego, cunha e sindicalização.
+Essa escolha é a decisão mais consequente da Parte A, porque muda os coeficientes da cunha e dos sindicatos (cadernos A.2 e A.4).
+
+## Teste de limites: o elástico existe? {#sec-limites}
+
+**O problema.**
+Os testes tradicionais de cointegração exigem saber, antes, que todas as séries vagam.
+No banco britânico isso não está claro: desemprego, cunha e sindicalização dão resultados ambíguos nos testes de raiz unitária.
+
+**A ideia.**
+Pesaran, Shin e Smith calcularam dois valores críticos em vez de um.
+
+- O **limite inferior** vale se todas as explicativas voltam.
+- O **limite superior** vale se todas vagam.
+
+Se a estatística passa do limite superior, o elástico existe em qualquer dos casos, e não é preciso saber qual é o verdadeiro.
+
+```{r}
+#| label: fig-limites
+#| results: asis
+mermaid('flowchart TB
+  a("<b>Hipótese nula:</b> não há relação de nível.<br>Estatística F = <b>{{v(limites$statistic)}}</b>"):::gatilho --> q("Onde ela cai?"):::neutro
+  q -->|"abaixo de {{v(limites[[2]])}}"| n("Não rejeita:<br>sem equilíbrio"):::ruim
+  q -->|"entre {{v(limites[[2]])}} e {{v(limites[[3]])}}"| m("Inconclusivo: depende<br>de as séries vagarem ou não")
+  q -->|"acima de {{v(limites[[3]])}}"| s("Rejeita: <b>existe</b> um salário<br>de equilíbrio"):::bom')
+```
+
+**Na lista.**
+A estatística é `r v(limites$statistic)`, acima do limite superior de `r v(limites[[3]])`.
+Existe uma relação de nível entre salário real, produtividade, desemprego, cunha e sindicalização.
+Em linguagem da economia: há um salário de equilíbrio, e a equação de salários não é uma coincidência de tendências.
+Com as defasagens do BIC a estatística cai, mas continua acima do limite (caderno A.3).
+
+## Correção de erros: o puxão do elástico {#sec-ecm}
+
+**O problema.**
+Saber que o equilíbrio existe não diz o que acontece quando se está fora dele.
+
+**A história.**
+O salário de Ana está acima do equilíbrio.
+Na próxima negociação a padaria resiste, e o reajuste vem menor.
+Quanto maior o desvio, maior a correção.
+
+O modelo de correção de erros escreve isso assim: a **variação** do salário depende do **desvio** que havia no trimestre anterior.
+
+```{r}
+#| label: fig-ecm
+#| results: asis
+mermaid('flowchart LR
+  a("Salário 1% acima<br>do equilíbrio"):::gatilho --> b("No trimestre seguinte, cresce<br><b>{{v(-ajuste)}}</b> ponto a menos"):::numero --> c("O desvio encolhe para<br>{{v(1 + ajuste)}}%") --> d("E assim por diante:<br>volta ao equilíbrio"):::bom')
+```
+
+**Na lista.**
+O coeficiente de correção é `r v(ajuste)`: a cada trimestre desfaz-se `r v(-100 * ajuste, 0)`% do desvio.
+Precisa ser negativo, e é.
+Se fosse zero, não haveria puxão, e portanto não haveria elástico: o teste de limites e esse coeficiente são duas faces da mesma pergunta.
+
+## Exogeneidade fraca: uma equação só basta? {#sec-exogeneidade}
+
+**O problema.**
+A Parte A estima uma equação: o salário reage ao desvio.
+Isso só é a história inteira se as outras variáveis **não** reagirem ao desvio também.
+
+**A história.**
+O salário está acima do equilíbrio.
+Há duas maneiras de o desvio se desfazer.
+
+```{r}
+#| label: fig-exogeneidade
+#| results: asis
+mermaid('flowchart TB
+  a("Salário acima<br>do equilíbrio"):::gatilho --> b("O salário cede"):::numero --> ok("A equação única<br>conta a história inteira"):::bom
+  a --> c("As padarias sobem o preço do pão:<br>a cunha muda") --> x("Parte do ajuste acontece<br>fora da equação"):::ruim
+  a --> d("As padarias demitem:<br>o desemprego muda") --> x')
+```
+
+Se só o salário cede, as outras variáveis são **fracamente exógenas**: empurram o salário e não são empurradas de volta.
+Se elas também reagem, a equação única perde parte do mecanismo e pode atribuir ao salário um ajuste que foi de outra variável.
+
+**Na lista.**
+O teste põe o desvio estimado na equação de cada explicativa e vê se ele importa.
+Na especificação de referência, o desemprego e a sindicalização não reagem; a cunha reage com clareza e a produtividade, na margem (caderno A.5).
+Faz sentido econômico: parte da cunha são preços, e preços respondem a salários.
+É a ressalva mais séria da Parte A, e é também o motivo de a Parte B usar um sistema.
+
+## VAR: todos dependem do passado de todos {#sec-var}
+
+**O problema.**
+Se várias variáveis reagem umas às outras, escolher uma para explicar e as outras para "dadas" é arbitrário.
+
+**A ideia.**
+O VAR não escolhe.
+Há uma equação para cada variável, e em cada uma entram os passados de todas.
+
+```{r}
+#| label: fig-var
+#| results: asis
+mermaid('flowchart LR
+  p("<b>O passado das quatro</b><br>produtividade, emprego,<br>desemprego e salário real"):::gatilho
+  p --> p1("produtividade hoje"):::numero
+  p --> e1("emprego hoje"):::numero
+  p --> u1("desemprego hoje"):::numero
+  p --> w1("salário real hoje"):::numero')
+```
+
+O nome é "vetor autorregressivo": cada variável regredida no passado do vetor inteiro.
+Ele não impõe teoria; deixa os dados dizerem quem responde a quem.
+
+**Quanta memória?**
+A mesma troca do ARDL, com custo maior: no sistema canadense, cada trimestre a mais de passado acrescenta 16 coeficientes.
+
+**Na lista.**
+Os critérios discordam: o SC escolhe `r sel[["SC(n)"]]` defasagem, o HQ `r sel[["HQ(n)"]]`, o AIC `r sel[["AIC(n)"]]`.
+O desempate vem dos resíduos: com poucas defasagens sobra padrão neles, sinal de que o modelo esqueceu dinâmica (caderno B.1).
+
+## Johansen: quantos elásticos há no sistema {#sec-johansen}
+
+**O problema.**
+Com quatro variáveis, pode haver mais de um equilíbrio amarrando o sistema, ou nenhum.
+
+**A ideia.**
+O teste de Johansen conta os elásticos, um de cada vez, de baixo para cima.
+
+```{r}
+#| label: fig-johansen
+#| results: asis
+mermaid('flowchart LR
+  a("<b>Nenhum elástico?</b><br>estatística {{v(traco["r = 0  |", "estatistica"], 1)}}<br>crítico {{v(traco["r = 0  |", "critico"], 1)}}"):::gatilho -->|"rejeita:<br>há pelo menos um"| b("<b>No máximo um?</b><br>estatística {{v(traco["r <= 1 |", "estatistica"], 1)}}<br>crítico {{v(traco["r <= 1 |", "critico"], 1)}}"):::gatilho -->|"não rejeita:<br>para aqui"| c("<b>Um elástico</b>:<br>uma relação de equilíbrio"):::bom')
+```
+
+**Na lista.**
+"Nenhum" é rejeitado; "no máximo um" não é.
+O sistema canadense tem uma relação de longo prazo.
+Normalizada no salário real, ela liga salário e desemprego com o sinal da curva de salários: a fila contém o salário, de novo (caderno B.2).
+O resultado depende do número de defasagens e do tratamento da tendência; o caderno B.1 mostra a grade.
+
+## VECM: o VAR com o elástico {#sec-vecm}
+
+**A ideia.**
+Havendo um elástico, o modelo certo é um VAR nas **variações** das variáveis, com um termo a mais em cada equação: o desvio do equilíbrio.
+É a correção de erros da @sec-ecm, agora em todas as equações.
+
+Ele entrega duas coisas, e as duas têm leitura econômica.
+
+```{r}
+#| label: fig-vecm
+#| results: asis
+mermaid('flowchart TB
+  b("<b>O elástico (beta)</b><br>qual é a relação de equilíbrio"):::numero --> d("Desvio do equilíbrio<br>neste trimestre"):::gatilho
+  d -->|"alfa do salário"| w("O salário corrige?"):::neutro
+  d -->|"alfa do emprego"| e("O emprego corrige?"):::neutro
+  d -->|"alfa do desemprego"| u("O desemprego corrige?"):::neutro
+  d -->|"alfa da produtividade"| p("A produtividade corrige?"):::neutro')
+```
+
+- **Beta** é o elástico: a relação de longo prazo.
+- **Alfa** diz quem é puxado por ele. Uma variável com alfa zero não se ajusta: ela puxa as outras e não é puxada. É a exogeneidade fraca da @sec-exogeneidade, agora testada dentro do sistema.
+
+**Na lista.**
+Quem faz o ajuste é o salário real, com alguma ajuda do emprego; produtividade e desemprego não reagem ao desvio (caderno B.2).
+O equilíbrio se restabelece mais por preço que por quantidade.
+
+## Causalidade de Granger: quem antecipa quem {#sec-granger}
+
+**O problema.**
+No sistema, quer-se saber se uma variável carrega informação sobre o futuro de outra.
+
+**A história.**
+O dono da padaria quer prever a fila do mês que vem.
+Ele já olha o histórico da própria fila.
+A pergunta é: olhar também as contratações recentes melhora a previsão?
+
+```{r}
+#| label: fig-granger
+#| results: asis
+mermaid('flowchart LR
+  a("Previsão do desemprego só com<br>o passado do desemprego"):::gatilho --> q("Acrescentar o passado<br>do emprego melhora?"):::neutro
+  q -->|"sim"| s("O emprego <b>causa no sentido<br>de Granger</b> o desemprego"):::bom
+  q -->|"não"| n("Não há precedência")')
+```
+
+::: {.callout-warning title="O nome engana"}
+"Causalidade de Granger" é precedência no tempo, e não causa.
+O galo canta antes de o sol nascer e ajuda a prever a aurora.
+:::
+
+**Na lista.**
+O emprego antecipa o desemprego; o desemprego não antecipa o emprego (caderno B.2).
+A leitura econômica é direta: as firmas contratam ou demitem primeiro, e a fila reflete isso depois.
+
+## SVAR: quem se mexeu primeiro {#sec-svar}
+
+**O problema.**
+O VAR prevê bem, mas os erros de previsão das variáveis vêm misturados.
+No Canadá, quando o emprego surpreende para cima, o desemprego surpreende para baixo no mesmo trimestre: a correlação entre os dois erros é `r v(correl["e", "U"])`.
+Um "choque no emprego" sozinho, com o desemprego parado, não existe nos dados.
+
+**A história.**
+A padaria contratou e a fila encurtou, no mesmo trimestre.
+Quem causou o quê?
+Os dados só dizem que aconteceram juntos.
+Para separar, é preciso uma hipótese vinda de fora: a teoria.
+
+A lista usa a mais simples, uma **ordem**.
+Cada variável pode afetar, no mesmo trimestre, apenas as que vêm depois dela.
+
+```{r}
+#| label: fig-svar
+#| results: asis
+mermaid('flowchart LR
+  p("<b>Produtividade</b><br>não reage a ninguém<br>no trimestre"):::gatilho --> e("<b>Emprego</b><br>reage à produtividade"):::numero --> u("<b>Desemprego</b><br>reage às duas"):::numero --> w("<b>Salário real</b><br>reage a todas"):::numero')
+```
+
+Com a ordem, a correlação entre emprego e desemprego é atribuída inteira a "o emprego moveu o desemprego".
+Com a ordem trocada, seria atribuída a "o desemprego moveu o emprego".
+Os dados são os mesmos nos dois casos; o que muda é a história contada.
+É por isso que a ordem precisa de justificativa econômica, e que a questão B.5 pede para trocá-la e ver o que muda.
+
+**O que guardar.**
+O "S" de SVAR é de "estrutural": o modelo com hipóteses econômicas suficientes para dar nome aos choques.
+Sem hipótese, há previsão; com hipótese, há história de causa e efeito.
+
+## Resposta ao impulso: o filme do choque {#sec-irf}
+
+**A ideia.**
+Com os choques separados, pode-se soltar um só e assistir ao que acontece com cada variável, trimestre a trimestre.
+
+```{r}
+#| label: fig-irf
+#| fig-cap: "Resposta do desemprego canadense a um choque típico de emprego, em pontos percentuais, na ordenação da lista. Sem bandas de confiança, que estão no caderno B.4."
+#| fig-height: 3.6
+plot(0:24, resposta, type = "l", col = 1, xlab = "trimestres depois do choque", ylab = "pontos percentuais")
+abline(h = 0, lty = 3)
+```
+
+```{r}
+#| label: fig-irf-cadeia
+#| results: asis
+mermaid('flowchart LR
+  a("Choque: as firmas<br>contratam mais"):::gatilho --> b("No trimestre: desemprego<br><b>{{v(resposta[1])}}</b> ponto"):::numero --> c("Efeito máximo: <b>{{v(min(resposta))}}</b> ponto<br>no trimestre {{which.min(resposta) - 1}}"):::numero --> d("Volta a zero perto do<br>trimestre {{which(resposta > 0)[1] - 1}}"):::neutro')
+```
+
+**Na lista.**
+Um choque típico de emprego reduz o desemprego em `r v(-resposta[1])` ponto de imediato, chega a `r v(-min(resposta))` ponto no trimestre `r which.min(resposta) - 1` e volta a zero por volta do trimestre `r which(resposta > 0)[1] - 1`.
+Depois disso a linha passa para o lado positivo, mas ali as bandas de confiança incluem o zero: o caderno B.4 mostra que a resposta só se distingue de zero até o trimestre 4.
+A forma conta uma história: contratar leva tempo, então o efeito cresce antes de se desfazer.
+
+Aqui a pergunta da raiz unitária reaparece.
+No VAR em nível a resposta volta a zero; no VECM, parte dela fica para sempre.
+É a diferença entre os dois mundos da histerese.
+
+## Decomposição da variância: de quem vem a incerteza {#sec-fevd}
+
+**A ideia.**
+A resposta ao impulso mostra o efeito de **um** choque.
+A decomposição da variância pergunta: de todos os erros que se cometem ao prever o desemprego, que parte vem de cada tipo de choque?
+
+```{r}
+#| label: fig-fevd
+#| fig-cap: "De onde vem o erro de previsão do desemprego canadense, em cada horizonte, na ordenação da lista."
+#| fig-height: 3.6
+par(mar = c(4, 4, 1, 9), xpd = NA)
+barplot(t(decomp[c(1, 4, 8, 20, 40), ]), names.arg = c(1, 4, 8, 20, 40), col = pastel[1:4], border = NA,
+        xlab = "trimestres à frente", ylab = "% da variância do erro")
+legend("topright", inset = c(-0.33, 0), bty = "n", fill = pastel[1:4], border = NA, text.col = "#403E3C", cex = 0.85,
+       legend = c("produtividade", "emprego", "desemprego", "salário real"))
+```
+
+**Na lista.**
+No trimestre seguinte, o erro de previsão do desemprego vem só de dois lugares: `r v(decomp[1, "e"], 0)`% do choque de emprego e `r v(decomp[1, "U"], 0)`% do próprio desemprego.
+Dez anos à frente, a produtividade responde por `r v(decomp[40, "prod"], 0)`% e o salário real por `r v(decomp[40, "rw"], 0)`%.
+
+A leitura: no curto prazo, o desemprego é movido pela demanda por trabalho; no longo, pela tecnologia e pela fixação de salários.
+O "zero" da produtividade e do salário no primeiro trimestre não é descoberta, é a hipótese da ordenação aparecendo no resultado.
+
+## O quadro inteiro {#sec-quadro}
+
+| Ferramenta | Pergunta | Hipótese de partida | O que deu na lista |
+|---|---|---|---|
+| ADF | a série volta? | não volta (vaga) | salário real vaga; sua variação volta |
+| ARDL | quanta memória? | (não é teste) | AIC e BIC escolhem ordens diferentes |
+| teste de limites | existe equilíbrio? | não existe | existe: F de `r v(limites$statistic)` contra `r v(limites[[3]])` |
+| correção de erros | quão rápido se volta? | não se volta (zero) | `r v(-100 * ajuste, 0)`% do desvio por trimestre |
+| exogeneidade fraca | os regressores reagem? | não reagem | a cunha reage; a produtividade, na margem |
+| critérios do VAR | quanta memória? | (não é teste) | de `r sel[["SC(n)"]]` a `r sel[["AIC(n)"]]` defasagens |
+| Johansen | quantos equilíbrios? | nenhum; depois, no máximo um | um |
+| VECM | quem se ajusta? | ninguém | o salário real, e um pouco o emprego |
+| Granger | quem antecipa quem? | ninguém antecipa | o emprego antecipa o desemprego |
+| SVAR | quem se mexeu primeiro? | (é hipótese, não teste) | ordem: produtividade, emprego, desemprego, salário |
+| resposta ao impulso | qual o filme do choque? | (é resultado) | o efeito cresce por dois trimestres e se desfaz em cerca de um ano e meio |
+| decomposição da variância | de quem vem a incerteza? | (é resultado) | curto prazo: emprego; longo: tecnologia e salários |
+
+Uma regra para não errar a leitura de nenhum teste: **descubra a hipótese de partida antes de olhar o número.**
+"Rejeitar" quer dizer coisas opostas no ADF (a série volta) e no teste de limites (o equilíbrio existe), porque as hipóteses de partida apontam para lados diferentes.
+
+## Para conferir o entendimento {#sec-conferir}
+
+::: {.callout-tip title="1. Duas séries sobem juntas há trinta anos e a regressão dá um t de 15. Há relação entre elas?" collapse="true" icon=false}
+Não dá para saber por esse número.
+Se as duas vagam, um t alto aparece em mais de metade dos casos mesmo sem relação nenhuma.
+É preciso testar se a distância entre elas volta: cointegração.
+:::
+
+::: {.callout-tip title="2. O teste de limites rejeita a hipótese nula. Isso é boa ou má notícia para a equação de salários?" collapse="true" icon=false}
+Boa.
+A hipótese de partida é "não há relação de nível".
+Rejeitá-la quer dizer que existe um salário de equilíbrio.
+:::
+
+::: {.callout-tip title="3. O coeficiente de correção de erros estimado é −0,25. E se fosse +0,25?" collapse="true" icon=false}
+O salário se afastaria do equilíbrio em vez de voltar: um desvio de 1% viraria 1,25%, depois 1,56%.
+Não haveria equilíbrio.
+O sinal negativo é o que faz do desvio um erro que se corrige.
+:::
+
+::: {.callout-tip title="4. O emprego causa o desemprego no sentido de Granger. Posso dizer que contratar reduz a fila?" collapse="true" icon=false}
+Pelo teste, só que o emprego de ontem ajuda a prever o desemprego de hoje.
+Para falar de causa é preciso a hipótese de identificação do SVAR, que vem da teoria.
+Aqui as duas coisas apontam para o mesmo lado, e a leitura econômica é razoável; mas quem a sustenta é a hipótese, e não o teste.
+:::
+
+::: {.callout-tip title="5. Trocando a ordem de emprego e desemprego no SVAR, a decomposição da variância muda. Os dados mudaram?" collapse="true" icon=false}
+Não.
+Mudou a quem se atribui a parte comum dos dois erros de previsão.
+Por isso a ordem tem de ser defendida com economia, e o resultado tem de ser reportado junto com a hipótese que o gerou.
+:::
+
+## Referências {#sec-refs}
+
+- Engle, R. F. e Granger, C. W. J. (1987). Co-integration and error correction: representation, estimation, and testing. *Econometrica*, 55(2), 251-276.
+- Granger, C. W. J. e Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics*, 2(2), 111-120.
+- Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. *Econometrica*, 59(6), 1551-1580.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326.
+- Pfaff, B. (2008). *Analysis of Integrated and Cointegrated Time Series with R*. 2ª ed. Springer.
+- Sims, C. A. (1980). Macroeconomics and reality. *Econometrica*, 48(1), 1-48.

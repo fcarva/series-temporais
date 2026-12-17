@@ -1,0 +1,344 @@
+---
+title: "A taxa natural de desemprego, do zero"
+subtitle: "Lista 02 · os fios básicos da macroeconomia por trás das duas partes: Phillips, taxa natural, histerese"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo)
+
+v  <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+
+# a equação de salários de PSS, como nos cadernos A.2 a A.4
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+ardl_pss <- ardl(w ~ Prod + UR + Wedge + Union | D7475 + D7579, data = pss,
+                 order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+th <- setNames(multipliers(ardl_pss)$Estimate, c("const", "Prod", "UR", "Wedge", "Union"))
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+Os cadernos anteriores mostraram cada variável na economia da padaria.
+Este junta as peças na ideia que organiza a lista inteira: a **taxa natural de desemprego**.
+
+A ordem é a da história do pensamento, porque cada ideia nasceu para consertar a anterior:
+primeiro a troca entre inflação e desemprego, depois a descoberta de que a troca não dura, depois a taxa natural, e por fim a dúvida sobre se ela é mesmo fixa.
+No fim, um mapa liga cada ideia à questão da lista em que ela aparece.
+
+As simulações usam números inventados e simples, só para mostrar o mecanismo.
+Os coeficientes da equação de salários são os estimados.
+Nada aqui fecha decisão.
+:::
+
+## A pergunta de onde tudo parte {#sec-pergunta}
+
+Um governo quer menos desemprego.
+A pergunta é se ele pode **comprar** isso, e com que moeda.
+
+Por muito tempo a resposta foi: pode, e a moeda é inflação.
+A lista inteira é herdeira da discussão sobre se essa resposta está certa.
+
+## A troca: fila curta, salários em alta {#sec-phillips}
+
+**A história.**
+Na cidade das padarias, o governo gasta mais e as vendas aumentam.
+As padarias querem contratar, a fila na porta encurta, e para conseguir gente é preciso pagar mais.
+Salário mais alto vira pão mais caro.
+
+```{r}
+#| label: fig-phillips
+#| results: asis
+mermaid('flowchart LR
+  a("Governo estimula<br>a economia"):::gatilho --> b("Padarias vendem mais<br>e contratam") --> c("A fila encurta:<br>desemprego cai"):::bom --> d("Para contratar, é preciso<br>pagar mais") --> e("Salário mais alto vira<br>pão mais caro: inflação"):::ruim')
+```
+
+Em 1958, A. W. Phillips mostrou que quase um século de dados britânicos tinha essa forma: anos de desemprego baixo eram anos de salários subindo depressa.
+A relação ficou conhecida como **curva de Phillips**.
+
+A leitura de política veio em seguida, e era tentadora: há um cardápio.
+Quem aceita um pouco mais de inflação leva um pouco menos de desemprego, para sempre.
+
+## O truque que só funciona uma vez {#sec-truque}
+
+Em 1967 e 1968, Edmund Phelps e Milton Friedman, cada um por si, disseram que o cardápio era uma ilusão.
+O argumento cabe na padaria.
+
+**A história.**
+O governo estimula a economia e os salários sobem 5%.
+Ana acha que ficou mais rica e aceita fazer hora extra; Bia, que estava em casa, aceita a vaga.
+O desemprego cai.
+
+Só que o pão também subiu 5%.
+Quando Ana e Bia percebem, o salário **real** é o mesmo de antes.
+Elas foram enganadas por um aumento que não compra nada.
+Ana desiste da hora extra, Bia volta para casa, e o desemprego volta para onde estava.
+
+```{r}
+#| label: fig-truque
+#| results: asis
+mermaid('flowchart TB
+  a("Salários sobem 5%"):::gatilho --> b("Trabalhadores acham<br>que ganharam mais") --> c("Aceitam trabalhar mais:<br>desemprego cai"):::bom
+  c --> d("O pão também sobe 5%") --> e("Percebem: o salário real<br>é o mesmo"):::neutro --> f("Desemprego volta<br>para onde estava"):::ruim
+  f --> g("Para repetir o efeito, é preciso<br>surpreender de novo:<br>6%, depois 7%, depois 8%"):::ruim')
+```
+
+Para manter o desemprego baixo, o governo precisa surpreender de novo.
+Mas agora todos esperam 5%, então é preciso entregar mais que 5%.
+No ano seguinte, mais ainda.
+
+```{r}
+#| label: simulacao
+# inflação = inflação esperada - sensibilidade x (desemprego - taxa natural); espera-se a inflação do ano passado
+natural <- 6; sensibilidade <- 0.5
+anos <- 0:12
+desemprego <- c(6, rep(4, 5), rep(6, 3), rep(8, 4))      # a política: 5 anos em 4%, volta a 6%, depois 8%
+inflacao <- numeric(length(anos)); inflacao[1] <- 2
+for (i in 2:length(anos)) inflacao[i] <- inflacao[i - 1] - sensibilidade * (desemprego[i] - natural)
+```
+
+```{r}
+#| label: fig-aceleracao
+#| fig-cap: "Uma economia inventada com taxa natural de 6%. O governo segura o desemprego em 4% por cinco anos, deixa voltar a 6% e depois precisa de 8% para desfazer a inflação acumulada."
+#| fig-height: 4.6
+par(mfrow = c(2, 1), mar = c(2.5, 4, 2, 1))
+plot(anos, desemprego, type = "s", col = 1, ylim = c(3, 9), xlab = "", ylab = "%", main = "Desemprego")
+abline(h = natural, lty = 3); text(12, natural + 0.5, "taxa natural", adj = 1, cex = 0.8, col = "#6F6E69")
+plot(anos, inflacao, type = "b", pch = 16, col = 2, xlab = "", ylab = "% ao ano", main = "Inflação")
+```
+
+Na simulação da @fig-aceleracao, cinco anos de desemprego em 4% levam a inflação de `r v(inflacao[1], 0)`% para `r v(inflacao[6], 0)`%.
+Quando o desemprego volta a 6%, a inflação **não cai**: fica em `r v(inflacao[9], 0)`%, porque agora é isso que todos esperam.
+Para trazê-la de volta, é preciso desemprego **acima** de 6% por alguns anos.
+
+**O que guardar.**
+Não se compra desemprego baixo com inflação alta.
+Compra-se com inflação **crescente**, e a conta chega depois, em desemprego acima do normal.
+O Reino Unido dos anos 1970 e 1980, que é a amostra da Parte A, é a ilustração de livro-texto: inflação de dois dígitos seguida de desemprego de dois dígitos.
+
+## A taxa natural {#sec-natural}
+
+Se a troca não dura, existe um nível de desemprego para o qual a economia volta quando ninguém está sendo surpreendido.
+Friedman o chamou de **taxa natural**.
+O nome técnico que ficou é NAIRU, sigla em inglês para "taxa de desemprego que não acelera a inflação".
+
+```{r}
+#| label: fig-natural
+#| results: asis
+mermaid('flowchart LR
+  a("Desemprego abaixo<br>da taxa natural"):::gatilho --> b("Inflação<br>acelera"):::ruim
+  c("Desemprego igual<br>à taxa natural"):::neutro --> d("Inflação<br>estável"):::bom
+  e("Desemprego acima<br>da taxa natural"):::gatilho --> f("Inflação<br>desacelera"):::numero')
+```
+
+"Natural" é um nome ruim.
+Não quer dizer bom, nem inevitável, nem fixo.
+Quer dizer apenas: o desemprego que resulta do modo como aquela economia fixa salários e preços, quando a política monetária não está enganando ninguém.
+
+### É a fila de equilíbrio da padaria
+
+O caderno das variáveis já mostrou essa taxa, com outro nome.
+A fila na porta cresce até ser grande o bastante para que o salário que os trabalhadores pedem caiba no que as firmas conseguem pagar.
+Essa fila é a taxa natural.
+
+Dá para desenhar.
+De um lado, o que as firmas conseguem pagar: depende da produtividade, e não da fila.
+Do outro, o que os trabalhadores conseguem obter: quanto maior a fila, menos.
+A taxa natural é onde as duas linhas se cruzam.
+
+```{r}
+#| label: curvas
+u <- seq(2.5, 14, by = 0.1)
+u0 <- 6                                             # taxa natural de partida, inventada
+firmas <- rep(100, length(u))                       # o que as firmas pagam: a produtividade manda
+pedem  <- 100 * (u / u0)^th[["UR"]]                 # o que os trabalhadores obtêm: inclinação estimada
+empurrao <- 0.03 * -th[["Wedge"]]                   # a mordida aumenta 3%, com o repasse estimado
+pedem_novo <- pedem * exp(empurrao)
+u1 <- u0 * exp(-empurrao / th[["UR"]])              # novo cruzamento
+```
+
+```{r}
+#| label: fig-curvas
+#| fig-cap: "O que as firmas conseguem pagar e o que os trabalhadores conseguem obter, em função do desemprego. A inclinação da curva dos trabalhadores é a estimada na Parte A. O deslocamento é o de um aumento de 3% na mordida da cunha."
+#| fig-height: 4.4
+plot(u, pedem, type = "l", col = 2, ylim = c(88, 112), xlab = "taxa de desemprego (%)",
+     ylab = "salário real (pães)")
+lines(u, pedem_novo, col = 2, lty = 2)
+lines(u, firmas, col = 1)
+points(c(u0, u1), c(100, 100), pch = 16, col = "#403E3C")
+text(u0 - 0.2, 98.3, "taxa natural\nantes", cex = 0.8, col = "#6F6E69", adj = 1)
+text(u1 + 0.2, 98.3, "taxa natural\ndepois", cex = 0.8, col = "#6F6E69", adj = 0)
+legend("topright", bty = "n", cex = 0.85, text.col = "#403E3C", lty = c(1, 1, 2), col = c(1, 2, 2),
+       legend = c("o que as firmas pagam", "o que os trabalhadores obtêm", "o mesmo, com a cunha maior"))
+```
+
+### O que move a taxa natural
+
+Tudo o que faz os trabalhadores pedirem mais, para um mesmo tamanho de fila, empurra a curva vermelha para cima e o cruzamento para a direita.
+
+```{r}
+#| label: fig-move
+#| results: asis
+mermaid('flowchart TB
+  c("Cunha maior:<br>imposto ou custo de vida"):::gatilho --> p("Trabalhadores pedem mais<br>para o mesmo tamanho de fila")
+  s("Sindicato mais forte"):::gatilho --> p
+  b("Seguro-desemprego<br>mais generoso"):::gatilho --> p
+  p --> f("Só uma fila maior<br>contém os pedidos") --> n("<b>Taxa natural<br>mais alta</b>"):::ruim
+  pr("Produtividade maior"):::gatilho --> q("Firmas podem pagar mais,<br>e os salários sobem junto") --> z("Taxa natural<br>não muda"):::bom')
+```
+
+A produtividade é o caso curioso.
+Ela sobe as duas linhas ao mesmo tempo: as firmas podem pagar mais e os salários acompanham.
+O cruzamento fica no mesmo lugar.
+É por isso que um século de ganhos de produtividade enriqueceu os trabalhadores sem acabar com o desemprego.
+
+### É isso que a Parte A estima
+
+A equação de salários do Reino Unido **é** a curva vermelha da @fig-curvas.
+Cada coeficiente responde a uma pergunta sobre a taxa natural.
+
+| Coeficiente | O que diz sobre a taxa natural |
+|---|---|
+| `Prod`: `r v(th[["Prod"]])` | perto de 1: a produtividade não muda a taxa natural |
+| `UR`: `r v(th[["UR"]])` | a inclinação da curva: quanto a fila contém os salários |
+| `Wedge`: `r v(th[["Wedge"]])` | se imposto e custo de vida deslocam a curva |
+| `Union`: `r v(th[["Union"]])` | se o poder sindical desloca a curva |
+
+A inclinação pequena tem uma consequência forte, visível na figura.
+Com a curva quase deitada, um empurrão pequeno para cima desloca o cruzamento para muito longe.
+No exemplo, uma mordida 3% maior levaria a taxa natural de `r v(u0, 0)`% para `r v(u1, 1)`%.
+
+::: {.callout-warning title="Uma conta para entender, e não para citar"}
+O número acima divide um coeficiente por outro que é pequeno e impreciso, e supõe que as firmas pagam exatamente o que a produtividade permite.
+Serve para ver o mecanismo.
+A lista não pede, e os dados não sustentam, uma estimativa da taxa natural britânica.
+:::
+
+## E se a taxa natural não for fixa? Histerese {#sec-histerese}
+
+Até aqui, uma recessão é um desvio passageiro: o desemprego sobe e depois volta para a taxa natural.
+Nos anos 1980 a Europa pôs isso em dúvida.
+O desemprego subiu e ficou lá em cima por mais de uma década, sem que a inflação continuasse caindo.
+
+Blanchard e Summers, em 1986, propuseram a explicação: o desemprego de hoje **muda** a taxa natural de amanhã.
+Emprestaram o nome da física: histerese, quando o efeito permanece depois que a causa cessou.
+
+**A história.**
+Uma recessão fecha padarias e Bia fica dois anos na fila.
+
+- Ela desaprende o ofício, e as padarias passam a evitar quem está parado há muito tempo.
+- Ela desanima e procura menos.
+- Quem ficou empregado negocia pensando em si, e não em quem está de fora.
+
+Quando a economia melhora, Bia continua na fila, mas já não funciona como freio dos salários: as padarias não a consideram, e os empregados sabem disso.
+A fila é a mesma, e a parte dela que contém os salários ficou menor.
+A taxa natural subiu.
+
+```{r}
+#| label: fig-histerese
+#| results: asis
+mermaid('flowchart LR
+  a("Recessão: o desemprego<br>sobe"):::gatilho --> b("Parte da fila fica<br>parada por anos") --> c("Perdem o ofício, desanimam,<br>firmas os evitam"):::ruim --> d("Deixam de conter<br>os salários") --> e("<b>A taxa natural sobe</b>:<br>o choque não se desfaz"):::ruim')
+```
+
+```{r}
+#| label: sim-histerese
+anos_h <- 0:14
+choque <- c(0, 4, 4, 4, 2, 1, rep(0, 9))            # três anos de recessão, que depois se desfaz
+simula <- function(arrasto) {
+  natural_h <- desemp <- numeric(length(anos_h)); natural_h[1] <- desemp[1] <- 6
+  for (i in 2:length(anos_h)) {
+    natural_h[i] <- natural_h[i - 1] + arrasto * (desemp[i - 1] - natural_h[i - 1])   # a taxa natural segue o desemprego
+    desemp[i] <- natural_h[i] + choque[i]
+  }
+  desemp
+}
+sem <- simula(0); com <- simula(0.15)
+```
+
+```{r}
+#| label: fig-sim-histerese
+#| fig-cap: "A mesma recessão de três anos em duas economias inventadas. Sem histerese, o desemprego volta aos 6% de antes. Com histerese, a taxa natural sobe durante a recessão e o desemprego se acomoda em um nível mais alto."
+#| fig-height: 3.8
+plot(anos_h, sem, type = "l", col = 1, ylim = c(5, 12), xlab = "anos", ylab = "desemprego (%)")
+lines(anos_h, com, col = 2)
+abline(h = 6, lty = 3)
+legend("topright", bty = "n", cex = 0.85, text.col = "#403E3C", lty = 1, col = 1:2, legend = c("sem histerese: o choque some", "com histerese: o choque fica"))
+```
+
+**O que guardar.**
+Sem histerese, uma recessão custa alguns anos de desemprego.
+Com histerese, custa para sempre: na simulação, o desemprego se acomoda em `r v(com[length(com)], 1)`%, e não nos 6% de antes.
+A diferença entre os dois mundos decide quanto vale a pena evitar uma recessão.
+
+### É isso que a Parte B pergunta
+
+A @fig-sim-histerese é, em desenho, a pergunta estatística da Parte B: **um choque no desemprego some ou fica?**
+
+- "Some" é uma série **estacionária**: ela volta para a média.
+- "Fica" é uma série com **raiz unitária**: cada choque muda o nível de forma permanente.
+
+Os testes de raiz unitária da lista são, lidos assim, testes de histerese.
+E a escolha entre o VAR em nível e o VECM, que atravessa as questões B.4 e B.5, é a escolha entre os dois mundos da figura: em um, as respostas a choques se dissipam; no outro, parte delas é permanente.
+
+## O mapa: os fios e onde cada um aparece na lista {#sec-mapa}
+
+```{r}
+#| label: fig-mapa
+#| results: asis
+mermaid('flowchart TB
+  ph("<b>Curva de Phillips</b><br>desemprego baixo, salários em alta"):::gatilho --> fr("<b>Friedman e Phelps</b><br>a troca não dura: só o salário real importa"):::gatilho
+  fr --> tn("<b>Taxa natural</b><br>o desemprego que estabiliza a inflação"):::neutro
+  tn --> eq("<b>Equação de salários</b><br>o que determina a taxa natural:<br>cunha, sindicatos, produtividade"):::numero
+  tn --> hi("<b>Histerese</b><br>e se a taxa natural<br>se mover com o desemprego?"):::gatilho
+  eq --> pa("<b>Parte A da lista</b><br>ARDL e teste de limites<br>Reino Unido, 1970 a 1997"):::bom
+  hi --> pb("<b>Parte B da lista</b><br>VAR, VECM e SVAR<br>Canadá, 1980 a 2000"):::bom')
+```
+
+| Ideia | A pergunta | Onde aparece |
+|---|---|---|
+| só o salário real importa | o que os trabalhadores negociam é poder de compra | as variáveis `w` e `rw`, sempre deflacionadas |
+| existe uma taxa natural | há um salário de equilíbrio para o qual a economia volta? | A.3: o teste de limites |
+| o que a determina | quanto pesam produtividade, fila, cunha e sindicatos? | A.4: os coeficientes de longo prazo |
+| a volta leva tempo | em quanto tempo o desvio se desfaz? | A.4: o coeficiente de correção de erros |
+| quem causa o quê | a cunha e o desemprego são dados, ou também reagem ao salário? | A.5: exogeneidade fraca |
+| histerese | um choque no desemprego some ou fica? | B.1: raiz unitária e cointegração |
+| a relação sobrevive em um sistema | a curva de salários aparece quando tudo reage a tudo? | B.2: o vetor de cointegração |
+| de onde vêm os choques | demanda por trabalho ou tecnologia? | B.3 a B.5: SVAR, respostas e decomposição |
+
+## Para conferir o entendimento {#sec-conferir}
+
+::: {.callout-tip title="1. O governo consegue manter o desemprego abaixo da taxa natural para sempre?" collapse="true" icon=false}
+Só com inflação cada vez mais alta.
+Manter a surpresa exige aumentar a dose todo ano.
+Quando a política para, a inflação fica onde chegou, e desfazê-la exige desemprego acima da taxa natural.
+:::
+
+::: {.callout-tip title="2. A produtividade dobra em trinta anos. O que acontece com a taxa natural?" collapse="true" icon=false}
+Nada, se o salário real acompanha a produtividade um para um.
+As firmas podem pagar o dobro e os trabalhadores recebem o dobro; o tamanho de fila que equilibra as duas coisas é o mesmo.
+É o que o coeficiente de `Prod` perto de 1 diz.
+:::
+
+::: {.callout-tip title="3. Por que a inclinação pequena da curva de salários é uma má notícia?" collapse="true" icon=false}
+Porque qualquer coisa que empurre os pedidos de salário para cima precisa de muito desemprego a mais para ser contida.
+Com a curva quase deitada, o cruzamento com a linha das firmas anda muito para a direita.
+:::
+
+::: {.callout-tip title="4. O que um teste de raiz unitária no desemprego tem a ver com macroeconomia?" collapse="true" icon=false}
+Ele pergunta se os choques somem ou ficam.
+Se somem, há uma taxa natural fixa e as recessões são passageiras.
+Se ficam, há histerese, e uma recessão deixa marca permanente.
+:::
+
+## Referências {#sec-refs}
+
+- Phillips, A. W. (1958). The relation between unemployment and the rate of change of money wage rates in the United Kingdom, 1861-1957. *Economica*, 25(100), 283-299.
+- Phelps, E. S. (1967). Phillips curves, expectations of inflation and optimal unemployment over time. *Economica*, 34(135), 254-281.
+- Friedman, M. (1968). The role of monetary policy. *American Economic Review*, 58(1), 1-17.
+- Blanchard, O. J. e Summers, L. H. (1986). Hysteresis and the European unemployment problem. *NBER Macroeconomics Annual*, 1, 15-78.
+- Layard, R., Nickell, S. e Jackman, R. (1991). *Unemployment: Macroeconomic Performance and the Labour Market*. Oxford University Press.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326.
