@@ -1,0 +1,371 @@
+---
+title: "Duas curvas que parecem uma: Phillips e a curva de salários"
+subtitle: "Lista 02 · nível contra velocidade, e quatro pontos pouco óbvios, na Parte A e na Parte B"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo); library(vars); library(urca)
+
+v  <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+vs <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",", flag = "+")
+legenda <- function(...) legend(..., bty = "n", cex = 0.85, text.col = "#403E3C")
+
+# Parte A: especificação de PSS
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+ardl_pss <- ardl(w ~ Prod + UR + Wedge + Union | D7475 + D7579, data = pss,
+                 order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+th <- setNames(multipliers(ardl_pss)$Estimate, c("const", "Prod", "UR", "Wedge", "Union"))
+ajuste <- coef(summary(recm(ardl_pss, case = 3)))["ect", "Estimate"]
+
+# as regressões ingênuas, para comparar
+so_desemprego   <- coef(lm(w ~ UR, data = pss))[["UR"]]
+com_produtiv    <- coef(lm(w ~ UR + Prod, data = pss))[["UR"]]
+
+# Parte B: roteiro dos scripts de aula, com o salário real à esquerda
+data(Canada)
+jo_rw   <- ca.jo(Canada[, c("rw", "prod", "e", "U")], type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+vecm_rw <- cajorls(jo_rw, r = 1)
+beta    <- -vecm_rw$beta[-1, 1]; names(beta) <- c("prod", "e", "U", "trend")
+alfa    <- t(sapply(summary(vecm_rw$rlm), function(eq) coef(eq)["ect1", ]))
+rownames(alfa) <- c("rw", "prod", "e", "U")
+eq_rw   <- coef(summary(vecm_rw$rlm)[[1]])
+correl  <- cor(resid(VAR(Canada[, c("prod", "e", "U", "rw")], p = 3, type = "both")))
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+"Desemprego baixo, salário alto" esconde duas relações diferentes, e confundi-las é o tropeço mais comum na passagem da macroeconomia básica para a econometria de séries temporais.
+Este caderno separa as duas, com a padaria, e depois examina quatro pontos pouco óbvios que decorrem dessa separação.
+
+Dois dos quatro pontos costumam ser contados de um jeito que não resiste aos modelos da lista; onde isso acontece, o texto diz o que vale e o que não vale.
+Cada ponto aparece duas vezes: na equação única do Reino Unido (Parte A) e no sistema do Canadá (Parte B).
+Nada aqui fecha decisão.
+:::
+
+## Nível e velocidade: as duas curvas {#sec-duas}
+
+**A história.**
+A fila na porta da padaria encurta de vez: o desemprego cai de 6% para 4% e fica lá.
+O que acontece com o salário de Ana?
+Há duas respostas, e elas descrevem mundos diferentes.
+
+- **Curva de Phillips: a fila manda na velocidade.** Enquanto a fila estiver curta, o salário sobe todo trimestre. Não há ponto de chegada.
+- **Curva de salários: a fila manda no nível.** O salário sobe até um patamar novo, mais alto, compatível com a fila mais curta, e para ali.
+
+```{r}
+#| label: fig-duas
+#| results: asis
+mermaid('flowchart TB
+  a("A fila encurta de vez:<br>desemprego de 6% para 4%"):::gatilho --> p("<b>Curva de Phillips</b><br>a fila manda na <b>velocidade</b>"):::numero
+  a --> c("<b>Curva de salários</b><br>a fila manda no <b>nível</b>"):::numero
+  p --> p1("O salário sobe todo trimestre,<br>enquanto a fila estiver curta") --> p2("Não há ponto de chegada"):::ruim
+  c --> c1("O salário sobe até<br>um patamar mais alto") --> c2("Chega lá e para"):::bom')
+```
+
+```{r}
+#| label: dois-mundos
+trimestres <- 0:40
+desemprego <- ifelse(trimestres < 8, 6, 4)
+patamar <- 100 * (desemprego / 6)^th[["UR"]]                  # curva de salários, com a elasticidade estimada
+nivel <- phillips <- rep(100, length(trimestres))
+for (i in 2:length(trimestres)) nivel[i] <- nivel[i - 1] - ajuste * (patamar[i] - nivel[i - 1])
+passo <- nivel[9] - nivel[8]                                 # mesma arrancada nos dois mundos
+for (i in 2:length(trimestres)) phillips[i] <- phillips[i - 1] + passo * (desemprego[i] < 6)
+```
+
+```{r}
+#| label: fig-dois-mundos
+#| fig-cap: "O mesmo evento em dois mundos inventados: o desemprego cai de 6% para 4% no trimestre 8 e fica. À esquerda, o nível do salário real; à direita, o seu crescimento por trimestre. O patamar e a velocidade de chegada do mundo da curva de salários usam os coeficientes estimados na Parte A."
+#| fig-height: 3.8
+par(mfrow = c(1, 2), mar = c(4, 4, 2.5, 1))
+plot(trimestres, phillips, type = "l", col = 2, xlab = "trimestres", ylab = "pães", main = "Nível do salário real")
+lines(trimestres, nivel, col = 1)
+legenda("topleft", lty = 1, col = 2:1, legend = c("Phillips", "curva de salários"))
+plot(trimestres[-1], diff(phillips), type = "l", col = 2, ylim = c(0, 1.1 * passo), xlab = "trimestres", ylab = "pães por trimestre",
+     main = "Crescimento do salário real")
+lines(trimestres[-1], diff(nivel), col = 1)
+```
+
+Na @fig-dois-mundos, os dois mundos arrancam iguais e depois se separam.
+No da curva de salários, o salário vai de 100 para `r v(max(patamar), 1)` pães e o crescimento volta a zero.
+No de Phillips, o crescimento nunca volta a zero.
+
+**O que guardar.**
+"Salário alto" e "salário subindo depressa" são afirmações diferentes.
+A primeira é sobre o nível; a segunda, sobre a variação.
+Toda vez que aparecer um coeficiente do desemprego, a primeira pergunta é: ele está em uma equação do nível ou da variação?
+
+### As duas cabem na mesma equação
+
+Não é preciso escolher uma das duas.
+O modelo de correção de erros da lista contém as duas, cada uma em um lugar.
+
+```{r}
+#| label: fig-ecm
+#| results: asis
+mermaid('flowchart LR
+  n("<b>Curva de salários</b><br>define o patamar:<br>o salário de equilíbrio"):::numero --> d("Distância entre o salário<br>de hoje e o patamar"):::gatilho --> v("<b>A velocidade</b><br>o salário anda uma fração<br>da distância por trimestre"):::numero --> z("Chegando ao patamar,<br>a velocidade vai a zero"):::bom')
+```
+
+O desemprego entra no **patamar**, que é a curva de salários.
+A **velocidade** não depende do desemprego diretamente: depende da distância até o patamar.
+Um desemprego mais baixo eleva o patamar, o que abre uma distância, o que faz o salário subir por um tempo.
+Enquanto dura a subida, os dados se parecem com uma curva de Phillips; quando o patamar é alcançado, ela some.
+
+A taxa natural do caderno anterior é a peça que falta para fechar o quadro.
+Se o patamar que os trabalhadores buscam for mais alto do que as firmas conseguem pagar, ele nunca é alcançado: os preços sobem, o salário real recua, os trabalhadores pedem de novo.
+A inflação persistente é a curva de salários e a de preços sem conseguirem se encontrar, e só um desemprego maior as reconcilia.
+
+## Ponto 1: o coeficiente do desemprego é de nível {#sec-ponto1}
+
+### Na Parte A
+
+O `r v(th[["UR"]])` do desemprego é um coeficiente de longo prazo: mora na equação do nível.
+Ele diz que dobrar a taxa de desemprego reduz o **patamar** do salário real em `r v(-100 * (2^th[["UR"]] - 1), 1)`%.
+Não diz que o salário cai `r v(-100 * (2^th[["UR"]] - 1), 1)`% por trimestre, nem por ano.
+
+A velocidade é outro número, o da correção de erros: `r v(-100 * ajuste, 0)`% da distância por trimestre.
+
+| | Onde mora | Valor | Leitura |
+|---|---|---|---|
+| efeito do desemprego | equação do nível | `r v(th[["UR"]])` | quanto o patamar muda |
+| correção de erros | equação da variação | `r v(ajuste)` | quão depressa se chega ao patamar |
+
+### Na Parte B
+
+O VECM faz a mesma separação, e a deixa explícita na notação.
+
+- **Beta** é a relação de nível. Com o salário real à esquerda, o coeficiente do desemprego é `r v(beta[["U"]])`: um ponto a mais de desemprego reduz o patamar do salário real em `r v(-beta[["U"]], 1)`%.
+- **Alfa** é a velocidade. O do salário é `r v(alfa["rw", "Estimate"], 3)`: `r v(-100 * alfa["rw", "Estimate"], 1)`% da distância por trimestre.
+
+E há um terceiro lugar onde o desemprego poderia aparecer: as **variações** recentes do desemprego na equação da variação do salário.
+Esse seria o efeito do tipo Phillips, de curto prazo.
+No sistema canadense ele não se distingue de zero: as estatísticas $t$ das duas defasagens são `r v(eq_rw["U.dl1", "t value"])` e `r v(eq_rw["U.dl2", "t value"])`.
+
+**A leitura.**
+No Canadá, o que liga desemprego e salário é a relação de nível.
+O desemprego afeta o salário porque desloca o patamar, e não por um efeito direto de curto prazo.
+
+## Ponto 2: sem a produtividade, o sinal sai errado {#sec-ponto2}
+
+**A história.**
+Em trinta anos, o salário de Ana dobrou.
+O desemprego, nesse tempo, subiu e desceu várias vezes, sem ir a lugar nenhum.
+Uma série que cresce sem parar não pode ser explicada por outra que só oscila.
+O que fez o salário dobrar foi o forno: a produtividade.
+
+O desemprego não explica **por que** o salário é alto.
+Ele explica que **fatia** do que o trabalho rende os trabalhadores conseguem levar.
+
+```{r}
+#| label: fig-ponto2
+#| results: asis
+mermaid('flowchart LR
+  p("<b>Produtividade</b><br>define o tamanho<br>do bolo"):::gatilho --> s("Salário real<br>de equilíbrio"):::numero
+  u("<b>Desemprego</b><br>define a fatia que os<br>trabalhadores levam"):::gatilho --> s
+  s --> t("Cresce com o bolo,<br>oscila com a fila"):::neutro')
+```
+
+### Na Parte A
+
+Dá para ver o problema nos dados.
+A tabela mostra o coeficiente do desemprego em três regressões, da mais ingênua à da lista.
+
+| Regressão | Coeficiente do desemprego | Sinal |
+|---|---|---|
+| salário só no desemprego | `r vs(so_desemprego)` | errado |
+| salário no desemprego e na produtividade | `r vs(com_produtiv)` | errado |
+| ARDL completo, longo prazo | `r vs(th[["UR"]])` | o da teoria |
+
+A regressão ingênua diz que mais desemprego **eleva** o salário.
+Não é a economia: no Reino Unido dessa amostra, o salário real e o desemprego subiram juntos ao longo das décadas, por razões diferentes.
+É a regressão espúria do caderno dos testes.
+
+Acrescentar a produtividade melhora e não resolve.
+O sinal da teoria só aparece quando entram também a cunha, os sindicatos e a dinâmica.
+A lição é mais forte do que "não esqueça a produtividade": o efeito do desemprego é pequeno, e só se enxerga depois de descontar tudo o que é grande.
+
+### Na Parte B
+
+No Canadá, quem carrega o crescimento do salário é a **tendência** incluída na relação de longo prazo.
+Ela ocupa o lugar que seria da produtividade.
+
+O resultado é que o coeficiente da produtividade sai com o sinal contrário ao esperado (`r v(beta[["prod"]])`) e sem precisão.
+Tendência e produtividade crescem juntas, e os dados não conseguem dizer qual das duas responde pelo crescimento do salário.
+
+**A leitura.**
+Nas duas partes, alguma coisa precisa responder pelo crescimento de longo prazo antes que o efeito da fila apareça.
+No Reino Unido é a produtividade; no Canadá, a tendência.
+A decisão sobre como tratar a tendência (D-B1.3 no registro de decisões) é a versão canadense desse ponto.
+
+## Ponto 3: o modelo da lista é simétrico {#sec-ponto3}
+
+::: {.callout-warning title="Um ponto que costuma ser contado errado"}
+É comum ler que o ARDL "captura a rigidez para baixo": salário sobe depressa quando o desemprego cai, e desce devagar quando o desemprego sobe.
+A ideia econômica é plausível.
+Mas o ARDL da lista **não** tem esse mecanismo, e a correção de erros não é assimetria.
+:::
+
+**O que a economia diz.**
+Salário resiste a cair.
+Ninguém aceita corte nominal com facilidade, contratos têm prazo, há salário mínimo.
+É razoável esperar que os salários subam mais depressa do que descem.
+
+**O que o modelo faz.**
+O ARDL e a correção de erros são lineares.
+Um desvio de 4 pães acima do equilíbrio e um de 4 pães abaixo são corrigidos na mesma velocidade.
+O coeficiente de correção é um só.
+
+```{r}
+#| label: fig-simetria
+#| fig-cap: "No modelo da lista, o salário volta ao equilíbrio na mesma velocidade, venha de cima ou de baixo. As duas trajetórias são espelho uma da outra."
+#| fig-height: 3.4
+passos <- 0:12
+plot(passos, 4 * (1 + ajuste)^passos, type = "b", pch = 16, col = 2, ylim = c(-4, 4),
+     xlab = "trimestres", ylab = "desvio do equilíbrio (pães)")
+lines(passos, -4 * (1 + ajuste)^passos, type = "b", pch = 16, col = 1)
+abline(h = 0, lty = 3)
+legenda("topright", lty = 1, col = 2:1, legend = c("salário acima do equilíbrio", "salário abaixo do equilíbrio"))
+```
+
+O que a correção de erros captura é **lentidão**, e não assimetria.
+O salário demora a chegar ao patamar, nas duas direções igualmente.
+
+Três coisas diferentes costumam ser misturadas aqui:
+
+| Ideia | O que é | Está no modelo da lista? |
+|---|---|---|
+| ajuste lento | o salário leva trimestres para chegar ao equilíbrio | sim: o coeficiente de correção |
+| assimetria | sobe mais depressa do que desce | não: exigiria um modelo não linear |
+| histerese | o próprio equilíbrio muda com o desemprego passado | não na Parte A; é a pergunta da raiz unitária na Parte B |
+
+Existe uma extensão que permite assimetria, o ARDL não linear de Shin, Yu e Greenwood-Nimmo (2014), que separa as altas das baixas de cada regressor.
+A lista não a pede.
+
+### Na Parte B
+
+Vale o mesmo, e com uma consequência visível.
+O VAR e o VECM são lineares: a resposta a um choque negativo é o espelho exato da resposta a um positivo, e um choque duas vezes maior produz uma resposta duas vezes maior.
+As funções de resposta ao impulso da questão B.4 descrevem as duas direções ao mesmo tempo.
+
+Se as demissões em uma recessão forem mais rápidas do que as contratações em uma retomada, esse modelo não mostra.
+
+## Ponto 4: o que o ARDL resolve da causalidade reversa, e o que não resolve {#sec-ponto4}
+
+**O problema é real.**
+A fila contém o salário.
+Mas salário alto demais também aumenta a fila: as padarias contratam menos.
+A causalidade vai nos dois sentidos.
+
+::: {.callout-warning title="Outro ponto que costuma ser contado com exagero"}
+É comum ler que o ARDL, com defasagens suficientes, "corrige a endogeneidade" e dispensa qualquer outra preocupação.
+Ele corrige uma parte.
+A outra parte é uma hipótese, e a lista manda testá-la.
+:::
+
+Há dois caminhos pelos quais o salário pode voltar a afetar o desemprego, e o ARDL trata cada um de um jeito.
+
+```{r}
+#| label: fig-ponto4
+#| results: asis
+mermaid('flowchart TB
+  a("O salário também afeta<br>o desemprego"):::gatilho --> c1("<b>No mesmo trimestre</b><br>os dois se mexem juntos") --> r1("O ARDL resolve: inclui a variação<br>corrente e defasagens suficientes"):::bom
+  a --> c2("<b>Pelo nível</b><br>salário acima do equilíbrio<br>faz o desemprego reagir") --> r2("O ARDL <b>supõe</b> que não acontece.<br>É a hipótese testada na A.5"):::ruim')
+```
+
+**O que o ARDL resolve.**
+Com defasagens suficientes do salário e dos regressores, e com a variação corrente dos regressores na equação, os coeficientes de longo prazo ficam bem estimados mesmo que regressores e erro andem correlacionados dentro do trimestre.
+É o resultado de Pesaran e Shin (1999), e é por isso que a escolha das defasagens na A.2 não é detalhe.
+
+**O que o ARDL supõe.**
+Que o nível do salário não entra nas equações das outras variáveis: quando o salário está fora do equilíbrio, é só ele que corrige.
+PSS escrevem isso como uma hipótese explícita do método (PSS p.5) e dizem que, na aplicação, ela é o que identifica a teoria de barganha.
+Se ela falha, há mais de uma coisa se ajustando, e uma equação só não conta a história inteira.
+
+### Na Parte A
+
+A questão A.5 testa justamente a parte que o ARDL supõe.
+Na especificação de referência, o desemprego **não** reage ao desvio do salário, o que é boa notícia para o coeficiente dele.
+A cunha reage, e a produtividade, na margem (caderno A.5).
+
+A causalidade reversa que mais preocupa na história contada ("salário alto gera desemprego") não aparece nos dados britânicos por esse teste.
+A que aparece é outra: salário alto gera preços altos, e a cunha se mexe.
+
+### Na Parte B
+
+O sistema não precisa supor nada disso.
+Cada variável tem sua equação, e o alfa de cada uma diz se ela reage ao desvio.
+
+```{r}
+#| label: tbl-alfa
+#| tbl-cap: "Quem reage quando o salário real canadense está fora do equilíbrio."
+quadro <- data.frame(
+  Variável = c("salário real", "produtividade", "emprego", "desemprego"),
+  Alfa = v(alfa[, "Estimate"], 3), t = v(alfa[, "t value"]),
+  Reage = ifelse(abs(alfa[, "t value"]) > 1.96, "sim", "não"))
+knitr::kable(quadro, row.names = FALSE, align = "lrrl")
+```
+
+O salário corrige, o emprego corrige um pouco, e o **desemprego não reage** ao desvio.
+É o mesmo resultado da A.5, obtido por outro caminho e em outro país: a fila empurra o salário, e o desvio do salário não empurra a fila diretamente.
+O efeito do salário sobre o mercado de trabalho passa pelo emprego.
+
+O que o sistema **não** resolve é a simultaneidade dentro do trimestre.
+Os erros de previsão de emprego e desemprego têm correlação de `r v(correl["e", "U"])`, e nenhum teste diz quem moveu quem.
+Aí entra a ordenação do SVAR, que é uma hipótese econômica, e não um resultado.
+
+**A leitura, para as duas partes.**
+Nenhum dos dois métodos faz a endogeneidade desaparecer sozinho.
+O ARDL a resolve dentro do trimestre e supõe que não há retorno pelo nível.
+O VECM testa o retorno pelo nível e supõe uma ordem dentro do trimestre.
+Cada parte da lista assume exatamente o que a outra testa.
+
+## O quadro dos quatro pontos {#sec-quadro}
+
+| Ponto | A ideia | Parte A (Reino Unido) | Parte B (Canadá) |
+|---|---|---|---|
+| 1. nível e velocidade | a fila define o patamar, e não a velocidade | `r v(th[["UR"]])` no nível; `r v(ajuste)` na velocidade | `r v(beta[["U"]])` no beta; `r v(alfa["rw", "Estimate"], 3)` no alfa |
+| 2. o que cresce | algo precisa explicar a tendência do salário | a produtividade; sem ela o sinal sai `r vs(so_desemprego)` | a tendência, que disputa com a produtividade |
+| 3. simetria | o modelo corrige igual para cima e para baixo | um só coeficiente de correção | respostas a choques são espelhadas |
+| 4. causalidade reversa | parte é resolvida, parte é hipótese | supõe que os regressores não reagem; a A.5 testa | testa quem reage; supõe a ordem no trimestre |
+
+## Para conferir o entendimento {#sec-conferir}
+
+::: {.callout-tip title="1. O desemprego cai e fica baixo. Pela equação da Parte A, o salário real sobe para sempre?" collapse="true" icon=false}
+Não.
+Sobe até o novo patamar e para.
+O coeficiente do desemprego está na equação do nível.
+Subir para sempre seria a curva de Phillips, que é uma relação com a velocidade.
+:::
+
+::: {.callout-tip title="2. Uma regressão do salário real no desemprego dá coeficiente positivo. O desemprego eleva o salário?" collapse="true" icon=false}
+Não.
+As duas séries subiram juntas na amostra por razões diferentes, e a regressão confunde as tendências.
+O sinal da teoria aparece quando o modelo desconta o que faz o salário crescer e inclui a dinâmica.
+:::
+
+::: {.callout-tip title="3. O coeficiente de correção de erros mostra que o salário desce mais devagar do que sobe?" collapse="true" icon=false}
+Não.
+Ele é um só, e vale para as duas direções.
+Mostra que o ajuste é lento, e não que é assimétrico.
+:::
+
+::: {.callout-tip title="4. Com defasagens suficientes, o ARDL dispensa o teste de exogeneidade da A.5?" collapse="true" icon=false}
+Não.
+As defasagens cuidam da correlação dentro do trimestre.
+O teste da A.5 verifica outra coisa: se os regressores reagem ao desvio do salário.
+Essa é uma hipótese do método, e não algo que ele corrige.
+:::
+
+## Referências {#sec-refs}
+
+- Blanchflower, D. G. e Oswald, A. J. (1994). *The Wage Curve*. MIT Press. A relação de nível entre salário e desemprego.
+- Pesaran, M. H. e Shin, Y. (1999). An autoregressive distributed lag modelling approach to cointegration analysis. Em S. Strøm (org.), *Econometrics and Economic Theory in the 20th Century*. Cambridge University Press.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326. A hipótese sobre o retorno pelo nível está na p.5.
+- Phillips, A. W. (1958). The relation between unemployment and the rate of change of money wage rates in the United Kingdom, 1861-1957. *Economica*, 25(100), 283-299.
+- Shin, Y., Yu, B. e Greenwood-Nimmo, M. (2014). Modelling asymmetric cointegration and dynamic multipliers in a nonlinear ARDL framework. Em R. Sickles e W. Horrace (orgs.), *Festschrift in Honor of Peter Schmidt*. Springer.
