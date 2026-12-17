@@ -11,15 +11,15 @@ options(digits = 4, width = 96)
 ```
 
 ::: {.callout-important title="Nada está decidido"}
-O SVAR é construído sobre uma forma reduzida que a B.1 ainda não fechou.
-O caderno desenvolve o **ramo de referência** (VAR(3) em nível com constante e tendência) e mostra na @sec-bases o que muda em outras bases.
+Este caderno segue `codigos_SVAR.R` (RS-SVAR): o modelo A, a matriz de restrições com `NA`, os valores iniciais e a estimação direta, com os mesmos nomes de objeto.
+A diferença é o esquema de identificação: o do script é dado e não recursivo; o da lista é recursivo.
+O SVAR é construído sobre uma forma reduzida que a B.1 ainda não fechou; aqui é o VAR(3) em nível com constante e tendência, e a @sec-bases mostra o que muda em outras bases.
 As decisões desta questão são D-B3.1 e D-B3.2.
 :::
 
 ```{r}
 #| label: pacotes
-library(urca)  # ca.jo()
-library(vars)  # Canada, VAR(), SVAR(), vec2var()
+library(vars)   # carrega também o urca
 ```
 
 ## O que a questão pede
@@ -45,53 +45,95 @@ A ordenação da lista conta uma história em cadeia:
 Cada zero é uma afirmação sobre defasagem de reação.
 O zero mais forte é o que diz que o emprego não reage ao desemprego no trimestre; a B.5 troca essa ordem para ver quanto ele pesa.
 
-## Onde está no material
+## O roteiro do script {#sec-roteiro}
 
-| Fonte | Página (PDF) | O que usamos |
-|---|---|---|
-| PFAFF | 58-62 | SVAR: modelos A, B e AB; contagem de restrições |
-| RS-SVAR | l.10-91 | `Amat`, `Bmat`, `SVAR()` e a leitura da saída |
-| RS-SVAR | l.109 em diante | A ligação com a decomposição de Cholesky |
-| PFAFF | 151-160 | A aplicação original a estes dados (SVEC) |
+| Passo do script | Linhas | Item da lista | Seção |
+|---|---|---|---|
+| RS-SVAR, cabeçalho: o modelo A e a contagem de restrições | 10-25 | (a) | @sec-contagem |
+| RS-SVAR, o esquema de identificação e a matriz `A_mat` | 27-45, 60-72 | (b) | @sec-matriz |
+| RS-SVAR 1: VAR na forma reduzida e correlação dos resíduos | 47-58 | ponto de partida | @sec-partida |
+| RS-SVAR 3: valores iniciais e estimação direta | 74-89 | (c) | @sec-estimacao |
+| RS-SVAR 6: a ligação com Cholesky | 108-118 | (c), (d) | @sec-cholesky |
+
+Os passos 4 e 5 (impulso-resposta e FEVD) são a B.4 e a B.5.
+
+Outras fontes: PFAFF p.58-62 (modelos A, B e AB; contagem de restrições), p.151-160 (a aplicação original a estes dados, com SVEC).
 
 ## O que precisa ser decidido
 
-| ID | Decisão | Opções na mesa |
-|---|---|---|
-| D-B3.1 | Base do SVAR | VAR em nível (com `both` ou `const`, $p$ = 2 ou 3); VECM com $r$ imposto, via `vec2var()` |
-| D-B3.2 | Método de estimação | `scoring`; `direct` |
+| ID | Decisão | O que o script faz | Outras opções |
+|---|---|---|---|
+| D-B3.1 | Base do SVAR | o VAR estimado no script do VAR | VECM com $r$ imposto, via `vec2var()`; outro $p$ ou termo determinístico |
+| D-B3.2 | Modelo e método de estimação | modelo A, `estmethod = "direct"` | modelo AB com `scoring` |
 
 Herdadas e ainda abertas: D-B1.2 e D-B1.6.
 
-## Item (a): por que faltam equações {#sec-contagem}
+## Ponto de partida, passo 1 do script: a forma reduzida {#sec-partida}
 
-Na notação da lista, a forma estrutural e a reduzida são
+```{r}
+#| label: var
+data(Canada)
+Canada <- Canada[, c("prod", "e", "U", "rw")]   # a ordenação da questão
+p   <- 3
+mod <- VAR(Canada, p = p, type = "both")        # o VAR da B.1
+
+# Ponto de partida: os choques da forma reduzida são correlacionados
+round(cor(resid(mod)), 2)
+```
+
+A correlação entre os resíduos de emprego e de desemprego é `r round(cor(resid(mod))["e", "U"], 2)`; as demais são, em módulo, de no máximo `r round(max(abs(cor(resid(mod))[c(2, 3, 4, 8, 12)])), 2)`.
+O script do VAR chama isso de causalidade instantânea e observa que ela não tem direção: é exatamente o que o SVAR tenta decompor.
+
+::: {.hipoteses}
+**Causalidade instantânea.** $H_0$: o resíduo da variável indicada não é correlacionado com os das outras três. $H_1$: é.
+Rejeita-se com p-valor abaixo de 0,05.
+:::
+
+```{r}
+#| label: instantanea
+sapply(colnames(Canada), function(v) causality(mod, cause = v)$Instant$p.value) |> round(4)
+```
+
+## Item (a): o modelo e a contagem {#sec-contagem}
+
+O script escreve o **modelo A**:
 
 $$
-B x_t = \Gamma_0 + \sum_{i=1}^{p} \Gamma_i x_{t-i} + \varepsilon_t , \quad E(\varepsilon_t \varepsilon_t') = D
+A \, u_t = e_t , \qquad E(e_t e_t') = I \qquad \Longrightarrow \qquad \Sigma_u = A^{-1} (A^{-1})' ,
+$$
+
+em que $u_t$ são os resíduos da forma reduzida e $e_t$ os choques estruturais, de variância unitária.
+A diagonal de $A$ fica **livre**: ela determina o desvio-padrão de cada choque.
+
+A lista escreve o mesmo modelo com outra normalização:
+
+$$
+B \, x_t = \Gamma_0 + \sum_{i=1}^{p} \Gamma_i x_{t-i} + \varepsilon_t , \quad E(\varepsilon_t \varepsilon_t') = D
 \qquad \Longrightarrow \qquad
-x_t = B^{-1}\Gamma_0 + \sum_{i=1}^{p} B^{-1}\Gamma_i x_{t-i} + e_t , \quad e_t = B^{-1} \varepsilon_t ,
+\Sigma = B^{-1} D \, (B^{-1})' ,
 $$
 
 com $B$ de diagonal unitária e $D$ diagonal.
-A única ponte entre os dois lados, além dos coeficientes das defasagens, é
+Passa-se de uma para a outra dividindo cada linha de $A$ pelo seu elemento diagonal:
 
-$$
-\Sigma = E(e_t e_t') = B^{-1} D \, (B^{-1})' .
-$$
+| Lista | Script (`vars`, modelo A) | Conteúdo |
+|---|---|---|
+| $B$ | $\text{diag}(a_{11}, \dots, a_{nn})^{-1} A$ | efeitos contemporâneos, diagonal unitária |
+| $D$ | $\text{diag}(1 / a_{11}^2, \dots, 1 / a_{nn}^2)$ | variâncias dos choques estruturais |
+| $\varepsilon_{i,t}$ | $e_{i,t} / a_{ii}$ | o mesmo choque, em unidades da variável |
 
 ::: {.resposta}
 **Item (a).** Os dados só identificam a forma reduzida: os coeficientes das defasagens e a matriz $\Sigma$.
 Os coeficientes estruturais das defasagens saem de $\Gamma_i = B A_i$ assim que $B$ for conhecida; o problema está todo em $B$ e $D$.
 
 $\Sigma$ é simétrica e tem $n(n+1)/2$ elementos distintos; com $n = 4$, são 10.
-Do lado estrutural há $n^2 - n = 12$ coeficientes fora da diagonal de $B$ e $n = 4$ variâncias em $D$: 16 incógnitas.
+Do lado estrutural há $n^2 - n = 12$ coeficientes fora da diagonal de $B$ e $n = 4$ variâncias em $D$: 16 incógnitas (na contagem do script, os 16 elementos de $A$).
 São 10 equações para 16 incógnitas.
 Sem restrições, existem infinitas combinações $(B, D)$ que geram a mesma $\Sigma$ e, portanto, a mesma verossimilhança: qualquer rotação dos choques é observacionalmente equivalente.
 Em termos econômicos: a correlação entre os erros de previsão de emprego e de desemprego não diz se foi o emprego que moveu o desemprego ou o contrário.
 :::
 
-## Item (b): a matriz B da ordenação {#sec-matriz}
+## Item (b): a matriz de restrições {#sec-matriz}
 
 ::: {.resposta}
 **Item (b).** Faltam $16 - 10 = 6$ restrições, isto é, $n(n-1)/2$.
@@ -118,60 +160,70 @@ $$
 
 e por isso o efeito contemporâneo do emprego sobre o desemprego é $-b_{32}$, com o sinal trocado.
 
-## Item (c): estimação {#sec-estimacao}
-
-O pacote `vars` escreve o modelo AB como $A e_t = B^{*} u_t$, com $Var(u_t) = I$.
-A correspondência com a notação da lista é direta:
-
-| Lista | `vars` | Conteúdo |
-|---|---|---|
-| $B$ | `Amat` | triangular inferior com 1 na diagonal |
-| $D^{1/2}$ | `Bmat` | diagonal: desvios-padrão dos choques estruturais |
-
-```{r}
-#| label: var
-data(Canada)
-canada <- Canada[, c("prod", "e", "U", "rw")]   # a ordenação da questão
-var3   <- VAR(canada, p = 3, type = "both")
-```
+No código, a matriz de restrições se monta como no script: `NA` é parâmetro a estimar, `0` é restrição.
 
 ```{r}
 #| label: restricoes
-# NA marca o que é estimado; 0 e 1 são impostos
-Amat <- diag(4)
-Amat[lower.tri(Amat)] <- NA
-Bmat <- diag(NA, 4)
-dimnames(Amat) <- dimnames(Bmat) <- list(colnames(canada), colnames(canada))
-Amat
+A_mat <- matrix(NA, nrow = 4, ncol = 4,
+                dimnames = list(colnames(Canada), colnames(Canada)))
+A_mat[1, 2] <- 0   # prod não afetado por e
+A_mat[1, 3] <- 0   # prod não afetado por U
+A_mat[1, 4] <- 0   # prod não afetado por rw
+A_mat[2, 3] <- 0   # e    não afetado por U
+A_mat[2, 4] <- 0   # e    não afetado por rw
+A_mat[3, 4] <- 0   # U    não afetado por rw
+A_mat
 ```
+
+São 6 zeros e 10 parâmetros livres para 10 momentos.
+O esquema do script de aula não era recursivo, e por isso a contagem (condição de ordem) não bastava: era preciso conferir a condição de posto nas estimativas.
+Aqui o esquema é triangular, e a condição de posto vale sempre que a diagonal é diferente de zero.
+
+## Item (c), passo 3 do script: estimação {#sec-estimacao}
+
+O script parte de $A_0$ diagonal, com o inverso do desvio-padrão de cada resíduo: choques inicialmente não correlacionados.
+A ordem do vetor `start` é a das posições `NA` de `A_mat`, coluna a coluna.
 
 ```{r}
 #| label: svar
 #| warning: false
-svar <- SVAR(var3, Amat = Amat, Bmat = Bmat, estmethod = "scoring", max.iter = 1000)
+A0    <- diag(1 / sqrt(diag(summary(mod)$covres)))
+start <- A0[is.na(A_mat)]
+
+svar <- SVAR(mod, estmethod = "direct", Amat = A_mat, start = start,
+             hessian = TRUE, method = "BFGS")
 svar
 ```
 
-O pacote avisa que o modelo é exatamente identificado e que não há teste de sobreidentificação; é o que o item (b) previa.
+O `vars` avisa que o modelo é exatamente identificado e que o teste LR de sobreidentificação não se aplica; o aviso é esperado, e é o que o item (b) previa.
+
+Da matriz $\widehat{A}$ do script para a $\widehat{B}$ da lista:
 
 ```{r}
 #| label: tbl-B
-#| tbl-cap: "Matriz B estimada (notação da lista)."
-B_hat <- svar$A
+#| tbl-cap: "Matriz B estimada (notação da lista): cada linha de A dividida pelo seu elemento diagonal."
+A_hat <- svar$A
+B_hat <- diag(1 / diag(A_hat)) %*% A_hat
+D_hat <- diag(1 / diag(A_hat)^2)
+dimnames(B_hat) <- dimnames(D_hat) <- dimnames(A_hat)
 knitr::kable(B_hat, digits = 3)
 ```
 
+::: {.hipoteses}
+**Efeito contemporâneo.** $H_0$: $b_{ij} = 0$ (a variável $i$ não reage a $j$ no trimestre), que é o mesmo que $a_{ij} = 0$. $H_1$: $b_{ij} \neq 0$.
+Estatística *t* de $\widehat{a}_{ij}$, com o erro-padrão da hessiana (`svar$Ase`); rejeita-se com $|t| > 1{,}96$.
+:::
+
 ```{r}
 #| label: tbl-efeitos
-#| tbl-cap: "Efeitos contemporâneos, com sinal trocado em relação a B, e estatística t."
+#| tbl-cap: "Efeitos contemporâneos, com sinal trocado em relação a B, e estatística t do elemento correspondente de A."
 # efeito de j sobre i no trimestre: -b_ij
 abaixo <- which(lower.tri(B_hat), arr.ind = TRUE)
 efeitos <- data.frame(
   "variável que reage" = rownames(B_hat)[abaixo[, 1]], "a um movimento em" = colnames(B_hat)[abaixo[, 2]],
-  efeito = -B_hat[abaixo], "erro-padrão" = svar$Ase[abaixo], t = -B_hat[abaixo] / svar$Ase[abaixo],
-  check.names = FALSE)
-efeitos <- efeitos[order(match(efeitos[, 1], colnames(canada))), ]
-knitr::kable(efeitos, digits = c(0, 0, 3, 3, 2), row.names = FALSE)
+  efeito = -B_hat[abaixo], t = -A_hat[abaixo] / svar$Ase[abaixo], check.names = FALSE)
+efeitos <- efeitos[order(match(efeitos[, 1], colnames(Canada))), ]
+knitr::kable(efeitos, digits = c(0, 0, 3, 2), row.names = FALSE)
 ```
 
 ```{r}
@@ -186,42 +238,48 @@ Lembrando as unidades: `prod`, `e` e `rw` estão em 100 × log (1 unidade é cer
 
 - **Desemprego e emprego.** $-\widehat{b}_{32}$ = `r round(U_e$efeito, 3)` (*t* = `r round(U_e$t, 1)`): um aumento inesperado de 1% no emprego vem com queda de `r round(abs(U_e$efeito), 2)` ponto percentual no desemprego no mesmo trimestre. É menos que um para um: parte do emprego novo vem de fora da força de trabalho, e a participação sobe junto.
 - **Desemprego e produtividade.** $-\widehat{b}_{31}$ = `r round(U_prod$efeito, 3)` (*t* = `r round(U_prod$t, 1)`): dado o emprego, a produtividade não tem efeito direto distinguível de zero sobre o desemprego no trimestre. O efeito da tecnologia, se houver, passa pelo emprego.
-- Efeitos contemporâneos com $|t| > 1{,}96$, entre os 6 estimados: `r nrow(significativos)` (`r paste(significativos[, 2], "→", significativos[, 1], collapse = "; ")`). O sistema é quase bloco-diagonal no impacto: fora do par emprego-desemprego, os erros de previsão são praticamente não correlacionados.
+- Efeitos contemporâneos com $|t| > 1{,}96$, entre os 6 estimados: `r nrow(significativos)` (`r paste(significativos[, 2], "→", significativos[, 1], collapse = "; ")`). O sistema é quase bloco-diagonal no impacto: fora do par emprego-desemprego, os erros de previsão são praticamente não correlacionados, como a matriz de correlações do ponto de partida já mostrava.
 
-### `scoring` ou `direct`
+### Passo 6 do script: a ligação com Cholesky {#sec-cholesky}
 
-```{r}
-#| label: direct
-#| warning: false
-# estimação por minimização direta da log-verossimilhança
-svar_direct <- SVAR(var3, Amat = Amat, Bmat = Bmat, estmethod = "direct", hessian = TRUE, method = "BFGS")
-c("maior diferença em B" = max(abs(svar_direct$A - svar$A)),
-  "maior diferença em D^(1/2)" = max(abs(svar_direct$B - svar$B)))
-```
-
-Os dois métodos chegam ao mesmo ponto, como tem de ser em um modelo exatamente identificado.
-O `scoring` devolve erro-padrão para todos os parâmetros estimados (`Ase` e `Bse`).
-
-### Conferência pela decomposição de Cholesky
-
-Com identificação recursiva exata, a estimação tem forma fechada: se $P$ é o fator de Cholesky de $\Sigma$ (triangular inferior, $PP' = \Sigma$), então $B^{-1} D^{1/2} = P$.
+O script fecha comparando o SVAR com a identificação recursiva, que `irf()` e `fevd()` aplicam ao VAR pela decomposição de Cholesky na ordem das colunas.
+Na lista, o esquema **é** o recursivo, e as duas coisas têm de coincidir: se $P$ é o fator de Cholesky de $\Sigma$ (triangular inferior, $PP' = \Sigma$), então $A^{-1} = P$.
 
 ```{r}
 #| label: cholesky
+Sigma_hat <- summary(mod)$covres          # com correção de graus de liberdade, a que o SVAR usa
+P <- t(chol(Sigma_hat))
+max(abs(solve(A_hat) - P))
+
 # B e D a partir de uma matriz de covariância, pela ordenação das suas colunas
 recursiva <- function(Sigma) {
   P <- t(chol(Sigma))
   list(B = diag(diag(P)) %*% solve(P), dp = unname(diag(P)))
 }
-Sigma_hat <- summary(var3)$covres          # com correção de graus de liberdade, a que o SVAR usa
 max(abs(recursiva(Sigma_hat)$B - B_hat))
 ```
 
-A diferença é numericamente zero: o SVAR recursivo **é** a decomposição de Cholesky na ordem das variáveis.
+As diferenças são da ordem da tolerância do otimizador: o SVAR recursivo é a decomposição de Cholesky na ordem das variáveis.
+
+### Além do script: o modelo AB com `scoring` {#sec-alem-ab}
+
+O `vars` também aceita a normalização da lista diretamente: no modelo AB, `Amat` é $B$ (diagonal unitária) e `Bmat` é $D^{1/2}$ (diagonal).
+
+```{r}
+#| label: ab
+#| warning: false
+Amat <- diag(4); Amat[lower.tri(Amat)] <- NA
+Bmat <- diag(NA, 4)
+svar_ab <- SVAR(mod, Amat = Amat, Bmat = Bmat, estmethod = "scoring", max.iter = 1000)
+c("maior diferença em B"       = max(abs(svar_ab$A - B_hat)),
+  "maior diferença em D^(1/2)" = max(abs(svar_ab$B - sqrt(D_hat))))
+```
+
+Os dois caminhos chegam ao mesmo ponto, como tem de ser em um modelo exatamente identificado.
 
 ::: {.resposta .pendente}
 **Item (c).** Depende de D-B1.2, D-B1.6 e D-B3.1; a @tbl-bases mostra a sensibilidade.
-No ramo de referência, $\widehat{B}$ está na @tbl-B e os efeitos contemporâneos na @tbl-efeitos.
+No roteiro do script, $\widehat{B}$ está na @tbl-B e os efeitos contemporâneos na @tbl-efeitos.
 O desemprego reage no trimestre ao emprego com coeficiente `r round(U_e$efeito, 2)` (significativo) e à produtividade com `r round(U_prod$efeito, 2)` (não significativo).
 A leitura: dentro do trimestre, o desemprego se move com o emprego, e não diretamente com a tecnologia.
 :::
@@ -230,23 +288,14 @@ A leitura: dentro do trimestre, o desemprego se move com o emprego, e não diret
 
 ```{r}
 #| label: tres-matrizes
-D_hat     <- svar$B %*% t(svar$B)                              # (iii) choques estruturais
 Sigma_imp <- solve(B_hat) %*% D_hat %*% t(solve(B_hat))        # (ii) implícita no modelo estrutural
-dimnames(D_hat) <- dimnames(Sigma_imp) <- dimnames(Sigma_hat)
+dimnames(Sigma_imp) <- dimnames(Sigma_hat)
 
 round(Sigma_hat, 4)      # (i) forma reduzida
-round(Sigma_imp, 4)
-round(D_hat, 4)
+round(Sigma_imp, 4)      # (ii) = A^{-1} (A^{-1})'
+round(D_hat, 4)          # (iii) choques estruturais
 max(abs(Sigma_hat - Sigma_imp))
 ```
-
-```{r}
-#| label: correlacao
-# a mesma matriz (i) em correlações
-round(cov2cor(Sigma_hat), 2)
-```
-
-A correlação entre os resíduos de emprego e de desemprego é `r round(cov2cor(Sigma_hat)["e", "U"], 2)`; as demais são, em módulo, de no máximo `r round(max(abs(cov2cor(Sigma_hat)[c(2, 3, 4, 8, 12)])), 2)`.
 
 ::: {.resposta}
 **Item (d).** (i) e (ii) coincidem porque o modelo é exatamente identificado: há 10 parâmetros livres (6 em $B$ e 4 em $D$) para reproduzir os 10 elementos distintos de $\widehat{\Sigma}$, e a solução existe e é única (é a de Cholesky).
@@ -255,31 +304,31 @@ Se houvesse mais de 6 restrições, (ii) deixaria de reproduzir (i) e a diferen�
 
 A estrutura das matrizes importa assim:
 
-- $\widehat{\Sigma}$, em (i), **não é diagonal**: os erros de previsão são correlacionados entre equações. Um "choque" em um resíduo da forma reduzida não tem interpretação, porque não se pode mover um resíduo mantendo os outros parados; a resposta a ele e a parcela de variância que lhe caberia não estão definidas.
+- $\widehat{\Sigma}$, em (i), **não é diagonal**: os erros de previsão são correlacionados entre equações. Um "choque" em um resíduo da forma reduzida não tem interpretação *ceteris paribus*, porque não se pode mover um resíduo mantendo os outros parados; a resposta a ele e a parcela de variância que lhe caberia não estão definidas.
 - $\widehat{D}$, em (iii), **é diagonal**: os choques estruturais são não correlacionados por construção. Pode-se mover um de cada vez, e é isso que define a função impulso-resposta estrutural. Como as covariâncias são nulas, a variância do erro de previsão de cada variável se parte em quatro parcelas que somam 100%, sem termos cruzados: é a decomposição da variância.
 - A passagem de (i) para (iii) é feita por $\widehat{B}$, e $\widehat{B}$ depende da ordenação. Onde a correlação em (i) é alta (emprego e desemprego), a ordenação decide a qual choque a parte comum é atribuída, e os resultados são sensíveis a ela. Onde é baixa, a ordenação quase não importa.
 :::
 
-## Outras bases para o SVAR {#sec-bases}
+## Além do script: outras bases para o SVAR {#sec-bases}
 
 A identificação recursiva pode ser aplicada à matriz $\Sigma$ de qualquer forma reduzida.
-A @tbl-bases compara o ramo de referência com outros VAR em nível e com o VECM da B.2 reescrito em nível (`vec2var()`), que impõe $r = 1$.
+A @tbl-bases compara o VAR(3) com outros VAR em nível e com o VECM da B.2 reescrito em nível (`vec2var()`), que impõe $r = 1$.
 
 ```{r}
 #| label: tbl-bases
 #| tbl-cap: "Efeitos contemporâneos sobre o desemprego e desvios-padrão dos choques estruturais, por forma reduzida."
-vecm_nivel <- vec2var(ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1)
-T_vecm <- nrow(resid(vecm_nivel))
+var_vecm <- vec2var(ca.jo(Canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1)
+T_vecm <- nrow(resid(var_vecm))
 
 sigmas <- list(
-  "VAR(3), constante e tendência" = summary(var3)$covres,
-  "VAR(3), constante"             = summary(VAR(canada, p = 3, type = "const"))$covres,
-  "VAR(2), constante e tendência" = summary(VAR(canada, p = 2, type = "both"))$covres,
-  "VECM, K = 3, r = 1"            = crossprod(resid(vecm_nivel)) / T_vecm)
+  "VAR(3), constante e tendência" = Sigma_hat,
+  "VAR(3), constante"             = summary(VAR(Canada, p = 3, type = "const"))$covres,
+  "VAR(2), constante e tendência" = summary(VAR(Canada, p = 2, type = "both"))$covres,
+  "VECM, K = 3, r = 1"            = crossprod(resid(var_vecm)) / T_vecm)
 
 bases <- t(sapply(sigmas, function(S) {
-  r <- recursiva(S)
-  c(-r$B[3, 1], -r$B[3, 2], cov2cor(S)[2, 3], r$dp)
+  rec <- recursiva(S)
+  c(-rec$B[3, 1], -rec$B[3, 2], cov2cor(S)[2, 3], rec$dp)
 }))
 colnames(bases) <- c("prod → U", "e → U", "corr(e, U)", "dp prod", "dp e", "dp U", "dp rw")
 knitr::kable(bases, digits = 3)
@@ -292,8 +341,8 @@ Isso aparece na B.4.
 
 ## Em aberto
 
-**D-B3.1, base do SVAR.** O VAR em nível é o que `SVAR()` aceita e é o do script de aula (RS-SVAR); não impõe a cointegração encontrada na B.1 e estima as raízes unitárias com viés para baixo. O VECM via `vec2var()` é coerente com a B.1 e a B.2; nele a identificação recursiva se faz por Cholesky (`irf()` e `fevd()` aceitam o objeto), mas não há `Ase`. A aplicação original (PFAFF p.151-160) usa um SVEC com restrições de longo prazo, que é outro modelo e está fora do que a lista pede.
+**D-B3.1, base do SVAR.** O VAR em nível é o que `SVAR()` aceita e é o do script de aula; não impõe a cointegração encontrada na B.1 e estima as raízes unitárias com viés para baixo. O VECM via `vec2var()` é coerente com a B.1 e a B.2; nele a identificação recursiva se faz por Cholesky (`irf()` e `fevd()` aceitam o objeto), mas não há erros-padrão para $A$. O próprio RS-VECM lembra que impulso-resposta e FEVD no VECM pedem choques identificados, isto é, um SVEC. A aplicação original (PFAFF p.151-160) usa um SVEC com restrições de longo prazo, que é outro modelo e está fora do que a lista pede.
 
-**D-B3.2, método.** Indiferente para as estimativas pontuais; `scoring` dá os erros-padrão.
+**D-B3.2, modelo e método.** O modelo A com estimação direta é o do script; o AB com `scoring` escreve a normalização da lista sem conversão. As estimativas são as mesmas (@sec-alem-ab); muda a apresentação.
 
 **Ligação com a B.5.** A ordenação é a hipótese de identificação e não é testável aqui. A sensibilidade a ela é medida na B.5.

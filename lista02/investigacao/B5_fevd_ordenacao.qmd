@@ -11,14 +11,14 @@ options(digits = 4, width = 96)
 ```
 
 ::: {.callout-important title="Nada está decidido"}
+Este caderno segue os passos 5 e 6 de `codigos_SVAR.R` (RS-SVAR): `fevd()` sobre o SVAR e a comparação com a identificação recursiva de Cholesky, em que a ordem das colunas é a hipótese.
+O que vai além dele fica em seções chamadas **Além do script**.
 A decomposição depende da forma reduzida (D-B1.2, D-B1.6, D-B3.1) e da ordenação.
-O caderno desenvolve o **ramo de referência** (VAR(3) em nível com constante e tendência) e compara ordenações e formas reduzidas.
 As decisões desta questão são D-B5.1 e D-B5.2.
 :::
 
 ```{r}
 #| label: pacotes
-library(urca)  # ca.jo()
 library(vars)  # Canada, VAR(), SVAR(), fevd(), irf(), vec2var()
 ```
 
@@ -40,44 +40,51 @@ O item (c) lembra que a resposta depende da hipótese de identificação.
 Com identificação recursiva, o choque que vem primeiro na ordem fica com toda a correlação contemporânea que divide com os seguintes.
 A B.3 mostrou onde isso pesa: a correlação entre os resíduos de emprego e de desemprego é de cerca de $-0{,}7$; as outras são pequenas.
 
-## Onde está no material
+## O roteiro do script {#sec-roteiro}
 
-| Fonte | Página (PDF) | O que usamos |
-|---|---|---|
-| PFAFF | 57 | Decomposição da variância do erro de previsão no VAR |
-| PFAFF | 63 | FEVD no SVAR |
-| RS-SVAR | l.103-108 | `fevd()` sobre o objeto `svarest` |
-| RS-SVAR | l.109 em diante | Ordenação e Cholesky |
+| Passo do script | Linhas | Item da lista | Seção |
+|---|---|---|---|
+| RS-SVAR 5: `fevd(svar)` | 102-106 | (a), (b) | @sec-fevd, @sec-desemprego |
+| RS-SVAR 6: `fevd(mod)` e `irf(mod, ortho = TRUE)`, Cholesky na ordem das colunas | 108-118 | (c) | @sec-ordenacao |
+
+No script, o passo 6 compara um esquema não recursivo com o de Cholesky.
+Na lista, o esquema da B.3 já é o de Cholesky na ordem $(prod, e, U, rw)$, e o passo 6 vira a ferramenta do item (c): trocar a ordem das colunas é trocar a hipótese de identificação.
+
+Outras fontes: PFAFF p.57 (FEVD no VAR), p.63 (FEVD no SVAR).
 
 ## O que precisa ser decidido
 
-| ID | Decisão | Opções na mesa |
-|---|---|---|
-| D-B5.1 | Horizontes reportados | 1, 4, 8, 20 e 40 trimestres, ou um subconjunto |
-| D-B5.2 | Ordenação alternativa | trocar `e` e `U`; inverter toda a ordem; as duas |
+| ID | Decisão | O que o script faz | Outras opções |
+|---|---|---|---|
+| D-B5.1 | Horizontes reportados | até 10, para retornos diários | 1, 4, 8, 20 e 40 trimestres, ou um subconjunto |
+| D-B5.2 | Ordenação alternativa | a ordem das colunas dos dados | trocar `e` e `U`; inverter toda a ordem; as duas |
 
 Herdadas e ainda abertas: D-B1.2, D-B1.6, D-B3.1.
 
-## Item (a): a decomposição {#sec-fevd}
+## Item (a), passo 5 do script: a decomposição {#sec-fevd}
 
 ```{r}
 #| label: svar
 #| warning: false
 data(Canada)
-canada <- Canada[, c("prod", "e", "U", "rw")]
-var3   <- VAR(canada, p = 3, type = "both")
+Canada <- Canada[, c("prod", "e", "U", "rw")]
+mod    <- VAR(Canada, p = 3, type = "both")
 
-Amat <- diag(4)
-Amat[lower.tri(Amat)] <- NA
-Bmat <- diag(NA, 4)
-svar <- SVAR(var3, Amat = Amat, Bmat = Bmat, estmethod = "scoring", max.iter = 1000)
+# a matriz de restrições da B.3: NA = parâmetro a estimar; 0 = restrição
+A_mat <- matrix(NA, nrow = 4, ncol = 4, dimnames = list(colnames(Canada), colnames(Canada)))
+A_mat[upper.tri(A_mat)] <- 0
+
+A0    <- diag(1 / sqrt(diag(summary(mod)$covres)))
+start <- A0[is.na(A_mat)]
+svar  <- SVAR(mod, estmethod = "direct", Amat = A_mat, start = start,
+              hessian = TRUE, method = "BFGS")
 ```
 
 ```{r}
 #| label: fevd
-decomposicao <- fevd(svar, n.ahead = 40)
+fevd_svar <- fevd(svar, n.ahead = 40)
 # desemprego: uma linha por horizonte, uma coluna por choque; cada linha soma 1
-round(decomposicao$U[c(1, 4, 8, 20, 40), ], 3)
+round(fevd_svar$U[c(1, 4, 8, 20, 40), ], 3)
 ```
 
 Como ler: no horizonte 1, a variância do erro de previsão do desemprego se divide entre os choques que o afetam no trimestre.
@@ -87,8 +94,8 @@ O choque de salário tem parcela zero no horizonte 1 por construção: `rw` vem 
 #| label: tbl-fevd
 #| tbl-cap: "Decomposição da variância do erro de previsão (%), por variável e horizonte. Colunas: choque estrutural."
 horizontes <- c(1, 4, 8, 20, 40)
-tabela <- do.call(rbind, lapply(colnames(canada), function(v)
-  data.frame(variável = v, h = horizontes, 100 * decomposicao[[v]][horizontes, ], check.names = FALSE)))
+tabela <- do.call(rbind, lapply(colnames(Canada), function(v)
+  data.frame(variável = v, h = horizontes, 100 * fevd_svar[[v]][horizontes, ], check.names = FALSE)))
 knitr::kable(tabela, digits = 1, row.names = FALSE)
 ```
 
@@ -97,26 +104,26 @@ knitr::kable(tabela, digits = 1, row.names = FALSE)
 #| fig-cap: "Decomposição da variância do erro de previsão de cada variável, do horizonte 1 ao 40."
 #| fig-height: 6.5
 par(mfrow = c(2, 2))
-for (v in colnames(canada)) {
-  barplot(t(100 * decomposicao[[v]]), col = pastel[1:4], border = NA, space = 0, main = v,
+for (v in colnames(Canada)) {
+  barplot(t(100 * fevd_svar[[v]]), col = pastel[1:4], border = NA, space = 0, main = v,
           xlab = "horizonte (trimestres)", ylab = "%")
   axis(1, at = c(1, 10, 20, 30, 40) - 0.5, labels = c(1, 10, 20, 30, 40))
 }
-legend("bottomright", legend = paste("choque de", colnames(canada)), fill = pastel[1:4], border = NA, bg = papel, cex = 0.8)
+legend("bottomright", legend = paste("choque de", colnames(Canada)), fill = pastel[1:4], border = NA, bg = papel, cex = 0.8)
 ```
 
 ```{r}
 #| label: fevd-resumo
 #| include: false
-U40 <- 100 * decomposicao$U[40, ]; U1 <- 100 * decomposicao$U[1, ]
+U40 <- 100 * fevd_svar$U[40, ]; U1 <- 100 * fevd_svar$U[1, ]
 maior40 <- names(which.max(U40))
-proprio <- sapply(colnames(canada), function(v) unname(100 * decomposicao[[v]][40, v]))
-bloco <- 100 * rowSums(decomposicao$U[, c("e", "U")])
+proprio <- sapply(colnames(Canada), function(v) unname(100 * fevd_svar[[v]][40, v]))
+bloco <- 100 * rowSums(fevd_svar$U[, c("e", "U")])
 ```
 
 ::: {.resposta .pendente}
 **Item (a).** Depende de D-B1.2, D-B1.6, D-B3.1 e D-B5.1.
-No ramo de referência, a tabela pedida é a @tbl-fevd.
+No roteiro do script, a tabela pedida é a @tbl-fevd.
 Em dez anos, a parcela da variância de cada variável explicada pelo seu próprio choque é: `r paste0(names(proprio), " ", round(proprio), "%", collapse = ", ")`.
 :::
 
@@ -134,15 +141,16 @@ A leitura econômica, neste ramo e nesta ordenação:
 
 A @sec-vecm mostra que a divisão de longo prazo é a parte menos robusta deste resultado.
 
-## Item (c): outra ordenação {#sec-ordenacao}
+## Item (c), passo 6 do script: outra ordenação {#sec-ordenacao}
 
 Com identificação recursiva exata, o SVAR é a decomposição de Cholesky (B.3).
 O `fevd()` e o `irf()` aplicados diretamente ao VAR usam Cholesky na ordem das colunas, de modo que basta reordenar as colunas.
 
 ```{r}
 #| label: equivalencia
-# conferência: FEVD do SVAR recursivo = FEVD de Cholesky do VAR na mesma ordem
-max(abs(decomposicao$U - fevd(var3, n.ahead = 40)$U))
+# FEVD de Cholesky do VAR na ordem das colunas: tem de coincidir com a do SVAR recursivo
+fevd_chol <- fevd(mod, n.ahead = 40)
+max(abs(fevd_svar$U - fevd_chol$U))
 ```
 
 Duas alternativas:
@@ -163,15 +171,15 @@ fevd_ordem <- lapply(var_ordem, fevd, n.ahead = 40)
 #| label: tbl-ordenacao-U
 #| tbl-cap: "FEVD do desemprego (%) em três ordenações. As colunas estão sempre na ordem (prod, e, U, rw), para comparação."
 fevd_U <- do.call(rbind, lapply(names(ordens), function(o)
-  data.frame(ordenação = o, h = c(1, 8, 40), 100 * fevd_ordem[[o]]$U[c(1, 8, 40), colnames(canada)], check.names = FALSE)))
+  data.frame(ordenação = o, h = c(1, 8, 40), 100 * fevd_ordem[[o]]$U[c(1, 8, 40), colnames(Canada)], check.names = FALSE)))
 knitr::kable(fevd_U, digits = 1, row.names = FALSE)
 ```
 
 ```{r}
 #| label: tbl-ordenacao-todas
 #| tbl-cap: "Maior diferença (pontos percentuais) na FEVD em 40 trimestres entre a ordenação da lista e cada alternativa, por variável."
-diferenca <- sapply(names(ordens)[-1], function(o) sapply(colnames(canada), function(v)
-  max(abs(100 * fevd_ordem[[o]][[v]][40, colnames(canada)] - 100 * fevd_ordem[[1]][[v]][40, colnames(canada)]))))
+diferenca <- sapply(names(ordens)[-1], function(o) sapply(colnames(Canada), function(v)
+  max(abs(100 * fevd_ordem[[o]][[v]][40, colnames(Canada)] - 100 * fevd_ordem[[1]][[v]][40, colnames(Canada)]))))
 knitr::kable(diferenca, digits = 1)
 ```
 
@@ -195,11 +203,11 @@ Na ordem invertida, todos os choques mudam; ainda assim, as parcelas de produtiv
 #| label: irf-ordenacao
 #| cache: true
 #| warning: false
-# respostas de Cholesky, com intervalo de 95% por bootstrap (1000 replicações)
+# respostas de Cholesky, com intervalo de 95% por bootstrap (500 replicações)
 var_lista <- var_ordem[[1]]
 var_troca <- var_ordem[[2]]
-set.seed(2026); irf_lista <- irf(var_lista, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 1000, ci = 0.95)
-set.seed(2026); irf_troca <- irf(var_troca, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 1000, ci = 0.95)
+set.seed(2026); irf_var_chol <- irf(var_lista, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 500, ci = 0.95)
+set.seed(2026); irf_troca <- irf(var_troca, n.ahead = 40, ortho = TRUE, boot = TRUE, runs = 500, ci = 0.95)
 ```
 
 ```{r}
@@ -209,7 +217,7 @@ set.seed(2026); irf_troca <- irf(var_troca, n.ahead = 40, ortho = TRUE, boot = T
 # as duas ordenações no mesmo painel
 duas <- function(choque, variavel) {
   h <- 0:40
-  a <- irf_lista; b <- irf_troca
+  a <- irf_var_chol; b <- irf_troca
   plot(h, a$irf[[choque]][, variavel], type = "n", xlab = "", ylab = "", main = paste(choque, "→", variavel),
        ylim = range(0, a$Lower[[choque]][, variavel], a$Upper[[choque]][, variavel],
                     b$Lower[[choque]][, variavel], b$Upper[[choque]][, variavel]))
@@ -230,7 +238,7 @@ legend("bottomright", legend = c("prod, e, U, rw", "prod, U, e, rw"), col = 1:2,
 #| label: tbl-impacto
 #| tbl-cap: "Respostas no impacto (h = 0) dentro do bloco emprego-desemprego, nas duas ordenações."
 impacto <- rbind(
-  "prod, e, U, rw" = c(irf_lista$irf$e[1, "U"], irf_lista$irf$U[1, "U"], irf_lista$irf$e[1, "e"], irf_lista$irf$U[1, "e"]),
+  "prod, e, U, rw" = c(irf_var_chol$irf$e[1, "U"], irf_var_chol$irf$U[1, "U"], irf_var_chol$irf$e[1, "e"], irf_var_chol$irf$U[1, "e"]),
   "prod, U, e, rw" = c(irf_troca$irf$e[1, "U"], irf_troca$irf$U[1, "U"], irf_troca$irf$e[1, "e"], irf_troca$irf$U[1, "e"]))
 colnames(impacto) <- c("e → U", "U → U", "e → e", "U → e")
 knitr::kable(impacto, digits = 3)
@@ -239,7 +247,7 @@ knitr::kable(impacto, digits = 3)
 ```{r}
 #| label: fora-do-bloco
 # as respostas a choques de produtividade não dependem da troca: prod vem primeiro nas duas
-max(abs(irf_lista$irf$prod[, colnames(canada)] - irf_troca$irf$prod[, colnames(canada)]))
+max(abs(irf_var_chol$irf$prod[, colnames(Canada)] - irf_troca$irf$prod[, colnames(Canada)]))
 ```
 
 No impacto, a diferença é só de quem leva o zero: na ordem da lista, o emprego não reage ao choque de desemprego; na troca, o desemprego não reage ao choque de emprego (@tbl-impacto).
@@ -248,7 +256,7 @@ O mesmo vale para o choque de salário, que vem por último em ambas.
 
 ::: {.resposta .pendente}
 **Item (b).** Depende de D-B1.2, D-B1.6, D-B3.1 e da ordenação.
-No ramo de referência e na ordenação da lista, em 40 trimestres a variância do erro de previsão do desemprego se divide em: produtividade `r round(U40[["prod"]])`%, emprego `r round(U40[["e"]])`%, desemprego `r round(U40[["U"]])`%, salário real `r round(U40[["rw"]])`%.
+No roteiro do script e na ordenação da lista, em 40 trimestres a variância do erro de previsão do desemprego se divide em: produtividade `r round(U40[["prod"]])`%, emprego `r round(U40[["e"]])`%, desemprego `r round(U40[["U"]])`%, salário real `r round(U40[["rw"]])`%.
 O que é robusto às ordenações examinadas: no curto prazo, quase toda a variância vem do bloco emprego-desemprego; no longo prazo, produtividade e salário real respondem, cada um, por algo entre `r round(min(fevd_U[c(3, 6, 9), c("prod", "rw")]))`% e `r round(max(fevd_U[c(3, 6, 9), c("prod", "rw")]))`%.
 O que não é robusto à forma reduzida: no VECM, o choque de emprego domina também no longo prazo e o salário real quase desaparece (@tbl-vecm).
 A leitura: o desemprego é dominado, no ciclo, por choques do lado das quantidades do mercado de trabalho; o peso de tecnologia e salários no longo prazo depende de se impor ou não a cointegração.
@@ -262,15 +270,15 @@ As respostas a choques de produtividade e de salário e as parcelas desses choqu
 A conclusão que depende da ordenação é qual dos dois, emprego ou desemprego, é a fonte primária das flutuações de curto prazo; a que não depende é o tamanho do bloco e o papel de tecnologia e salário.
 :::
 
-## O que muda com o VECM {#sec-vecm}
+## Além do script: o que muda com o VECM {#sec-vecm}
 
 ```{r}
 #| label: tbl-vecm
 #| tbl-cap: "FEVD do desemprego (%) no VAR(3) em nível e no VECM com r = 1, ordenação da lista."
-vecm_nivel <- vec2var(ca.jo(canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1)
-fevd_vecm  <- fevd(vecm_nivel, n.ahead = 40)
+var_vecm <- vec2var(ca.jo(Canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1)
+fevd_vecm  <- fevd(var_vecm, n.ahead = 40)
 bases <- rbind(
-  data.frame(base = "VAR(3) em nível", h = horizontes, 100 * decomposicao$U[horizontes, ], check.names = FALSE),
+  data.frame(base = "VAR(3) em nível", h = horizontes, 100 * fevd_svar$U[horizontes, ], check.names = FALSE),
   data.frame(base = "VECM, r = 1",     h = horizontes, 100 * fevd_vecm$U[horizontes, ],    check.names = FALSE))
 knitr::kable(bases, digits = 1, row.names = FALSE)
 ```

@@ -3228,13 +3228,13 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#o-que-a-questão-pede" id="toc-o-que-a-questão-pede" class="nav-link active" data-scroll-target="#o-que-a-questão-pede"><span class="header-section-number">1</span> O que a questão pede</a></li>
   <li><a href="#a-economia-por-trás" id="toc-a-economia-por-trás" class="nav-link" data-scroll-target="#a-economia-por-trás"><span class="header-section-number">2</span> A economia por trás</a></li>
-  <li><a href="#onde-está-no-material" id="toc-onde-está-no-material" class="nav-link" data-scroll-target="#onde-está-no-material"><span class="header-section-number">3</span> Onde está no material</a></li>
+  <li><a href="#sec-roteiro" id="toc-sec-roteiro" class="nav-link" data-scroll-target="#sec-roteiro"><span class="header-section-number">3</span> O roteiro dos scripts</a></li>
   <li><a href="#o-que-precisa-ser-decidido" id="toc-o-que-precisa-ser-decidido" class="nav-link" data-scroll-target="#o-que-precisa-ser-decidido"><span class="header-section-number">4</span> O que precisa ser decidido</a></li>
   <li><a href="#sec-dados" id="toc-sec-dados" class="nav-link" data-scroll-target="#sec-dados"><span class="header-section-number">5</span> Dados</a></li>
-  <li><a href="#sec-integracao" id="toc-sec-integracao" class="nav-link" data-scroll-target="#sec-integracao"><span class="header-section-number">6</span> Item (a): ordem de integração</a></li>
-  <li><a href="#sec-defasagens" id="toc-sec-defasagens" class="nav-link" data-scroll-target="#sec-defasagens"><span class="header-section-number">7</span> Item (b): defasagens do VAR em nível</a></li>
-  <li><a href="#sec-johansen" id="toc-sec-johansen" class="nav-link" data-scroll-target="#sec-johansen"><span class="header-section-number">8</span> Item (b): teste de Johansen</a></li>
-  <li><a href="#sec-var" id="toc-sec-var" class="nav-link" data-scroll-target="#sec-var"><span class="header-section-number">9</span> Item (c): VAR(p), autovalores e resíduos</a></li>
+  <li><a href="#sec-integracao" id="toc-sec-integracao" class="nav-link" data-scroll-target="#sec-integracao"><span class="header-section-number">6</span> Item (a), passo 1 do script: ordem de integração</a></li>
+  <li><a href="#sec-defasagens" id="toc-sec-defasagens" class="nav-link" data-scroll-target="#sec-defasagens"><span class="header-section-number">7</span> Item (b), passo 2 do script: ordem do VAR em nível</a></li>
+  <li><a href="#sec-johansen" id="toc-sec-johansen" class="nav-link" data-scroll-target="#sec-johansen"><span class="header-section-number">8</span> Item (b), passo 3 do script: teste de Johansen</a></li>
+  <li><a href="#sec-var" id="toc-sec-var" class="nav-link" data-scroll-target="#sec-var"><span class="header-section-number">9</span> Item (c): o VAR(p), pelos passos 2 a 4 de RS-VAR</a></li>
   <li><a href="#sec-conceitual" id="toc-sec-conceitual" class="nav-link" data-scroll-target="#sec-conceitual"><span class="header-section-number">10</span> Item (d): resíduos mal comportados e os intervalos das impulso-resposta</a></li>
   <li><a href="#sec-quadro" id="toc-sec-quadro" class="nav-link" data-scroll-target="#sec-quadro"><span class="header-section-number">11</span> Quadro da evidência</a></li>
   <li><a href="#em-aberto" id="toc-em-aberto" class="nav-link" data-scroll-target="#em-aberto"><span class="header-section-number">12</span> Em aberto</a></li>
@@ -3273,12 +3273,11 @@ Nada está decidido
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Este caderno abre a Parte B. Ele mostra as alternativas de teste, de defasagem e de termo determinístico lado a lado. As decisões desta questão são D-B1.1 a D-B1.6, todas abertas em <code>DECISOES.md</code>.</p>
+<p>Este caderno abre a Parte B e segue, passo a passo, os scripts de aula <code>codigos_VECM.R</code> (RS-VECM) e <code>codigos_VAR.R</code> (RS-VAR): mesmas chamadas, mesmos nomes de objeto, mesma ordem. O que vai além deles fica em subseções chamadas <strong>Além do script</strong>. As decisões desta questão são D-B1.1 a D-B1.6, todas abertas em <code>DECISOES.md</code>.</p>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(urca)  <span class="co"># ur.df(), ur.kpss(), ca.jo(), cajorls(), blrtest()</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(vars)  <span class="co"># Canada, VARselect(), VAR(), roots(), serial.test(), normality.test(), arch.test()</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(vars)   <span class="co"># carrega também o urca (ur.df, ca.jo, cajorls)</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <section id="o-que-a-questão-pede" class="level2" data-number="1">
 <h2 data-number="1" class="anchored" data-anchor-id="o-que-a-questão-pede"><span class="header-section-number">1</span> O que a questão pede</h2>
@@ -3326,100 +3325,112 @@ Nada está decidido
 </table>
 <p>Com <span class="math inline">\(n = 4\)</span>, o posto <span class="math inline">\(r\)</span> diz quantas forças independentes empurram o sistema no longo prazo: <span class="math inline">\(4 - r\)</span>. Com <span class="math inline">\(r = 1\)</span> haveria três tendências comuns (por exemplo tecnologia, oferta de trabalho e um choque de salários); com <span class="math inline">\(r = 2\)</span>, duas. É uma afirmação sobre a estrutura da economia, e não só um detalhe técnico.</p>
 </section>
-<section id="onde-está-no-material" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="onde-está-no-material"><span class="header-section-number">3</span> Onde está no material</h2>
+<section id="sec-roteiro" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-roteiro"><span class="header-section-number">3</span> O roteiro dos scripts</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>Fonte</th>
-<th>Página (PDF)</th>
-<th>O que usamos</th>
+<th>Passo do script</th>
+<th>Linhas</th>
+<th>Item da lista</th>
+<th>Seção</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>RS-VECM</td>
-<td>l.25-42</td>
-<td>Roteiro do ADF por série, com as defasagens de Pfaff</td>
+<td>RS-VECM 1: ordem de integração (ADF)</td>
+<td>24-42</td>
+<td>(a)</td>
+<td><a href="#sec-integracao" class="quarto-xref">Seção 6</a></td>
 </tr>
 <tr class="even">
-<td>PFAFF</td>
-<td>155-156</td>
-<td>Tabela 8.12 (raiz unitária) e tabela 8.13 (ordem do VAR) para estes dados</td>
+<td>RS-VECM 2: ordem do VAR em nível</td>
+<td>44-57</td>
+<td>(b)</td>
+<td><a href="#sec-defasagens" class="quarto-xref">Seção 7</a></td>
 </tr>
 <tr class="odd">
-<td>PFAFF</td>
-<td>91-98, 135-141</td>
-<td>Johansen: traço, autovalor máximo e termos determinísticos</td>
+<td>RS-VECM 3: posto de cointegração (Johansen)</td>
+<td>59-73</td>
+<td>(b)</td>
+<td><a href="#sec-johansen" class="quarto-xref">Seção 8</a></td>
 </tr>
 <tr class="even">
-<td>RS-VECM</td>
-<td>l.45-75</td>
-<td><code>VARselect()</code>, diagnóstico por ordem e <code>ca.jo()</code></td>
+<td>RS-VAR 2 a 4: seleção, estimação e diagnóstico</td>
+<td>23-55</td>
+<td>(c)</td>
+<td><a href="#sec-var" class="quarto-xref">Seção 9</a></td>
 </tr>
 <tr class="odd">
-<td>PFAFF</td>
-<td>38-49</td>
-<td>VAR: estabilidade, matriz companheira e testes de diagnóstico</td>
-</tr>
-<tr class="even">
-<td>RS-VAR</td>
-<td>l.24-57</td>
-<td><code>VAR()</code>, <code>roots()</code>, <code>serial.test()</code>, <code>normality.test()</code>, <code>arch.test()</code></td>
+<td>RS-VECM 5: VECM reescrito em nível e diagnóstico</td>
+<td>125-134</td>
+<td>(c)</td>
+<td><a href="#sec-vecm-nivel" class="quarto-xref">Seção 9.3</a></td>
 </tr>
 </tbody>
 </table>
+<p>Os passos 4 e 6 de RS-VECM (estimação do VECM e previsão) ficam para a B.2. O script RS-VAR usa retornos de bolsas, que são estacionários; aqui o mesmo roteiro é aplicado ao VAR em nível das séries canadenses, com os termos determinísticos de RS-VECM.</p>
+<p>Outras fontes: PFAFF p.155-156 (tabelas 8.12 e 8.13, para estes dados), p.91-98 e 135-141 (Johansen), p.38-49 (estabilidade e diagnóstico do VAR).</p>
 </section>
 <section id="o-que-precisa-ser-decidido" class="level2" data-number="4">
 <h2 data-number="4" class="anchored" data-anchor-id="o-que-precisa-ser-decidido"><span class="header-section-number">4</span> O que precisa ser decidido</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>ID</th>
 <th>Decisão</th>
-<th>Opções na mesa</th>
+<th>O que o script faz</th>
+<th>Outras opções</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>D-B1.1</td>
 <td>Testes e defasagens por série</td>
-<td>defasagens fixas de Pfaff; AIC ou BIC com máximo de Schwert; com ou sem KPSS</td>
+<td>ADF com as defasagens de Pfaff</td>
+<td>AIC ou BIC com máximo de Schwert; KPSS</td>
 </tr>
 <tr class="even">
 <td>D-B1.2</td>
 <td><span class="math inline">\(K\)</span> do VAR em nível</td>
-<td>1 (SC), 2 (HQ), 3 (AIC e FPE)</td>
+<td>3, o de Breitung e coautores</td>
+<td>1 (SC), 2 (HQ)</td>
 </tr>
 <tr class="odd">
 <td>D-B1.3</td>
 <td>Termo determinístico no Johansen</td>
-<td><code>none</code>, <code>const</code>, <code>trend</code></td>
+<td><code>trend</code></td>
+<td><code>none</code>, <code>const</code></td>
 </tr>
 <tr class="even">
 <td>D-B1.4</td>
 <td><code>spec</code> do VECM</td>
-<td><code>transitory</code>, <code>longrun</code></td>
+<td><code>transitory</code></td>
+<td><code>longrun</code></td>
 </tr>
 <tr class="odd">
 <td>D-B1.5</td>
 <td>Posto <span class="math inline">\(r\)</span></td>
-<td>1 ou 2</td>
+<td>1</td>
+<td>2</td>
 </tr>
 <tr class="even">
 <td>D-B1.6</td>
 <td>Termo determinístico do “VAR(<span class="math inline">\(p\)</span>) padrão”</td>
-<td><code>const</code>, <code>both</code></td>
+<td><code>both</code> (o de <code>VARselect</code> em RS-VECM)</td>
+<td><code>const</code></td>
 </tr>
 </tbody>
 </table>
@@ -3428,8 +3439,8 @@ Nada está decidido
 <h2 data-number="5" class="anchored" data-anchor-id="sec-dados"><span class="header-section-number">5</span> Dados</h2>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(Canada)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>canada <span class="ot">&lt;-</span> Canada[, <span class="fu">c</span>(<span class="st">&quot;prod&quot;</span>, <span class="st">&quot;e&quot;</span>, <span class="st">&quot;U&quot;</span>, <span class="st">&quot;rw&quot;</span>)]   <span class="co"># a ordem da lista (e de Breitung et al.)</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">window</span>(canada, <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1980</span>, <span class="dv">4</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>Canada <span class="ot">&lt;-</span> Canada[, <span class="fu">c</span>(<span class="st">&quot;prod&quot;</span>, <span class="st">&quot;e&quot;</span>, <span class="st">&quot;U&quot;</span>, <span class="st">&quot;rw&quot;</span>)]   <span class="co"># ordem de Breitung et al., e a da lista</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">window</span>(Canada, <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1980</span>, <span class="dv">4</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>         prod     e    U    rw
 1980 Q1 405.4 929.6 7.53 386.1
@@ -3441,9 +3452,9 @@ Nada está decidido
 <p><code>prod</code>, <code>e</code> e <code>rw</code> estão em 100 vezes o logaritmo, de modo que uma variação de 1 é aproximadamente 1%. <code>U</code> é a taxa em pontos percentuais. São 84 trimestres, de 1980T1 a 2000T4.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">2</span>))</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (v <span class="cf">in</span> <span class="fu">colnames</span>(canada)) {</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(canada[, v], <span class="at">col =</span> <span class="dv">1</span>, <span class="at">main =</span> v, <span class="at">xlab =</span> <span class="st">&quot;&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;&quot;</span>)</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(<span class="fu">diff</span>(canada[, v]), <span class="at">col =</span> <span class="dv">2</span>, <span class="at">main =</span> <span class="fu">paste0</span>(<span class="st">&quot;Δ&quot;</span>, v), <span class="at">xlab =</span> <span class="st">&quot;&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;&quot;</span>); <span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">3</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (v <span class="cf">in</span> <span class="fu">colnames</span>(Canada)) {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(Canada[, v], <span class="at">col =</span> <span class="dv">1</span>, <span class="at">main =</span> v, <span class="at">xlab =</span> <span class="st">&quot;&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;&quot;</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(<span class="fu">diff</span>(Canada[, v]), <span class="at">col =</span> <span class="dv">2</span>, <span class="at">main =</span> <span class="fu">paste0</span>(<span class="st">&quot;Δ&quot;</span>, v), <span class="at">xlab =</span> <span class="st">&quot;&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;&quot;</span>); <span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">3</span>)</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
 <div id="fig-series" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -3464,17 +3475,17 @@ Figura 1: As quatro séries em nível (esquerda) e em primeira diferença (dire
 <li><code>U</code> é uma taxa, sem tendência visível, mas com ciclos longos (as recessões do início dos anos 1980 e 1990).</li>
 <li>As diferenças oscilam em torno de uma média; a de <code>U</code>, em torno de zero.</li>
 </ul>
+<p>É dessa leitura que sai a especificação do script: tendência no nível de <code>prod</code>, <code>e</code> e <code>rw</code>; constante no nível de <code>U</code>; constante nas diferenças, e nenhum termo na diferença de <code>U</code>.</p>
 </section>
 <section id="sec-integracao" class="level2" data-number="6">
-<h2 data-number="6" class="anchored" data-anchor-id="sec-integracao"><span class="header-section-number">6</span> Item (a): ordem de integração</h2>
+<h2 data-number="6" class="anchored" data-anchor-id="sec-integracao"><span class="header-section-number">6</span> Item (a), passo 1 do script: ordem de integração</h2>
 <div class="hipoteses">
 <p><strong>ADF.</strong> <span class="math inline">\(H_0\)</span>: a série tem raiz unitária (<span class="math inline">\(\pi = 0\)</span> na regressão de teste). <span class="math inline">\(H_1\)</span>: é estacionária (em torno de constante ou de tendência, conforme o termo incluído). Rejeita-se <span class="math inline">\(H_0\)</span> quando <span class="math inline">\(\tau\)</span> é <strong>menor</strong> que o valor crítico.</p>
-<p><strong>KPSS.</strong> <span class="math inline">\(H_0\)</span>: a série é estacionária. <span class="math inline">\(H_1\)</span>: tem raiz unitária. Rejeita-se <span class="math inline">\(H_0\)</span> quando a estatística é <strong>maior</strong> que o valor crítico.</p>
 </div>
-<p>A chamada canônica, para a produtividade em nível, com tendência e as duas defasagens usadas no script de aula:</p>
+<p>A primeira chamada do script, por extenso:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária. tau3 é a estatística do coeficiente de z.lag.1.</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">ur.df</span>(canada[, <span class="st">&quot;prod&quot;</span>], <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">2</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária. Compare tau com os valores críticos (cval).</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">ur.df</span>(Canada[, <span class="st">&quot;prod&quot;</span>], <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">2</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ############################################### 
@@ -3515,63 +3526,163 @@ phi2  6.50  4.88  4.16
 phi3  8.73  6.49  5.47</code></pre>
 </div>
 </div>
-<p>Como ler: <code>tau3</code> é comparado com a linha <code>tau3</code> dos valores críticos; <code>phi3</code> testa em conjunto raiz unitária e ausência de tendência. Aqui <span class="math inline">\(\tau\)</span> fica acima do valor crítico de 5%: não se rejeita a raiz unitária.</p>
-<p>A especificação por série, seguindo PFAFF p.155 e RS-VECM: tendência no nível de <code>prod</code>, <code>e</code> e <code>rw</code>; constante no nível de <code>U</code>; nas diferenças, constante (sem termo determinístico para <code>U</code>). A <a href="#tbl-raiz" class="quarto-xref">Tabela 1</a> compara três regras de defasagem, com o máximo de Schwert, <span class="math inline">\(k_{max} = \lfloor 12 (T/100)^{1/4} \rfloor\)</span>.</p>
+<p>Como ler: <code>tau3</code> é a estatística do coeficiente de <code>z.lag.1</code> e se compara com a linha <code>tau3</code> dos valores críticos; <code>phi3</code> testa em conjunto raiz unitária e ausência de tendência. Aqui <span class="math inline">\(\tau\)</span> fica acima do valor crítico de 5%: não se rejeita a raiz unitária.</p>
+<p>As oito chamadas do script, com as defasagens de PFAFF p.155 (tabela 8.12):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>kmax <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="dv">12</span> <span class="sc">*</span> (<span class="fu">nrow</span>(canada) <span class="sc">/</span> <span class="dv">100</span>)<span class="sc">^</span><span class="fl">0.25</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co"># devolve a defasagem usada e a estatística tau</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>adf <span class="ot">&lt;-</span> <span class="cf">function</span>(serie, tipo, k, <span class="at">selecao =</span> <span class="st">&quot;Fixed&quot;</span>) {</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(serie, <span class="at">type =</span> tipo, <span class="at">lags =</span> k, <span class="at">selectlags =</span> selecao)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="fu">nrow</span>(m<span class="sc">@</span>testreg<span class="sc">$</span>coefficients) <span class="sc">-</span> <span class="fu">c</span>(<span class="at">trend =</span> <span class="dv">3</span>, <span class="at">drift =</span> <span class="dv">2</span>, <span class="at">none =</span> <span class="dv">1</span>)[[tipo]], m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="dv">1</span>], m<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>])</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>casos <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">serie =</span> <span class="fu">rep</span>(<span class="fu">colnames</span>(canada), <span class="at">each =</span> <span class="dv">2</span>), <span class="at">transf =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;nível&quot;</span>, <span class="st">&quot;diferença&quot;</span>), <span class="dv">4</span>),</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">tipo  =</span> <span class="fu">c</span>(<span class="st">&quot;trend&quot;</span>, <span class="st">&quot;drift&quot;</span>, <span class="st">&quot;trend&quot;</span>, <span class="st">&quot;drift&quot;</span>, <span class="st">&quot;drift&quot;</span>, <span class="st">&quot;none&quot;</span>, <span class="st">&quot;trend&quot;</span>, <span class="st">&quot;drift&quot;</span>),</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">k     =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">3</span>))                     <span class="co"># defasagens de Pfaff (tab. 8.12)</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>raiz <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(casos)), <span class="cf">function</span>(i) {</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="cf">if</span> (casos<span class="sc">$</span>transf[i] <span class="sc">==</span> <span class="st">&quot;nível&quot;</span>) canada[, casos<span class="sc">$</span>serie[i]] <span class="cf">else</span> <span class="fu">diff</span>(canada[, casos<span class="sc">$</span>serie[i]])</span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  fixo <span class="ot">&lt;-</span> <span class="fu">adf</span>(x, casos<span class="sc">$</span>tipo[i], casos<span class="sc">$</span>k[i])</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  aic  <span class="ot">&lt;-</span> <span class="fu">adf</span>(x, casos<span class="sc">$</span>tipo[i], kmax, <span class="st">&quot;AIC&quot;</span>)</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>  bic  <span class="ot">&lt;-</span> <span class="fu">adf</span>(x, casos<span class="sc">$</span>tipo[i], kmax, <span class="st">&quot;BIC&quot;</span>)</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>  kpss <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(x, <span class="at">type =</span> <span class="cf">if</span> (casos<span class="sc">$</span>tipo[i] <span class="sc">==</span> <span class="st">&quot;trend&quot;</span>) <span class="st">&quot;tau&quot;</span> <span class="cf">else</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(série <span class="ot">=</span> casos<span class="sc">$</span>serie[i], <span class="at">transf =</span> casos<span class="sc">$</span>transf[i], <span class="at">determ =</span> casos<span class="sc">$</span>tipo[i],</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;k Pfaff&quot;</span> <span class="ot">=</span> fixo[<span class="dv">1</span>], <span class="st">&quot;τ Pfaff&quot;</span> <span class="ot">=</span> fixo[<span class="dv">2</span>], <span class="st">&quot;k AIC&quot;</span> <span class="ot">=</span> aic[<span class="dv">1</span>], <span class="st">&quot;τ AIC&quot;</span> <span class="ot">=</span> aic[<span class="dv">2</span>],</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;k BIC&quot;</span> <span class="ot">=</span> bic[<span class="dv">1</span>], <span class="st">&quot;τ BIC&quot;</span> <span class="ot">=</span> bic[<span class="dv">2</span>], <span class="st">&quot;crít. 5%&quot;</span> <span class="ot">=</span> fixo[<span class="dv">3</span>],</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>             <span class="at">KPSS =</span> kpss<span class="sc">@</span>teststat, <span class="st">&quot;crít. KPSS&quot;</span> <span class="ot">=</span> kpss<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>], <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(raiz, <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>adf <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;prod&quot;</span>  <span class="ot">=</span> <span class="fu">ur.df</span>(Canada[, <span class="st">&quot;prod&quot;</span>],       <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">2</span>),</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Δprod&quot;</span> <span class="ot">=</span> <span class="fu">ur.df</span>(<span class="fu">diff</span>(Canada[, <span class="st">&quot;prod&quot;</span>]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> <span class="dv">1</span>),</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;e&quot;</span>     <span class="ot">=</span> <span class="fu">ur.df</span>(Canada[, <span class="st">&quot;e&quot;</span>],          <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">2</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Δe&quot;</span>    <span class="ot">=</span> <span class="fu">ur.df</span>(<span class="fu">diff</span>(Canada[, <span class="st">&quot;e&quot;</span>]),    <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> <span class="dv">1</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;U&quot;</span>     <span class="ot">=</span> <span class="fu">ur.df</span>(Canada[, <span class="st">&quot;U&quot;</span>],          <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> <span class="dv">1</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;ΔU&quot;</span>    <span class="ot">=</span> <span class="fu">ur.df</span>(<span class="fu">diff</span>(Canada[, <span class="st">&quot;U&quot;</span>]),    <span class="at">type =</span> <span class="st">&quot;none&quot;</span>,  <span class="at">lags =</span> <span class="dv">0</span>),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;rw&quot;</span>    <span class="ot">=</span> <span class="fu">ur.df</span>(Canada[, <span class="st">&quot;rw&quot;</span>],         <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">4</span>),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Δrw&quot;</span>   <span class="ot">=</span> <span class="fu">ur.df</span>(<span class="fu">diff</span>(Canada[, <span class="st">&quot;rw&quot;</span>]),   <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> <span class="dv">3</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>tab_adf <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(adf, <span class="cf">function</span>(m) <span class="fu">c</span>(<span class="at">tau =</span> m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="dv">1</span>], m<span class="sc">@</span>cval[<span class="dv">1</span>, ])))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>tab_adf <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(tab_adf, <span class="at">check.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;rejeita a 5%&quot;</span> <span class="ot">=</span> <span class="fu">ifelse</span>(tab_adf[, <span class="st">&quot;tau&quot;</span>] <span class="sc">&lt;</span> tab_adf[, <span class="st">&quot;5pct&quot;</span>], <span class="st">&quot;sim&quot;</span>, <span class="st">&quot;não&quot;</span>))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tab_adf, <span class="at">digits =</span> <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="tbl-adf" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-adf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 1: ADF do script de aula: estatística tau e valores críticos. Rejeita-se a raiz unitária quando tau é menor que o crítico.
+</figcaption>
+<div aria-describedby="tbl-adf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">tau</th>
+<th style="text-align: right;">1pct</th>
+<th style="text-align: right;">5pct</th>
+<th style="text-align: right;">10pct</th>
+<th style="text-align: left;">rejeita a 5%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">prod</td>
+<td style="text-align: right;">-1.99</td>
+<td style="text-align: right;">-4.04</td>
+<td style="text-align: right;">-3.45</td>
+<td style="text-align: right;">-3.15</td>
+<td style="text-align: left;">não</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Δprod</td>
+<td style="text-align: right;">-5.16</td>
+<td style="text-align: right;">-3.51</td>
+<td style="text-align: right;">-2.89</td>
+<td style="text-align: right;">-2.58</td>
+<td style="text-align: left;">sim</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">e</td>
+<td style="text-align: right;">-1.91</td>
+<td style="text-align: right;">-4.04</td>
+<td style="text-align: right;">-3.45</td>
+<td style="text-align: right;">-3.15</td>
+<td style="text-align: left;">não</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Δe</td>
+<td style="text-align: right;">-4.51</td>
+<td style="text-align: right;">-3.51</td>
+<td style="text-align: right;">-2.89</td>
+<td style="text-align: right;">-2.58</td>
+<td style="text-align: left;">sim</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">U</td>
+<td style="text-align: right;">-2.22</td>
+<td style="text-align: right;">-3.51</td>
+<td style="text-align: right;">-2.89</td>
+<td style="text-align: right;">-2.58</td>
+<td style="text-align: left;">não</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ΔU</td>
+<td style="text-align: right;">-4.75</td>
+<td style="text-align: right;">-2.60</td>
+<td style="text-align: right;">-1.95</td>
+<td style="text-align: right;">-1.61</td>
+<td style="text-align: left;">sim</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">rw</td>
+<td style="text-align: right;">-2.06</td>
+<td style="text-align: right;">-4.04</td>
+<td style="text-align: right;">-3.45</td>
+<td style="text-align: right;">-3.15</td>
+<td style="text-align: left;">não</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Δrw</td>
+<td style="text-align: right;">-2.62</td>
+<td style="text-align: right;">-3.51</td>
+<td style="text-align: right;">-2.89</td>
+<td style="text-align: right;">-2.58</td>
+<td style="text-align: left;">não</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Em nível, a raiz unitária é rejeitada a 5% em 0 das 4 séries. Nas diferenças, é rejeitada a 5% em Δprod, Δe, ΔU. Em Δrw a estatística é -2.62, entre o crítico de 5% (-2.89) e o de 10% (-2.58): rejeita-se só a 10%. A conclusão do script é a de que as quatro séries são I(1); para o salário real ela pede a ressalva abaixo.</p>
+<section id="sec-alem-raiz" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="sec-alem-raiz"><span class="header-section-number">6.1</span> Além do script: outras defasagens e o KPSS</h3>
+<div class="hipoteses">
+<p><strong>KPSS.</strong> <span class="math inline">\(H_0\)</span>: a série é estacionária. <span class="math inline">\(H_1\)</span>: tem raiz unitária. Rejeita-se <span class="math inline">\(H_0\)</span> quando a estatística é <strong>maior</strong> que o valor crítico.</p>
+</div>
+<p>A <a href="#tbl-raiz" class="quarto-xref">Tabela 2</a> repete os oito testes com a defasagem escolhida por AIC e por BIC, com o máximo de Schwert, <span class="math inline">\(k_{max} = \lfloor 12 (T/100)^{1/4} \rfloor\)</span>, e acrescenta o KPSS.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>kmax <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="dv">12</span> <span class="sc">*</span> (<span class="fu">nrow</span>(Canada) <span class="sc">/</span> <span class="dv">100</span>)<span class="sc">^</span><span class="fl">0.25</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>raiz <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(adf), <span class="cf">function</span>(nome) {</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> adf[[nome]]; x <span class="ot">&lt;-</span> m<span class="sc">@</span>y; tipo <span class="ot">&lt;-</span> m<span class="sc">@</span>model</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  k_de <span class="ot">&lt;-</span> <span class="cf">function</span>(z) <span class="fu">nrow</span>(z<span class="sc">@</span>testreg<span class="sc">$</span>coefficients) <span class="sc">-</span> <span class="fu">c</span>(<span class="at">trend =</span> <span class="dv">3</span>, <span class="at">drift =</span> <span class="dv">2</span>, <span class="at">none =</span> <span class="dv">1</span>)[[tipo]]</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  aic  <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(x, <span class="at">type =</span> tipo, <span class="at">lags =</span> kmax, <span class="at">selectlags =</span> <span class="st">&quot;AIC&quot;</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  bic  <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(x, <span class="at">type =</span> tipo, <span class="at">lags =</span> kmax, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  kpss <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(x, <span class="at">type =</span> <span class="cf">if</span> (tipo <span class="sc">==</span> <span class="st">&quot;trend&quot;</span>) <span class="st">&quot;tau&quot;</span> <span class="cf">else</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(série <span class="ot">=</span> nome, <span class="at">determ =</span> tipo, <span class="st">&quot;k script&quot;</span> <span class="ot">=</span> <span class="fu">k_de</span>(m), <span class="st">&quot;τ script&quot;</span> <span class="ot">=</span> m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="dv">1</span>],</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;k AIC&quot;</span> <span class="ot">=</span> <span class="fu">k_de</span>(aic), <span class="st">&quot;τ AIC&quot;</span> <span class="ot">=</span> aic<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="dv">1</span>], <span class="st">&quot;k BIC&quot;</span> <span class="ot">=</span> <span class="fu">k_de</span>(bic), <span class="st">&quot;τ BIC&quot;</span> <span class="ot">=</span> bic<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="dv">1</span>],</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;crít. 5%&quot;</span> <span class="ot">=</span> m<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>], <span class="at">KPSS =</span> kpss<span class="sc">@</span>teststat, <span class="st">&quot;crít. KPSS&quot;</span> <span class="ot">=</span> kpss<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>],</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>             <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(raiz, <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-raiz" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-raiz-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita a raiz unitária se for menor que o crítico; a KPSS rejeita a estacionariedade se for maior.
+Tabela 2: ADF com a defasagem do script, por AIC e por BIC, e KPSS. O crítico de 5% do ADF é o da tabela anterior.
 </figcaption>
 <div aria-describedby="tbl-raiz-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 6%">
+<col style="width: 7%">
+<col style="width: 8%">
+<col style="width: 11%">
 <col style="width: 11%">
 <col style="width: 7%">
-<col style="width: 9%">
-<col style="width: 9%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 11%">
 <col style="width: 6%">
-<col style="width: 6%">
-<col style="width: 6%">
-<col style="width: 6%">
-<col style="width: 10%">
-<col style="width: 5%">
-<col style="width: 12%">
+<col style="width: 13%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">série</th>
-<th style="text-align: left;">transf</th>
 <th style="text-align: left;">determ</th>
-<th style="text-align: right;">k Pfaff</th>
-<th style="text-align: right;">τ Pfaff</th>
+<th style="text-align: right;">k script</th>
+<th style="text-align: right;">τ script</th>
 <th style="text-align: right;">k AIC</th>
 <th style="text-align: right;">τ AIC</th>
 <th style="text-align: right;">k BIC</th>
@@ -3584,7 +3695,6 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">prod</td>
-<td style="text-align: left;">nível</td>
 <td style="text-align: left;">trend</td>
 <td style="text-align: right;">2</td>
 <td style="text-align: right;">-1.99</td>
@@ -3597,8 +3707,7 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 <td style="text-align: right;">0.15</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">prod</td>
-<td style="text-align: left;">diferença</td>
+<td style="text-align: left;">Δprod</td>
 <td style="text-align: left;">drift</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">-5.16</td>
@@ -3612,7 +3721,6 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 </tr>
 <tr class="odd">
 <td style="text-align: left;">e</td>
-<td style="text-align: left;">nível</td>
 <td style="text-align: left;">trend</td>
 <td style="text-align: right;">2</td>
 <td style="text-align: right;">-1.91</td>
@@ -3625,8 +3733,7 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 <td style="text-align: right;">0.15</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">e</td>
-<td style="text-align: left;">diferença</td>
+<td style="text-align: left;">Δe</td>
 <td style="text-align: left;">drift</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">-4.51</td>
@@ -3640,7 +3747,6 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 </tr>
 <tr class="odd">
 <td style="text-align: left;">U</td>
-<td style="text-align: left;">nível</td>
 <td style="text-align: left;">drift</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">-2.22</td>
@@ -3653,8 +3759,7 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 <td style="text-align: right;">0.46</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">U</td>
-<td style="text-align: left;">diferença</td>
+<td style="text-align: left;">ΔU</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">-4.75</td>
@@ -3668,7 +3773,6 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 </tr>
 <tr class="odd">
 <td style="text-align: left;">rw</td>
-<td style="text-align: left;">nível</td>
 <td style="text-align: left;">trend</td>
 <td style="text-align: right;">4</td>
 <td style="text-align: right;">-2.06</td>
@@ -3681,8 +3785,7 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 <td style="text-align: right;">0.15</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">rw</td>
-<td style="text-align: left;">diferença</td>
+<td style="text-align: left;">Δrw</td>
 <td style="text-align: left;">drift</td>
 <td style="text-align: right;">3</td>
 <td style="text-align: right;">-2.62</td>
@@ -3702,38 +3805,37 @@ Tabela 1: ADF com três regras de defasagem e KPSS. A estatística ADF rejeita 
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># quantas das quatro séries seguem o padrão I(1): não rejeita em nível e rejeita em diferença</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>nivel <span class="ot">&lt;-</span> raiz<span class="sc">$</span>transf <span class="sc">==</span> <span class="st">&quot;nível&quot;</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>padrao <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">&quot;τ Pfaff&quot;</span>, <span class="st">&quot;τ AIC&quot;</span>, <span class="st">&quot;τ BIC&quot;</span>), <span class="cf">function</span>(regra)</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(raiz[nivel, regra] <span class="sc">&gt;</span> raiz[nivel, <span class="st">&quot;crít. 5%&quot;</span>] <span class="sc">&amp;</span> raiz[<span class="sc">!</span>nivel, regra] <span class="sc">&lt;</span> raiz[<span class="sc">!</span>nivel, <span class="st">&quot;crít. 5%&quot;</span>]))</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>padrao</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># quantas das quatro séries seguem o padrão I(1): não rejeita em nível e rejeita em diferença</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>padrao <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">&quot;τ script&quot;</span>, <span class="st">&quot;τ AIC&quot;</span>, <span class="st">&quot;τ BIC&quot;</span>), <span class="cf">function</span>(regra)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(raiz[nivel, regra] <span class="sc">&gt;</span> raiz[nivel, <span class="st">&quot;crít. 5%&quot;</span>] <span class="sc">&amp;</span> raiz[<span class="sc">-</span>nivel, regra] <span class="sc">&lt;</span> raiz[<span class="sc">-</span>nivel, <span class="st">&quot;crít. 5%&quot;</span>]))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>padrao</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>τ Pfaff   τ AIC   τ BIC 
-      3       2       3 </code></pre>
+<pre><code>τ script    τ AIC    τ BIC 
+       3        2        3 </code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># KPSS: rejeita a estacionariedade em nível e não rejeita em diferença</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>kpss_ok <span class="ot">&lt;-</span> raiz<span class="sc">$</span>KPSS[nivel] <span class="sc">&gt;</span> raiz<span class="sc">$</span><span class="st">`</span><span class="at">crít. KPSS</span><span class="st">`</span>[nivel] <span class="sc">&amp;</span> raiz<span class="sc">$</span>KPSS[<span class="sc">!</span>nivel] <span class="sc">&lt;</span> raiz<span class="sc">$</span><span class="st">`</span><span class="at">crít. KPSS</span><span class="st">`</span>[<span class="sc">!</span>nivel]</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">setNames</span>(kpss_ok, <span class="fu">colnames</span>(canada))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># KPSS: rejeita a estacionariedade em nível e não rejeita em diferença</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>kpss_ok <span class="ot">&lt;-</span> raiz<span class="sc">$</span>KPSS[nivel] <span class="sc">&gt;</span> raiz<span class="sc">$</span><span class="st">`</span><span class="at">crít. KPSS</span><span class="st">`</span>[nivel] <span class="sc">&amp;</span> raiz<span class="sc">$</span>KPSS[<span class="sc">-</span>nivel] <span class="sc">&lt;</span> raiz<span class="sc">$</span><span class="st">`</span><span class="at">crít. KPSS</span><span class="st">`</span>[<span class="sc">-</span>nivel]</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">setNames</span>(kpss_ok, <span class="fu">colnames</span>(Canada))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> prod     e     U    rw 
  TRUE  TRUE FALSE FALSE </code></pre>
 </div>
 </div>
-<p>Com as defasagens de Pfaff, 3 das 4 séries têm o padrão I(1) a 5%: raiz unitária não rejeitada em nível e rejeitada na diferença. Com AIC são 2 e com BIC são 3. O KPSS confirma o padrão (rejeita em nível, não rejeita na diferença) em 2 das 4.</p>
-<p>Três pontos da <a href="#tbl-raiz" class="quarto-xref">Tabela 1</a> pedem atenção.</p>
+<p>Com as defasagens do script, 3 das 4 séries têm o padrão I(1) a 5%: raiz unitária não rejeitada em nível e rejeitada na diferença. Com AIC são 2 e com BIC são 3. O KPSS confirma o padrão (rejeita em nível, não rejeita na diferença) em 2 das 4.</p>
+<p>Três pontos pedem atenção.</p>
 <ul>
-<li><strong>Salário real.</strong> A diferença de <code>rw</code> com três defasagens tem <span class="math inline">\(\tau\)</span> = -2.62, acima do crítico de 5% (-2.89): a raiz unitária na diferença só é rejeitada a 10%. O KPSS da diferença rejeita a estacionariedade. A <a href="#tbl-rw" class="quarto-xref">Tabela 2</a> mostra quanto isso depende das defasagens; PFAFF p.155 reporta a mesma série também com zero defasagens.</li>
+<li><strong>Salário real.</strong> A diferença de <code>rw</code> com três defasagens só rejeita a raiz unitária a 10%, e o KPSS da diferença rejeita a estacionariedade. A <a href="#tbl-rw" class="quarto-xref">Tabela 3</a> mostra quanto isso depende das defasagens; PFAFF p.155 reporta a mesma série também com zero defasagens.</li>
 <li><strong>Emprego.</strong> Com AIC, o teste em nível usa 9 defasagens e rejeita a raiz unitária; com 1 ou 2 defasagens, não rejeita.</li>
 <li><strong>Desemprego.</strong> O KPSS não rejeita a estacionariedade de <code>U</code> em nível, e o ADF não rejeita a raiz unitária: os dois testes “não rejeitam”, o que com 84 observações é sinal de baixa potência, e não de evidência a favor de um dos lados.</li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>rw_dif <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(k) <span class="fu">c</span>(<span class="at">k =</span> k, <span class="fu">adf</span>(<span class="fu">diff</span>(canada[, <span class="st">&quot;rw&quot;</span>]), <span class="st">&quot;drift&quot;</span>, k)[<span class="dv">2</span>])))</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(rw_dif) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;k&quot;</span>, <span class="st">&quot;τ&quot;</span>)</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(rw_dif, <span class="at">digits =</span> <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>rw_dif <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(k) <span class="fu">c</span>(<span class="at">k =</span> k, <span class="fu">ur.df</span>(<span class="fu">diff</span>(Canada[, <span class="st">&quot;rw&quot;</span>]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k)<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="dv">1</span>])))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(rw_dif) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;k&quot;</span>, <span class="st">&quot;τ&quot;</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(rw_dif, <span class="at">digits =</span> <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-rw" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-rw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 2: ADF da diferença do salário real (com constante), por número de defasagens. Crítico de 5%: -2,89.
+Tabela 3: ADF da diferença do salário real (com constante), por número de defasagens. Crítico de 5%: -2,89.
 </figcaption>
 <div aria-describedby="tbl-rw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -3774,46 +3876,65 @@ Tabela 2: ADF da diferença do salário real (com constante), por número de de
 </div>
 <p>A diferença de <code>rw</code> rejeita a raiz unitária a 5% com 0, 1, 2, 4 defasagens e não rejeita com 3. A <a href="#fig-series" class="quarto-xref">Figura 1</a> ajuda a entender: o crescimento do salário real desacelera ao longo da amostra, e a diferença tem média que cai.</p>
 <div class="resposta pendente">
-<p><strong>Item (a).</strong> Depende de D-B1.1. O que já é firme: com a especificação do material (tendência em <code>prod</code>, <code>e</code>, <code>rw</code>; constante em <code>U</code>), nenhuma das quatro séries é estacionária em nível pelas defasagens de PFAFF p.155, e <code>prod</code>, <code>e</code> e <code>U</code> são estacionárias na diferença: são I(1). Para <code>rw</code>, a conclusão I(1) depende do número de defasagens no teste da diferença (<a href="#tbl-rw" class="quarto-xref">Tabela 2</a>); o material e a literatura sobre estes dados a tratam como I(1). O que fica pendente: quais testes e qual regra de defasagem reportar como principais, e como apresentar os casos em que AIC, BIC, defasagem fixa e KPSS discordam. Economicamente, I(1) quer dizer que choques em produtividade, emprego, desemprego e salário real não se dissipam sozinhos; no caso do desemprego, é histerese.</p>
+<p><strong>Item (a).</strong> Depende de D-B1.1. O que já é firme: com a especificação do script (tendência em <code>prod</code>, <code>e</code>, <code>rw</code>; constante em <code>U</code>; defasagens de PFAFF p.155), nenhuma das quatro séries é estacionária em nível, e <code>prod</code>, <code>e</code> e <code>U</code> são estacionárias na diferença: são I(1). Para <code>rw</code>, a conclusão I(1) depende do número de defasagens no teste da diferença (<a href="#tbl-rw" class="quarto-xref">Tabela 3</a>); o script e a literatura sobre estes dados a tratam como I(1). O que fica pendente: reportar só o roteiro do script ou também os casos em que AIC, BIC e KPSS discordam dele. Economicamente, I(1) quer dizer que choques em produtividade, emprego, desemprego e salário real não se dissipam sozinhos; no caso do desemprego, é histerese.</p>
 </div>
 </section>
+</section>
 <section id="sec-defasagens" class="level2" data-number="7">
-<h2 data-number="7" class="anchored" data-anchor-id="sec-defasagens"><span class="header-section-number">7</span> Item (b): defasagens do VAR em nível</h2>
+<h2 data-number="7" class="anchored" data-anchor-id="sec-defasagens"><span class="header-section-number">7</span> Item (b), passo 2 do script: ordem do VAR em nível</h2>
 <p>O teste de Johansen parte de um VAR em nível com <span class="math inline">\(K\)</span> defasagens; o VECM correspondente tem <span class="math inline">\(K - 1\)</span> defasagens em diferença.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># critérios de informação para o VAR em nível, com constante e tendência</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>selecao <span class="ot">&lt;-</span> <span class="fu">VARselect</span>(canada, <span class="at">lag.max =</span> <span class="dv">8</span>, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>selecao<span class="sc">$</span>selection</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># mesmos termos determinísticos do modelo estimado: constante e tendência</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>sel <span class="ot">&lt;-</span> <span class="fu">VARselect</span>(Canada, <span class="at">lag.max =</span> <span class="dv">8</span>, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>sel<span class="sc">$</span>selection          <span class="co"># Pfaff, tab. 8.13: SC -&gt; 1, HQ -&gt; 2, AIC -&gt; 3</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>AIC(n)  HQ(n)  SC(n) FPE(n) 
      3      2      1      3 </code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(selecao<span class="sc">$</span>criteria[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>], <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>            1      2      3      4
-AIC(n) -6.273 -6.637 -6.771 -6.635
-HQ(n)  -5.978 -6.146 -6.085 -5.752
-SC(n)  -5.537 -5.410 -5.054 -4.427
-FPE(n)  0.002  0.001  0.001  0.001</code></pre>
 </div>
-</div>
-<p>Os critérios não concordam: SC aponta 1, HQ aponta 2, AIC e FPE apontam 3 (o mesmo de PFAFF p.156). O desempate usual é o diagnóstico de autocorrelação: defasagens de menos deixam dinâmica nos resíduos e invalidam os testes seguintes.</p>
+<p>Os critérios não concordam: SC aponta 1, HQ aponta 2, AIC e FPE apontam 3. O script faz um diagnóstico rápido das duas candidatas maiores.</p>
 <div class="hipoteses">
-<p><strong>Portmanteau, Breusch-Godfrey e Edgerton-Shukur.</strong> <span class="math inline">\(H_0\)</span>: os resíduos do VAR não têm autocorrelação até a ordem <span class="math inline">\(h\)</span>. <span class="math inline">\(H_1\)</span>: têm. Rejeita-se <span class="math inline">\(H_0\)</span> com p-valor abaixo de 0,05.</p>
+<p><strong>Portmanteau ajustado.</strong> <span class="math inline">\(H_0\)</span>: os resíduos do VAR não têm autocorrelação até a ordem 16. <span class="math inline">\(H_1\)</span>: têm. Rejeita-se <span class="math inline">\(H_0\)</span> com p-valor abaixo de 0,05.</p>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>autocorrelacao <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(p) {</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> <span class="fu">VAR</span>(canada, <span class="at">p =</span> p, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">p =</span> p,</span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Portmanteau (16)&quot;</span>     <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Breusch-Godfrey (4)&quot;</span>  <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;BG&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Edgerton-Shukur (4)&quot;</span>  <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;ES&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value)</span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(autocorrelacao, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>var2 <span class="ot">&lt;-</span> <span class="fu">VAR</span>(Canada, <span class="at">p =</span> <span class="dv">2</span>, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>var3 <span class="ot">&lt;-</span> <span class="fu">VAR</span>(Canada, <span class="at">p =</span> <span class="dv">3</span>, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">serial.test</span>(var2, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Portmanteau Test (adjusted)
+
+data:  Residuals of VAR object var2
+Chi-squared = 236, df = 224, p-value = 0.3</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">serial.test</span>(var3, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Portmanteau Test (adjusted)
+
+data:  Residuals of VAR object var3
+Chi-squared = 198, df = 208, p-value = 0.7</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Breitung et al. usam K = 3 na análise de cointegração.</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>K <span class="ot">&lt;-</span> <span class="dv">3</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>O Portmanteau não rejeita em nenhuma das duas (p-valores 0.277 e 0.678): por esse teste, <span class="math inline">\(K = 2\)</span> e <span class="math inline">\(K = 3\)</span> são ambos aceitáveis, e o script fica com <span class="math inline">\(K = 3\)</span> por ser a escolha de Breitung e coautores.</p>
+<section id="sec-alem-defasagens" class="level3" data-number="7.1">
+<h3 data-number="7.1" class="anchored" data-anchor-id="sec-alem-defasagens"><span class="header-section-number">7.1</span> Além do script: testes de autocorrelação de ordem baixa</h3>
+<p>O Portmanteau com 16 defasagens tem pouca potência contra autocorrelação de ordem baixa. O Breusch-Godfrey e a sua versão corrigida para amostra pequena (Edgerton-Shukur) olham para as quatro primeiras.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>autocorrelacao <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(p) {</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> <span class="fu">VAR</span>(Canada, <span class="at">p =</span> p, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">p =</span> p,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Portmanteau (16)&quot;</span>     <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Breusch-Godfrey (4)&quot;</span>  <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;BG&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Edgerton-Shukur (4)&quot;</span>  <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;ES&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(autocorrelacao, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-autocorrelacao" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-autocorrelacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 3: P-valores dos testes de autocorrelação dos resíduos do VAR em nível (constante e tendência), por ordem.
+Tabela 4: P-valores dos testes de autocorrelação dos resíduos do VAR em nível (constante e tendência), por ordem.
 </figcaption>
 <div aria-describedby="tbl-autocorrelacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -3864,20 +3985,21 @@ Tabela 3: P-valores dos testes de autocorrelação dos resíduos do VAR em nív
 </figure>
 </div>
 </div>
-<p>Com <span class="math inline">\(p = 1\)</span>, Breusch-Godfrey e Edgerton-Shukur rejeitam a ausência de autocorrelação. Com <span class="math inline">\(p = 2\)</span>, o Breusch-Godfrey tem p-valor de 0.025 e o Edgerton-Shukur (a versão corrigida para amostra pequena) de 0.082. Com <span class="math inline">\(p = 3\)</span>, nenhum dos três rejeita. O Portmanteau não distingue as ordens: não rejeita em nenhuma.</p>
+<p>Com <span class="math inline">\(p = 1\)</span>, Breusch-Godfrey e Edgerton-Shukur rejeitam a ausência de autocorrelação. Com <span class="math inline">\(p = 2\)</span>, o Breusch-Godfrey tem p-valor de 0.025 e o Edgerton-Shukur de 0.082. Com <span class="math inline">\(p = 3\)</span>, nenhum dos três rejeita. É um argumento a favor de <span class="math inline">\(K = 3\)</span> que não depende de seguir a literatura.</p>
+</section>
 </section>
 <section id="sec-johansen" class="level2" data-number="8">
-<h2 data-number="8" class="anchored" data-anchor-id="sec-johansen"><span class="header-section-number">8</span> Item (b): teste de Johansen</h2>
+<h2 data-number="8" class="anchored" data-anchor-id="sec-johansen"><span class="header-section-number">8</span> Item (b), passo 3 do script: teste de Johansen</h2>
 <div class="hipoteses">
 <p><strong>Traço.</strong> <span class="math inline">\(H_0\)</span>: posto <span class="math inline">\(\le r\)</span>. <span class="math inline">\(H_1\)</span>: posto <span class="math inline">\(&gt; r\)</span>.</p>
 <p><strong>Autovalor máximo.</strong> <span class="math inline">\(H_0\)</span>: posto <span class="math inline">\(= r\)</span>. <span class="math inline">\(H_1\)</span>: posto <span class="math inline">\(= r + 1\)</span>.</p>
-<p>Os testes são sequenciais, a partir de <span class="math inline">\(r = 0\)</span>: o posto estimado é o primeiro <span class="math inline">\(r\)</span> <strong>não</strong> rejeitado (estatística menor que o valor crítico).</p>
+<p>Os testes são sequenciais, a partir de <span class="math inline">\(r = 0\)</span>: pare no primeiro <span class="math inline">\(r\)</span> <strong>não</strong> rejeitado (estatística menor que o valor crítico).</p>
 </div>
-<p>A chamada canônica, no ramo de RS-VECM e PFAFF: <span class="math inline">\(K = 3\)</span> e tendência restrita à relação de cointegração.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ecdet = &quot;trend&quot;: tendência dentro da relação de cointegração; constante livre fora dela</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>jo_traco <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(canada, <span class="at">type =</span> <span class="st">&quot;trace&quot;</span>, <span class="at">ecdet =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">K =</span> <span class="dv">3</span>, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>)</span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(jo_traco)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ecdet = &quot;trend&quot;: tendência restrita ao espaço de cointegração</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="co"># spec  = &quot;transitory&quot;: Delta y_t = Pi y_{t-1} + sum Gamma_i Delta y_{t-i}</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>jo_trace <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(Canada, <span class="at">type =</span> <span class="st">&quot;trace&quot;</span>, <span class="at">ecdet =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">K =</span> K, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(jo_trace)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ###################### 
@@ -3918,8 +4040,8 @@ rw.d   -0.046213 -0.14580 -0.016945  0.011896  6.952e-12</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>jo_eigen <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(canada, <span class="at">type =</span> <span class="st">&quot;eigen&quot;</span>, <span class="at">ecdet =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">K =</span> <span class="dv">3</span>, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>)</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cbind</span>(estatística <span class="ot">=</span> jo_eigen<span class="sc">@</span>teststat, jo_eigen<span class="sc">@</span>cval)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>jo_eigen <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(Canada, <span class="at">type =</span> <span class="st">&quot;eigen&quot;</span>, <span class="at">ecdet =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">K =</span> K, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cbind</span>(estatística <span class="ot">=</span> jo_eigen<span class="sc">@</span>teststat, jo_eigen<span class="sc">@</span>cval)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>         estatística 10pct  5pct  1pct
 r &lt;= 3 |       3.854 10.49 12.25 16.26
@@ -3928,9 +4050,13 @@ r &lt;= 1 |      17.699 23.11 25.54 30.34
 r = 0  |      48.499 29.12 31.46 36.65</code></pre>
 </div>
 </div>
-<p>Como ler a saída do traço: as linhas vêm de baixo para cima. A linha de <span class="math inline">\(r = 0\)</span> tem estatística 84.9, acima do crítico de 5% (62.99): rejeita-se a ausência de cointegração. A de <span class="math inline">\(r \le 1\)</span> tem 36.4, abaixo do crítico (42.44): não se rejeita. O autovalor máximo conta a mesma história: 48.5 contra 31.46 e depois 17.7 contra 25.54. Neste ramo, os dois testes concordam em <span class="math inline">\(r = 1\)</span>.</p>
-<section id="o-que-muda-com-k-e-com-o-termo-determinístico" class="level3" data-number="8.1">
-<h3 data-number="8.1" class="anchored" data-anchor-id="o-que-muda-com-k-e-com-o-termo-determinístico"><span class="header-section-number">8.1</span> O que muda com <span class="math inline">\(K\)</span> e com o termo determinístico</h3>
+<p>Como ler a saída do traço: as linhas vêm de baixo para cima. A linha de <span class="math inline">\(r = 0\)</span> tem estatística 84.9, acima do crítico de 5% (62.99): rejeita-se a ausência de cointegração. A de <span class="math inline">\(r \le 1\)</span> tem 36.4, abaixo do crítico (42.44): não se rejeita. O autovalor máximo conta a mesma história: 48.5 contra 31.46 e depois 17.7 contra 25.54. Os dois testes concordam, e a conclusão é a que o script antecipa:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Conclusão esperada (Breitung et al.): r = 1.</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="dv">1</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="sec-alem-johansen" class="level3" data-number="8.1">
+<h3 data-number="8.1" class="anchored" data-anchor-id="sec-alem-johansen"><span class="header-section-number">8.1</span> Além do script: <span class="math inline">\(K\)</span>, termo determinístico e <code>spec</code></h3>
 <p>As três opções de <code>ecdet</code> são hipóteses diferentes sobre o longo prazo.</p>
 <table class="caption-top table">
 <colgroup>
@@ -3964,32 +4090,19 @@ r = 0  |      48.499 29.12 31.46 36.65</code></pre>
 </tbody>
 </table>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># conferência: quais regressores determinísticos cada opção põe no VECM e no vetor</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">&quot;none&quot;</span>, <span class="st">&quot;const&quot;</span>, <span class="st">&quot;trend&quot;</span>), <span class="cf">function</span>(d) {</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> <span class="fu">cajorls</span>(<span class="fu">ca.jo</span>(canada, <span class="at">type =</span> <span class="st">&quot;trace&quot;</span>, <span class="at">ecdet =</span> d, <span class="at">K =</span> <span class="dv">3</span>, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>), <span class="at">r =</span> <span class="dv">1</span>)</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">&quot;no vetor&quot;</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">setdiff</span>(<span class="fu">rownames</span>(v<span class="sc">$</span>beta), <span class="fu">paste0</span>(<span class="fu">colnames</span>(canada), <span class="st">&quot;.l1&quot;</span>)), <span class="at">collapse =</span> <span class="st">&quot;&quot;</span>),</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;fora do vetor&quot;</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">intersect</span>(<span class="fu">rownames</span>(<span class="fu">coef</span>(v<span class="sc">$</span>rlm)), <span class="st">&quot;constant&quot;</span>), <span class="at">collapse =</span> <span class="st">&quot;&quot;</span>))</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>              none       const      trend     
-no vetor      &quot;&quot;         &quot;constant&quot; &quot;trend.l1&quot;
-fora do vetor &quot;constant&quot; &quot;&quot;         &quot;constant&quot;</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># posto: primeiro r não rejeitado a 5% (as linhas do objeto vêm de r &lt;= 3 até r = 0)</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>posto <span class="ot">&lt;-</span> <span class="cf">function</span>(tipo, d, K) {</span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  jo <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(canada, <span class="at">type =</span> tipo, <span class="at">ecdet =</span> d, <span class="at">K =</span> K, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>)</span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">cumprod</span>(<span class="fu">rev</span>(jo<span class="sc">@</span>teststat <span class="sc">&gt;</span> jo<span class="sc">@</span>cval[, <span class="st">&quot;5pct&quot;</span>])))</span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>grade <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">K =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">ecdet =</span> <span class="fu">c</span>(<span class="st">&quot;none&quot;</span>, <span class="st">&quot;const&quot;</span>, <span class="st">&quot;trend&quot;</span>), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>grade<span class="sc">$</span>traço            <span class="ot">&lt;-</span> <span class="fu">mapply</span>(posto, <span class="st">&quot;trace&quot;</span>, grade<span class="sc">$</span>ecdet, grade<span class="sc">$</span>K)</span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>grade<span class="sc">$</span><span class="st">`</span><span class="at">autovalor máx.</span><span class="st">`</span> <span class="ot">&lt;-</span> <span class="fu">mapply</span>(posto, <span class="st">&quot;eigen&quot;</span>, grade<span class="sc">$</span>ecdet, grade<span class="sc">$</span>K)</span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(grade)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># posto: primeiro r não rejeitado a 5% (as linhas do objeto vêm de r &lt;= 3 até r = 0)</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>posto <span class="ot">&lt;-</span> <span class="cf">function</span>(tipo, d, K) {</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  jo <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(Canada, <span class="at">type =</span> tipo, <span class="at">ecdet =</span> d, <span class="at">K =</span> K, <span class="at">spec =</span> <span class="st">&quot;transitory&quot;</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">cumprod</span>(<span class="fu">rev</span>(jo<span class="sc">@</span>teststat <span class="sc">&gt;</span> jo<span class="sc">@</span>cval[, <span class="st">&quot;5pct&quot;</span>])))</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>grade <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">K =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">ecdet =</span> <span class="fu">c</span>(<span class="st">&quot;none&quot;</span>, <span class="st">&quot;const&quot;</span>, <span class="st">&quot;trend&quot;</span>), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>grade<span class="sc">$</span>traço            <span class="ot">&lt;-</span> <span class="fu">mapply</span>(posto, <span class="st">&quot;trace&quot;</span>, grade<span class="sc">$</span>ecdet, grade<span class="sc">$</span>K)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>grade<span class="sc">$</span><span class="st">`</span><span class="at">autovalor máx.</span><span class="st">`</span> <span class="ot">&lt;-</span> <span class="fu">mapply</span>(posto, <span class="st">&quot;eigen&quot;</span>, grade<span class="sc">$</span>ecdet, grade<span class="sc">$</span>K)</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(grade)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-posto" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posto-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 4: Posto estimado a 5% pelo traço e pelo autovalor máximo, por K e por termo determinístico.
+Tabela 5: Posto estimado a 5% pelo traço e pelo autovalor máximo, por K e por termo determinístico.
 </figcaption>
 <div aria-describedby="tbl-posto-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4070,41 +4183,59 @@ Tabela 4: Posto estimado a 5% pelo traço e pelo autovalor máximo, por K e por
 <p><strong>Exclusão da tendência.</strong> <span class="math inline">\(H_0\)</span>: o coeficiente da tendência no vetor de cointegração é zero (basta <code>ecdet = &quot;none&quot;</code>). <span class="math inline">\(H_1\)</span>: é diferente de zero. Teste de razão de verossimilhança, <span class="math inline">\(\chi^2\)</span> com <span class="math inline">\(r\)</span> graus de liberdade.</p>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># H: as quatro variáveis ficam livres e a quinta linha (tendência) é zerada</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>lr_tendencia <span class="ot">&lt;-</span> <span class="fu">blrtest</span>(jo_traco, <span class="at">H =</span> <span class="fu">rbind</span>(<span class="fu">diag</span>(<span class="dv">4</span>), <span class="dv">0</span>), <span class="at">r =</span> <span class="dv">1</span>)</span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">LR =</span> lr_tendencia<span class="sc">@</span>teststat, <span class="st">&quot;p-valor&quot;</span> <span class="ot">=</span> lr_tendencia<span class="sc">@</span>pval[<span class="dv">1</span>])</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># H: as quatro variáveis ficam livres e a quinta linha (tendência) é zerada</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>lr_tendencia <span class="ot">&lt;-</span> <span class="fu">blrtest</span>(jo_trace, <span class="at">H =</span> <span class="fu">rbind</span>(<span class="fu">diag</span>(<span class="dv">4</span>), <span class="dv">0</span>), <span class="at">r =</span> r)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">LR =</span> lr_tendencia<span class="sc">@</span>teststat, <span class="st">&quot;p-valor&quot;</span> <span class="ot">=</span> lr_tendencia<span class="sc">@</span>pval[<span class="dv">1</span>])</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     LR p-valor 
  4.6811  0.0305 </code></pre>
 </div>
 </div>
 <p>Com p-valor de 0.03, a exclusão da tendência é rejeitada a 5%, dado <span class="math inline">\(r = 1\)</span> e <span class="math inline">\(K = 3\)</span>.</p>
-</section>
-<section id="transitory-ou-longrun" class="level3" data-number="8.2">
-<h3 data-number="8.2" class="anchored" data-anchor-id="transitory-ou-longrun"><span class="header-section-number">8.2</span> <code>transitory</code> ou <code>longrun</code></h3>
-<p>As duas formas escrevem o mesmo modelo: muda só se o nível entra em <span class="math inline">\(t - 1\)</span> ou em <span class="math inline">\(t - K\)</span>, e com isso o significado das matrizes <span class="math inline">\(\Gamma_i\)</span>.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># as estatísticas do teste são idênticas nas duas formas</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>jo_longrun <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(canada, <span class="at">type =</span> <span class="st">&quot;trace&quot;</span>, <span class="at">ecdet =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">K =</span> <span class="dv">3</span>, <span class="at">spec =</span> <span class="st">&quot;longrun&quot;</span>)</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">transitory =</span> jo_traco<span class="sc">@</span>teststat, <span class="at">longrun =</span> jo_longrun<span class="sc">@</span>teststat)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># as estatísticas do teste são idênticas nas duas formas de escrever o VECM</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>jo_longrun <span class="ot">&lt;-</span> <span class="fu">ca.jo</span>(Canada, <span class="at">type =</span> <span class="st">&quot;trace&quot;</span>, <span class="at">ecdet =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">K =</span> K, <span class="at">spec =</span> <span class="st">&quot;longrun&quot;</span>)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">transitory =</span> jo_trace<span class="sc">@</span>teststat, <span class="at">longrun =</span> jo_longrun<span class="sc">@</span>teststat)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>            [,1]  [,2]  [,3]  [,4]
 transitory 3.854 18.72 36.42 84.92
 longrun    3.854 18.72 36.42 84.92</code></pre>
 </div>
 </div>
-<p>O posto e <span class="math inline">\(\beta\)</span> não mudam; <code>transitory</code> é a forma do material (RS-VECM l.60-75), em que o termo de correção de erros é o desvio do trimestre anterior.</p>
+<p><code>transitory</code> e <code>longrun</code> escrevem o mesmo modelo: muda só se o nível entra em <span class="math inline">\(t - 1\)</span> ou em <span class="math inline">\(t - K\)</span>. O posto e <span class="math inline">\(\beta\)</span> não mudam; <code>transitory</code> é a forma do script, em que o termo de correção de erros é o desvio do trimestre anterior.</p>
 <div class="resposta pendente">
-<p><strong>Item (b).</strong> Depende de D-B1.2, D-B1.3 e D-B1.5. O que já é firme: há cointegração em todas as combinações examinadas (a hipótese <span class="math inline">\(r = 0\)</span> é sempre rejeitada), e traço e autovalor máximo concordam entre si em todas elas (<a href="#tbl-posto" class="quarto-xref">Tabela 4</a>). No ramo do material (<span class="math inline">\(K = 3\)</span>, tendência restrita), <span class="math inline">\(r = 1\)</span>: uma relação de equilíbrio e três tendências estocásticas comuns. O que fica pendente: a escolha de <span class="math inline">\(K\)</span> (os critérios indicam 1, 2 e 3; só com 3 os três testes de autocorrelação não rejeitam) e do termo determinístico; com <span class="math inline">\(K = 2\)</span> e constante restrita o posto seria 2.</p>
+<p><strong>Item (b).</strong> Depende de D-B1.2, D-B1.3 e D-B1.5. O que já é firme: há cointegração em todas as combinações examinadas (a hipótese <span class="math inline">\(r = 0\)</span> é sempre rejeitada), e traço e autovalor máximo concordam entre si em todas elas (<a href="#tbl-posto" class="quarto-xref">Tabela 5</a>). No roteiro do script (<span class="math inline">\(K = 3\)</span>, tendência restrita), <span class="math inline">\(r = 1\)</span>: uma relação de equilíbrio e três tendências estocásticas comuns. O que fica pendente: a escolha de <span class="math inline">\(K\)</span> (os critérios indicam 1, 2 e 3; o Portmanteau do script aceita 2 e 3; só com 3 os três testes de autocorrelação não rejeitam) e do termo determinístico; com <span class="math inline">\(K = 2\)</span> e constante restrita o posto seria 2.</p>
 </div>
 </section>
 </section>
 <section id="sec-var" class="level2" data-number="9">
-<h2 data-number="9" class="anchored" data-anchor-id="sec-var"><span class="header-section-number">9</span> Item (c): VAR(p), autovalores e resíduos</h2>
-<p>“VAR(<span class="math inline">\(p\)</span>) padrão” é lido aqui como o VAR irrestrito em nível. Segue o ramo <span class="math inline">\(p = 3\)</span> com constante e tendência; as alternativas vêm em seguida.</p>
+<h2 data-number="9" class="anchored" data-anchor-id="sec-var"><span class="header-section-number">9</span> Item (c): o VAR(p), pelos passos 2 a 4 de RS-VAR</h2>
+<p>“VAR(<span class="math inline">\(p\)</span>) padrão” é lido aqui como o VAR irrestrito em nível. O script de aula escolhe a ordem pelo critério parcimonioso e manda comparar com AIC e HQ e confirmar com o diagnóstico.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>var3 <span class="ot">&lt;-</span> <span class="fu">VAR</span>(canada, <span class="at">p =</span> <span class="dv">3</span>, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>var3<span class="sc">$</span>varresult<span class="sc">$</span>U <span class="sc">|&gt;</span> <span class="fu">summary</span>() <span class="sc">|&gt;</span> <span class="fu">coef</span>() <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">3</span>)   <span class="co"># a equação do desemprego, como exemplo</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> sel<span class="sc">$</span>selection[[<span class="st">&quot;SC(n)&quot;</span>]]   <span class="co"># critério parcimonioso; compare com AIC/HQ</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>mod_sc <span class="ot">&lt;-</span> <span class="fu">VAR</span>(Canada, <span class="at">p =</span> p, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="fu">serial.test</span>(mod_sc, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)<span class="sc">$</span>serial</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Portmanteau Test (adjusted)
+
+data:  Residuals of VAR object mod_sc
+Chi-squared = 257, df = 240, p-value = 0.2</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">arch.test</span>(mod_sc, <span class="at">lags.multi =</span> <span class="dv">5</span>)<span class="sc">$</span>arch.mul</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    ARCH (multivariate)
+
+data:  Residuals of VAR object mod_sc
+Chi-squared = 570, df = 500, p-value = 0.02</code></pre>
+</div>
+</div>
+<p>Com <span class="math inline">\(p\)</span> = 1, o Portmanteau tem p-valor 0.217, o Breusch-Godfrey da <a href="#tbl-autocorrelacao" class="quarto-xref">Tabela 4</a> &lt;0.001 e o ARCH multivariado 0.016. O diagnóstico não confirma a ordem do SC, e a comparação com HQ e AIC leva às mesmas candidatas do passo anterior. Segue o VAR(3), o mesmo <code>var3</code> de RS-VECM; a sensibilidade a <span class="math inline">\(p\)</span> vem depois.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>p   <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">VAR</span>(Canada, <span class="at">p =</span> p, <span class="at">type =</span> <span class="st">&quot;both&quot;</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>mod<span class="sc">$</span>varresult<span class="sc">$</span>U <span class="sc">|&gt;</span> <span class="fu">summary</span>() <span class="sc">|&gt;</span> <span class="fu">coef</span>() <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">3</span>)   <span class="co"># a equação do desemprego, como exemplo</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>        Estimate Std. Error t value Pr(&gt;|t|)
 prod.l1   -0.116      0.053  -2.203    0.031
@@ -4123,33 +4254,153 @@ const    163.890     60.057   2.729    0.008
 trend      0.020      0.013   1.498    0.139</code></pre>
 </div>
 </div>
-<section id="a-matriz-companheira" class="level3" data-number="9.1">
-<h3 data-number="9.1" class="anchored" data-anchor-id="a-matriz-companheira"><span class="header-section-number">9.1</span> A matriz companheira</h3>
+<section id="estabilidade-a-matriz-companheira" class="level3" data-number="9.1">
+<h3 data-number="9.1" class="anchored" data-anchor-id="estabilidade-a-matriz-companheira"><span class="header-section-number">9.1</span> Estabilidade: a matriz companheira</h3>
 <p>Um VAR(<span class="math inline">\(p\)</span>) se escreve como VAR(1) no vetor empilhado <span class="math inline">\((x_t&#39;, x_{t-1}&#39;, \dots, x_{t-p+1}&#39;)&#39;\)</span>, com matriz de coeficientes <span class="math inline">\(F\)</span>. O VAR é estável, e tem representação VMA(<span class="math inline">\(\infty\)</span>) com coeficientes que somem, se todos os autovalores de <span class="math inline">\(F\)</span> têm módulo menor que 1.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># F: os blocos A1, A2, A3 na primeira linha e identidades abaixo</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">Acoef</span>(var3)</span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>companheira <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">cbind</span>(A[[<span class="dv">1</span>]], A[[<span class="dv">2</span>]], A[[<span class="dv">3</span>]]),</span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>                     <span class="fu">cbind</span>(<span class="fu">diag</span>(<span class="dv">8</span>), <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="at">nrow =</span> <span class="dv">8</span>, <span class="at">ncol =</span> <span class="dv">4</span>)))</span>
-<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="fu">Mod</span>(<span class="fu">eigen</span>(companheira)<span class="sc">$</span>values)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">roots</span>(mod)                                   <span class="co"># todos &lt; 1: VAR estável</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> [1] 0.9576 0.9576 0.8187 0.8187 0.6087 0.6087 0.5687 0.5687 0.5422 0.5422 0.2911 0.2600</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">roots</span>(var3)                       <span class="co"># o mesmo, pela função do pacote</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># o mesmo, montando F: os blocos A1, A2, A3 na primeira linha e identidades abaixo</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">Acoef</span>(mod)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>companheira <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">cbind</span>(A[[<span class="dv">1</span>]], A[[<span class="dv">2</span>]], A[[<span class="dv">3</span>]]),</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>                     <span class="fu">cbind</span>(<span class="fu">diag</span>(<span class="dv">8</span>), <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="at">nrow =</span> <span class="dv">8</span>, <span class="at">ncol =</span> <span class="dv">4</span>)))</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="fu">Mod</span>(<span class="fu">eigen</span>(companheira)<span class="sc">$</span>values)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> [1] 0.9576 0.9576 0.8187 0.8187 0.6087 0.6087 0.5687 0.5687 0.5422 0.5422 0.2911 0.2600</code></pre>
 </div>
 </div>
 <p>O maior módulo é 0.958: abaixo de 1, mas perto. Um autovalor de módulo <span class="math inline">\(\rho\)</span> faz o efeito de um choque decair à taxa <span class="math inline">\(\rho^h\)</span>; com 0.958, a meia-vida é de 16 trimestres. Os autovalores complexos (módulos repetidos aos pares) indicam que o retorno é em ciclos amortecidos.</p>
+</section>
+<section id="diagnóstico-dos-resíduos" class="level3" data-number="9.2">
+<h3 data-number="9.2" class="anchored" data-anchor-id="diagnóstico-dos-resíduos"><span class="header-section-number">9.2</span> Diagnóstico dos resíduos</h3>
+<div class="hipoteses">
+<p><strong>Autocorrelação</strong> (Portmanteau ajustado, 16 defasagens). <span class="math inline">\(H_0\)</span>: sem autocorrelação.</p>
+<p><strong>Normalidade</strong> (Jarque-Bera, por equação e multivariado). <span class="math inline">\(H_0\)</span>: resíduos normais; o multivariado se decompõe em assimetria nula e curtose igual a 3.</p>
+<p><strong>Heterocedasticidade</strong> (ARCH-LM, por equação e multivariado com 5 defasagens). <span class="math inline">\(H_0\)</span>: sem efeito ARCH.</p>
+<p>Em todos, rejeita-se <span class="math inline">\(H_0\)</span> com p-valor abaixo de 0,05.</p>
+</div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>maior <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="at">const =</span> <span class="st">&quot;const&quot;</span>, <span class="at">both =</span> <span class="st">&quot;both&quot;</span>), <span class="cf">function</span>(d)</span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(p) <span class="fu">max</span>(<span class="fu">roots</span>(<span class="fu">VAR</span>(canada, <span class="at">p =</span> p, <span class="at">type =</span> d)))))</span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(maior) <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="st">&quot;p =&quot;</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>)</span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(maior, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">serial.test</span>(mod, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)   <span class="co"># autocorrelação</span></span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Portmanteau Test (adjusted)
+
+data:  Residuals of VAR object mod
+Chi-squared = 198, df = 208, p-value = 0.7</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">normality.test</span>(mod, <span class="at">multivariate.only =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>jb.mul</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$JB
+
+    JB-Test (multivariate)
+
+data:  Residuals of VAR object mod
+Chi-squared = 9.7, df = 8, p-value = 0.3
+
+
+$Skewness
+
+    Skewness only (multivariate)
+
+data:  Residuals of VAR object mod
+Chi-squared = 4.4, df = 4, p-value = 0.4
+
+
+$Kurtosis
+
+    Kurtosis only (multivariate)
+
+data:  Residuals of VAR object mod
+Chi-squared = 5.3, df = 4, p-value = 0.3</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">arch.test</span>(mod, <span class="at">lags.multi =</span> <span class="dv">5</span>, <span class="at">multivariate.only =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>arch.mul</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    ARCH (multivariate)
+
+data:  Residuals of VAR object mod
+Chi-squared = 512, df = 500, p-value = 0.3</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># os mesmos testes, equação por equação (multivariate.only = FALSE, como no script)</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="st">&quot;Jarque-Bera&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(<span class="fu">normality.test</span>(mod, <span class="at">multivariate.only =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>jb.uni, <span class="cf">function</span>(z) z<span class="sc">$</span>p.value),</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;ARCH (16)&quot;</span>   <span class="ot">=</span> <span class="fu">sapply</span>(<span class="fu">arch.test</span>(mod, <span class="at">lags.multi =</span> <span class="dv">5</span>, <span class="at">multivariate.only =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>arch.uni, <span class="cf">function</span>(z) z<span class="sc">$</span>p.value)) <span class="sc">|&gt;</span></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">round</span>(<span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>            prod.Chi-squared e.Chi-squared U.Chi-squared rw.Chi-squared
+Jarque-Bera            0.135         0.268         0.889          0.792
+ARCH (16)              0.980         0.655         0.582          0.781</code></pre>
+</div>
+</div>
+<p>O script termina o diagnóstico com a correlação contemporânea dos resíduos:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># é ela que impede interpretar choques em u_t como &quot;ceteris paribus&quot; -&gt; motivação para o SVAR</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cor</span>(<span class="fu">resid</span>(mod)), <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      prod     e     U    rw
+prod  1.00 -0.11  0.03  0.04
+e    -0.11  1.00 -0.73 -0.11
+U     0.03 -0.73  1.00  0.13
+rw    0.04 -0.11  0.13  1.00</code></pre>
+</div>
+</div>
+<p>Os resíduos de emprego e de desemprego têm correlação de -0.73; as demais são pequenas. É o ponto de partida da B.3.</p>
+</section>
+<section id="sec-vecm-nivel" class="level3" data-number="9.3">
+<h3 data-number="9.3" class="anchored" data-anchor-id="sec-vecm-nivel"><span class="header-section-number">9.3</span> VECM reescrito em nível: passo 5 de RS-VECM</h3>
+<p>O VAR acima estima as raízes livremente. O VECM as impõe: com <span class="math inline">\(n = 4\)</span> e <span class="math inline">\(r = 1\)</span>, exatamente <span class="math inline">\(n - r = 3\)</span> autovalores são iguais a 1. O <code>vec2var()</code> reescreve o VECM como VAR em nível com <span class="math inline">\(\Pi\)</span> de posto reduzido, e os testes do <code>vars</code> funcionam sobre esse objeto.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>var_vecm <span class="ot">&lt;-</span> <span class="fu">vec2var</span>(jo_trace, <span class="at">r =</span> r)</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a><span class="fu">serial.test</span>(var_vecm, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)<span class="sc">$</span>serial</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Portmanteau Test (adjusted)
+
+data:  Residuals of VAR object var_vecm
+Chi-squared = 199, df = 212, p-value = 0.7</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">normality.test</span>(var_vecm)<span class="sc">$</span>jb.mul<span class="sc">$</span>JB</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    JB-Test (multivariate)
+
+data:  Residuals of VAR object var_vecm
+Chi-squared = 19, df = 8, p-value = 0.02</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">arch.test</span>(var_vecm, <span class="at">lags.multi =</span> <span class="dv">5</span>)<span class="sc">$</span>arch.mul</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    ARCH (multivariate)
+
+data:  Residuals of VAR object var_vecm
+Chi-squared = 519, df = 500, p-value = 0.3</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># módulos dos autovalores da companheira do VECM em nível</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>companheira_vecm <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">cbind</span>(var_vecm<span class="sc">$</span>A<span class="sc">$</span>A1, var_vecm<span class="sc">$</span>A<span class="sc">$</span>A2, var_vecm<span class="sc">$</span>A<span class="sc">$</span>A3),</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">cbind</span>(<span class="fu">diag</span>(<span class="dv">8</span>), <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="at">nrow =</span> <span class="dv">8</span>, <span class="at">ncol =</span> <span class="dv">4</span>)))</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sort</span>(<span class="fu">Mod</span>(<span class="fu">eigen</span>(companheira_vecm)<span class="sc">$</span>values), <span class="at">decreasing =</span> <span class="cn">TRUE</span>), <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] 1.000 1.000 1.000 0.890 0.663 0.663 0.598 0.598 0.575 0.575 0.132 0.132</code></pre>
+</div>
+</div>
+</section>
+<section id="sec-alem-var" class="level3" data-number="9.4">
+<h3 data-number="9.4" class="anchored" data-anchor-id="sec-alem-var"><span class="header-section-number">9.4</span> Além do script: sensibilidade a <span class="math inline">\(p\)</span> e ao termo determinístico</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>maior <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="at">const =</span> <span class="st">&quot;const&quot;</span>, <span class="at">both =</span> <span class="st">&quot;both&quot;</span>), <span class="cf">function</span>(d)</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(p) <span class="fu">max</span>(<span class="fu">roots</span>(<span class="fu">VAR</span>(Canada, <span class="at">p =</span> p, <span class="at">type =</span> d)))))</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(maior) <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="st">&quot;p =&quot;</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>)</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(maior, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-raizes" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-raizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 5: Maior módulo dos autovalores da companheira, por ordem e por termo determinístico do VAR em nível.
+Tabela 6: Maior módulo dos autovalores da companheira, por ordem e por termo determinístico do VAR em nível.
 </figcaption>
 <div aria-describedby="tbl-raizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4190,84 +4441,21 @@ Tabela 5: Maior módulo dos autovalores da companheira, por ordem e por termo d
 </div>
 </div>
 <p>Sem a tendência (<code>const</code>), o maior módulo sobe e passa de 1 em 2 das 4 ordens: o VAR estimado seria explosivo. É o reflexo, no VAR em nível, das raízes unitárias do item (a).</p>
-<p>O VECM impõe essas raízes em vez de estimá-las: com <span class="math inline">\(n = 4\)</span> e <span class="math inline">\(r = 1\)</span>, exatamente <span class="math inline">\(n - r = 3\)</span> autovalores são iguais a 1.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># o VECM com r = 1 reescrito como VAR em nível</span></span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>vecm_nivel <span class="ot">&lt;-</span> <span class="fu">vec2var</span>(jo_traco, <span class="at">r =</span> <span class="dv">1</span>)</span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>companheira_vecm <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">cbind</span>(vecm_nivel<span class="sc">$</span>A<span class="sc">$</span>A1, vecm_nivel<span class="sc">$</span>A<span class="sc">$</span>A2, vecm_nivel<span class="sc">$</span>A<span class="sc">$</span>A3),</span>
-<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">cbind</span>(<span class="fu">diag</span>(<span class="dv">8</span>), <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="at">nrow =</span> <span class="dv">8</span>, <span class="at">ncol =</span> <span class="dv">4</span>)))</span>
-<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sort</span>(<span class="fu">Mod</span>(<span class="fu">eigen</span>(companheira_vecm)<span class="sc">$</span>values), <span class="at">decreasing =</span> <span class="cn">TRUE</span>), <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code> [1] 1.000 1.000 1.000 0.890 0.663 0.663 0.598 0.598 0.575 0.575 0.132 0.132</code></pre>
-</div>
-</div>
-</section>
-<section id="resíduos" class="level3" data-number="9.2">
-<h3 data-number="9.2" class="anchored" data-anchor-id="resíduos"><span class="header-section-number">9.2</span> Resíduos</h3>
-<div class="hipoteses">
-<p><strong>Autocorrelação</strong> (Portmanteau, Breusch-Godfrey, Edgerton-Shukur). <span class="math inline">\(H_0\)</span>: sem autocorrelação até a ordem indicada.</p>
-<p><strong>Normalidade</strong> (Jarque-Bera multivariado). <span class="math inline">\(H_0\)</span>: resíduos normais; decompõe-se em assimetria nula e curtose igual a 3.</p>
-<p><strong>Heterocedasticidade</strong> (ARCH-LM multivariado). <span class="math inline">\(H_0\)</span>: sem efeito ARCH até a ordem indicada.</p>
-<p>Em todos, rejeita-se <span class="math inline">\(H_0\)</span> com p-valor abaixo de 0,05.</p>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">serial.test</span>(var3, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-    Portmanteau Test (adjusted)
-
-data:  Residuals of VAR object var3
-Chi-squared = 198, df = 208, p-value = 0.7</code></pre>
-</div>
-<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">normality.test</span>(var3)<span class="sc">$</span>jb.mul</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>$JB
-
-    JB-Test (multivariate)
-
-data:  Residuals of VAR object var3
-Chi-squared = 9.7, df = 8, p-value = 0.3
-
-
-$Skewness
-
-    Skewness only (multivariate)
-
-data:  Residuals of VAR object var3
-Chi-squared = 4.4, df = 4, p-value = 0.4
-
-
-$Kurtosis
-
-    Kurtosis only (multivariate)
-
-data:  Residuals of VAR object var3
-Chi-squared = 5.3, df = 4, p-value = 0.3</code></pre>
-</div>
-<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">arch.test</span>(var3, <span class="at">lags.multi =</span> <span class="dv">5</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-    ARCH (multivariate)
-
-data:  Residuals of VAR object var3
-Chi-squared = 512, df = 500, p-value = 0.3</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>diagnostico <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">&quot;const&quot;</span>, <span class="st">&quot;both&quot;</span>), <span class="cf">function</span>(d) <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(p) {</span>
-<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> <span class="fu">VAR</span>(canada, <span class="at">p =</span> p, <span class="at">type =</span> d); n <span class="ot">&lt;-</span> <span class="fu">normality.test</span>(v)<span class="sc">$</span>jb.mul</span>
-<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">determ =</span> d, <span class="at">p =</span> p,</span>
-<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;Portmanteau (16)&quot;</span> <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
-<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;BG (4)&quot;</span> <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;BG&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
-<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;ES (4)&quot;</span> <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;ES&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
-<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;Jarque-Bera&quot;</span> <span class="ot">=</span> n<span class="sc">$</span>JB<span class="sc">$</span>p.value, <span class="at">assimetria =</span> n<span class="sc">$</span>Skewness<span class="sc">$</span>p.value, <span class="at">curtose =</span> n<span class="sc">$</span>Kurtosis<span class="sc">$</span>p.value,</span>
-<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;ARCH (5)&quot;</span> <span class="ot">=</span> <span class="fu">arch.test</span>(v, <span class="at">lags.multi =</span> <span class="dv">5</span>)<span class="sc">$</span>arch.mul<span class="sc">$</span>p.value, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>}))))</span>
-<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(diagnostico, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>diagnostico <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">&quot;const&quot;</span>, <span class="st">&quot;both&quot;</span>), <span class="cf">function</span>(d) <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="cf">function</span>(p) {</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> <span class="fu">VAR</span>(Canada, <span class="at">p =</span> p, <span class="at">type =</span> d); n <span class="ot">&lt;-</span> <span class="fu">normality.test</span>(v)<span class="sc">$</span>jb.mul</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">determ =</span> d, <span class="at">p =</span> p,</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;Portmanteau (16)&quot;</span> <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.pt =</span> <span class="dv">16</span>, <span class="at">type =</span> <span class="st">&quot;PT.adjusted&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;BG (4)&quot;</span> <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;BG&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;ES (4)&quot;</span> <span class="ot">=</span> <span class="fu">serial.test</span>(v, <span class="at">lags.bg =</span> <span class="dv">4</span>, <span class="at">type =</span> <span class="st">&quot;ES&quot;</span>)<span class="sc">$</span>serial<span class="sc">$</span>p.value,</span>
+<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;Jarque-Bera&quot;</span> <span class="ot">=</span> n<span class="sc">$</span>JB<span class="sc">$</span>p.value, <span class="at">assimetria =</span> n<span class="sc">$</span>Skewness<span class="sc">$</span>p.value, <span class="at">curtose =</span> n<span class="sc">$</span>Kurtosis<span class="sc">$</span>p.value,</span>
+<span id="cb62-8"><a href="#cb62-8" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;ARCH (5)&quot;</span> <span class="ot">=</span> <span class="fu">arch.test</span>(v, <span class="at">lags.multi =</span> <span class="dv">5</span>)<span class="sc">$</span>arch.mul<span class="sc">$</span>p.value, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb62-9"><a href="#cb62-9" aria-hidden="true" tabindex="-1"></a>}))))</span>
+<span id="cb62-10"><a href="#cb62-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(diagnostico, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-diagnostico" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diagnostico-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 6: P-valores do diagnóstico dos resíduos, por ordem e por termo determinístico do VAR em nível.
+Tabela 7: P-valores do diagnóstico dos resíduos, por ordem e por termo determinístico do VAR em nível.
 </figcaption>
 <div aria-describedby="tbl-diagnostico-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4402,20 +4590,9 @@ Tabela 6: P-valores do diagnóstico dos resíduos, por ordem e por termo determ
 </figure>
 </div>
 </div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># p-valores por equação no VAR(3) com constante e tendência</span></span>
-<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="st">&quot;Jarque-Bera&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(<span class="fu">normality.test</span>(var3, <span class="at">multivariate.only =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>jb.uni, <span class="cf">function</span>(z) z<span class="sc">$</span>p.value),</span>
-<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;ARCH (4)&quot;</span>    <span class="ot">=</span> <span class="fu">sapply</span>(<span class="fu">arch.test</span>(var3, <span class="at">lags.single =</span> <span class="dv">4</span>, <span class="at">multivariate.only =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>arch.uni, <span class="cf">function</span>(z) z<span class="sc">$</span>p.value)) <span class="sc">|&gt;</span></span>
-<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">round</span>(<span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>            prod.Chi-squared e.Chi-squared U.Chi-squared rw.Chi-squared
-Jarque-Bera            0.135         0.268         0.889          0.792
-ARCH (4)               0.560         0.321         0.124          0.750</code></pre>
-</div>
-</div>
-<p>No ramo <code>both</code> com <span class="math inline">\(p = 3\)</span> (linha 7 da <a href="#tbl-diagnostico" class="quarto-xref">Tabela 6</a>), nenhum dos sete testes rejeita a 5%. Com <span class="math inline">\(p = 1\)</span>, autocorrelação e efeito ARCH são rejeitados nos dois termos determinísticos. Com <span class="math inline">\(p = 2\)</span> e <span class="math inline">\(p = 4\)</span> no ramo <code>both</code>, o Breusch-Godfrey rejeita e o Edgerton-Shukur não.</p>
+<p>No ramo <code>both</code> com <span class="math inline">\(p = 3\)</span> (linha 7 da <a href="#tbl-diagnostico" class="quarto-xref">Tabela 7</a>), nenhum dos sete testes rejeita a 5%. Com <span class="math inline">\(p = 1\)</span>, autocorrelação (pelo Breusch-Godfrey) e efeito ARCH são rejeitados nos dois termos determinísticos. Com <span class="math inline">\(p = 2\)</span> e <span class="math inline">\(p = 4\)</span> no ramo <code>both</code>, o Breusch-Godfrey rejeita e o Edgerton-Shukur não.</p>
 <div class="resposta pendente">
-<p><strong>Item (c).</strong> Depende de D-B1.2 e D-B1.6. O que já é firme: os critérios dão <span class="math inline">\(p\)</span> entre 1 e 3, e <span class="math inline">\(p = 1\)</span> é descartado pelo diagnóstico (autocorrelação e ARCH). No VAR(3) com constante e tendência, todos os autovalores da companheira têm módulo menor que 1 (o maior é 0.958): o VAR estimado é estável e tem representação VMA(<span class="math inline">\(\infty\)</span>), mas com persistência alta, o que é esperado em um sistema com raízes unitárias estimado em nível. Os resíduos desse modelo não mostram autocorrelação, desvio de normalidade nem efeito ARCH a 5%. O que fica pendente: <span class="math inline">\(p = 2\)</span> ou <span class="math inline">\(p = 3\)</span>, e se a tendência entra; sem ela o maior módulo chega a 1.011.</p>
+<p><strong>Item (c).</strong> Depende de D-B1.2 e D-B1.6. O que já é firme: os critérios dão <span class="math inline">\(p\)</span> entre 1 e 3, e <span class="math inline">\(p = 1\)</span> (o do SC) é descartado pelo diagnóstico. No VAR(3) com constante e tendência, todos os autovalores da companheira têm módulo menor que 1 (o maior é 0.958): o VAR estimado é estável e tem representação VMA(<span class="math inline">\(\infty\)</span>), mas com persistência alta, o que é esperado em um sistema com raízes unitárias estimado em nível. Os resíduos desse modelo não mostram autocorrelação, desvio de normalidade nem efeito ARCH a 5%, e o mesmo vale para o VECM reescrito em nível. O que fica pendente: <span class="math inline">\(p = 2\)</span> ou <span class="math inline">\(p = 3\)</span>, e se a tendência entra; sem ela o maior módulo chega a 1.011.</p>
 </div>
 </section>
 </section>
@@ -4434,18 +4611,18 @@ ARCH (4)               0.560         0.321         0.124          0.750</code></
 <section id="sec-quadro" class="level2" data-number="11">
 <h2 data-number="11" class="anchored" data-anchor-id="sec-quadro"><span class="header-section-number">11</span> Quadro da evidência</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>quadro <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>,</span>
-<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;indicado por&quot;</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">&quot;HQ&quot;</span>, <span class="st">&quot;AIC e FPE&quot;</span>),</span>
-<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;autocorrelação (BG, 4)&quot;</span> <span class="ot">=</span> <span class="fu">round</span>(autocorrelacao[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="dv">3</span>], <span class="dv">3</span>),</span>
-<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;posto com tendência restrita&quot;</span> <span class="ot">=</span> grade<span class="sc">$</span>traço[grade<span class="sc">$</span>ecdet <span class="sc">==</span> <span class="st">&quot;trend&quot;</span> <span class="sc">&amp;</span> grade<span class="sc">$</span>K <span class="sc">%in%</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>],</span>
-<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;posto com constante restrita&quot;</span> <span class="ot">=</span> grade<span class="sc">$</span>traço[grade<span class="sc">$</span>ecdet <span class="sc">==</span> <span class="st">&quot;const&quot;</span> <span class="sc">&amp;</span> grade<span class="sc">$</span>K <span class="sc">%in%</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>],</span>
-<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;maior módulo (both)&quot;</span> <span class="ot">=</span> <span class="fu">round</span>(maior[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="st">&quot;both&quot;</span>], <span class="dv">3</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(quadro, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>quadro <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;indicado por&quot;</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">&quot;HQ&quot;</span>, <span class="st">&quot;AIC e FPE&quot;</span>),</span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;autocorrelação (BG, 4)&quot;</span> <span class="ot">=</span> <span class="fu">round</span>(autocorrelacao[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="dv">3</span>], <span class="dv">3</span>),</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;posto com tendência restrita&quot;</span> <span class="ot">=</span> grade<span class="sc">$</span>traço[grade<span class="sc">$</span>ecdet <span class="sc">==</span> <span class="st">&quot;trend&quot;</span> <span class="sc">&amp;</span> grade<span class="sc">$</span>K <span class="sc">%in%</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>],</span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;posto com constante restrita&quot;</span> <span class="ot">=</span> grade<span class="sc">$</span>traço[grade<span class="sc">$</span>ecdet <span class="sc">==</span> <span class="st">&quot;const&quot;</span> <span class="sc">&amp;</span> grade<span class="sc">$</span>K <span class="sc">%in%</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>],</span>
+<span id="cb63-7"><a href="#cb63-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;maior módulo (both)&quot;</span> <span class="ot">=</span> <span class="fu">round</span>(maior[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="st">&quot;both&quot;</span>], <span class="dv">3</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(quadro, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-quadro" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-quadro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 7: O que cada escolha de K implica.
+Tabela 8: O que cada escolha de K implica.
 </figcaption>
 <div aria-describedby="tbl-quadro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4495,10 +4672,10 @@ Tabela 7: O que cada escolha de K implica.
 </section>
 <section id="em-aberto" class="level2" data-number="12">
 <h2 data-number="12" class="anchored" data-anchor-id="em-aberto"><span class="header-section-number">12</span> Em aberto</h2>
-<p><strong>D-B1.1, testes e defasagens.</strong> As defasagens fixas de Pfaff reproduzem o material e a literatura sobre estes dados. Um critério automático é mais defensável como procedimento, mas com 84 observações e <span class="math inline">\(k_{max} = 11\)</span> perde 11 observações e pode escolher defasagens demais (é o caso de <code>e</code> com AIC). Falta decidir também como tratar <code>rw</code>: I(1), como no material, ou com a ressalva da <a href="#tbl-rw" class="quarto-xref">Tabela 2</a>. O KPSS dá a confirmação com a hipótese nula invertida.</p>
-<p><strong>D-B1.2, <span class="math inline">\(K\)</span>.</strong> <span class="math inline">\(K = 3\)</span> é o único que passa nos três testes de autocorrelação e é o de Breitung e coautores; custa 16 coeficientes a mais que <span class="math inline">\(K = 2\)</span>. <span class="math inline">\(K = 2\)</span> é o do HQ e passa no Edgerton-Shukur. Tudo o que vem depois (posto, <span class="math inline">\(\alpha\)</span>, causalidade, impulso-resposta) é estimado com esse <span class="math inline">\(K\)</span>.</p>
+<p><strong>D-B1.1, testes e defasagens.</strong> As defasagens fixas de Pfaff são as do script de aula e reproduzem a literatura sobre estes dados. Um critério automático é mais defensável como procedimento, mas com 84 observações e <span class="math inline">\(k_{max} = 11\)</span> perde 11 observações e pode escolher defasagens demais (é o caso de <code>e</code> com AIC). Falta decidir também como tratar <code>rw</code>: I(1), como no material, ou com a ressalva da <a href="#tbl-rw" class="quarto-xref">Tabela 3</a>. O KPSS dá a confirmação com a hipótese nula invertida.</p>
+<p><strong>D-B1.2, <span class="math inline">\(K\)</span>.</strong> <span class="math inline">\(K = 3\)</span> é o do script, o de Breitung e coautores e o único que passa nos três testes de autocorrelação; custa 16 coeficientes a mais que <span class="math inline">\(K = 2\)</span>. <span class="math inline">\(K = 2\)</span> é o do HQ e passa no Edgerton-Shukur. Tudo o que vem depois (posto, <span class="math inline">\(\alpha\)</span>, causalidade, impulso-resposta) é estimado com esse <span class="math inline">\(K\)</span>.</p>
 <p><strong>D-B1.3, termo determinístico no Johansen.</strong> <code>trend</code> é coerente com três séries que crescem e com o teste de exclusão da tendência. <code>const</code> afirma que as séries não têm tendência linear, o que a <a href="#fig-series" class="quarto-xref">Figura 1</a> contradiz para três delas. <code>none</code> é o caso intermediário.</p>
-<p><strong>D-B1.4, <code>spec</code>.</strong> Não altera teste nem <span class="math inline">\(\beta\)</span>; <code>transitory</code> é a do material.</p>
+<p><strong>D-B1.4, <code>spec</code>.</strong> Não altera teste nem <span class="math inline">\(\beta\)</span>; <code>transitory</code> é a do script.</p>
 <p><strong>D-B1.5, posto.</strong> <span class="math inline">\(r = 1\)</span> na grande maioria das combinações. <span class="math inline">\(r = 2\)</span> só com <span class="math inline">\(K = 2\)</span> e constante restrita.</p>
 <p><strong>D-B1.6, o VAR padrão.</strong> Com tendência (<code>both</code>), o VAR em nível é estável e bem diagnosticado. Só com constante, aparece raiz acima de 1. Essa escolha é a base do SVAR da B.3, a menos que lá se use o VECM (D-B3.1).</p>
 </section>

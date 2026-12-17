@@ -36,20 +36,20 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 
 | ID | Decisão | Opções | 1ª passada | Evidência | Estado |
 |---|---|---|---|---|---|
-| D-B1.1 | Testes e termos determinísticos por série | roteiro RS-VECM (PFAFF tab. 8.12); bateria própria | bateria própria | `B1_especificacao`, "Item (a): ordem de integração" | aberta |
-| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | `B1_especificacao`, "Item (b): defasagens do VAR em nível" | aberta |
-| D-B1.3 | Termo determinístico no Johansen | `const`; `trend`; `none` | `trend` | `B1_especificacao`, "Item (b): teste de Johansen" | aberta |
-| D-B1.4 | `spec` do VECM | `transitory`; `longrun` | `transitory` | `B1_especificacao`, "transitory ou longrun" | aberta |
-| D-B1.5 | Posto r | 1; 2 | 1 | `B1_especificacao`, "Item (b): teste de Johansen" | aberta |
-| D-B1.6 | "VAR(p) padrão": em nível, e com qual termo determinístico | `const`; `both` | `both` | `B1_especificacao`, "Item (c): VAR(p), autovalores e resíduos" | aberta |
-| D-B2.1 | Normalização de β | em `rw` (PFAFF); em outra variável | `rw` | `B2_vecm_granger`, "Normalização em prod" | aberta |
-| D-B2.2 | Estatística dos testes de causalidade | F da regressão; Wald robusto | F | `B2_vecm_granger`, "Item (c): causalidade de Granger no VECM" | aberta |
-| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | `B3_identificacao_recursiva`, "Outras bases para o SVAR"; `B4_impulso_resposta`, "O que muda com o VECM"; `C1_caminhos`, "Parte B" | aberta |
-| D-B3.2 | Estimação | `direct`; `scoring` | `scoring` | `B3_identificacao_recursiva`, "scoring ou direct" | aberta |
-| D-B4.1 | Horizonte e replicações | horizonte 20, 40; `runs` 100, 500, 1000 | 40 e 1000 | `B4_impulso_resposta`, "Intervalo e replicações" | aberta |
-| D-B4.2 | Intervalo | 68%; 90%; 95% | 95% | `B4_impulso_resposta`, "Intervalo e replicações" | aberta |
-| D-B5.1 | Horizontes da FEVD | 1, 4, 8, 20, 40 | 1, 4, 8, 20, 40 | `B5_fevd_ordenacao`, "Item (a): a decomposição" | aberta |
-| D-B5.2 | Ordenação alternativa | inverter `e` e `U`; ordem inversa | as duas | `B5_fevd_ordenacao`, "Item (c): outra ordenação" | aberta |
+| D-B1.1 | Testes e termos determinísticos por série | roteiro RS-VECM (PFAFF tab. 8.12); bateria própria | roteiro RS-VECM | `B1_especificacao`, "Item (a), passo 1 do script" e "Além do script: outras defasagens e o KPSS" | aberta |
+| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | `B1_especificacao`, "Item (b), passo 2 do script" e "Além do script: testes de autocorrelação de ordem baixa" | aberta |
+| D-B1.3 | Termo determinístico no Johansen | `const`; `trend`; `none` | `trend` | `B1_especificacao`, "Item (b), passo 3 do script" e "Além do script: K, termo determinístico e spec" | aberta |
+| D-B1.4 | `spec` do VECM | `transitory`; `longrun` | `transitory` | `B1_especificacao`, "Além do script: K, termo determinístico e spec" | aberta |
+| D-B1.5 | Posto r | 1; 2 | 1 | `B1_especificacao`, "Item (b), passo 3 do script" | aberta |
+| D-B1.6 | "VAR(p) padrão": em nível, e com qual termo determinístico | `const`; `both` | `both` | `B1_especificacao`, "Item (c): o VAR(p), pelos passos 2 a 4 de RS-VAR" | aberta |
+| D-B2.1 | Normalização de β | em `rw` (PFAFF); em outra variável | `prod` na estimação e `rw` na leitura (RS-VECM) | `B2_vecm_granger`, "Item (a), passo 4.1 do script" | aberta |
+| D-B2.2 | Estatística dos testes de causalidade | F da regressão; Wald robusto | as duas, lado a lado (RS-VAR) | `B2_vecm_granger`, "Item (c), passo 5 de RS-VAR levado ao VECM" | aberta |
+| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | `B3_identificacao_recursiva`, "Além do script: outras bases para o SVAR"; `B4_impulso_resposta`, "Além do script: o que muda com o VECM"; `C1_caminhos`, "Parte B" | aberta |
+| D-B3.2 | Estimação | modelo A com `direct`; modelo AB com `scoring` | modelo A com `direct` (RS-SVAR) | `B3_identificacao_recursiva`, "Item (c), passo 3 do script" e "Além do script: o modelo AB com scoring" | aberta |
+| D-B4.1 | Horizonte e replicações | horizonte 20, 40; `runs` 100, 500, 1000 | 40 e 500 (500 é o de RS-SVAR) | `B4_impulso_resposta`, "Além do script: intervalo e replicações" | aberta |
+| D-B4.2 | Intervalo | 68%; 90%; 95% | 95% | `B4_impulso_resposta`, "Além do script: intervalo e replicações" | aberta |
+| D-B5.1 | Horizontes da FEVD | 1, 4, 8, 20, 40 | 1, 4, 8, 20, 40 | `B5_fevd_ordenacao`, "Item (a), passo 5 do script" | aberta |
+| D-B5.2 | Ordenação alternativa | inverter `e` e `U`; ordem inversa | as duas | `B5_fevd_ordenacao`, "Item (c), passo 6 do script" | aberta |
 
 ## Como fechar uma decisão
 

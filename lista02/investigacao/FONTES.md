@@ -55,15 +55,15 @@ IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT 
 
 | Questão | Assunto | Fontes |
 |---|---|---|
-| B.1 | Ordem de integração das séries do Canadá | RS-VECM l.25-42; PFAFF p.155-156 |
-| B.1 | Johansen: traço, autovalor máximo, termos determinísticos | PFAFF p.91-98, p.135-141; RS-VECM l.60-75 |
-| B.1 | Ordem do VAR, autovalores da companheira, diagnóstico | PFAFF p.38-49; RS-VAR l.24-57; RS-VECM l.45-59 |
-| B.2 | VECM: α, β, normalização | PFAFF p.135-141, p.151-160; RS-VECM l.76-125 |
-| B.2 | Causalidade de Granger | AU06 p.51-56; PFAFF p.49-51; RS-VAR l.58-90 |
+| B.1 | Ordem de integração das séries do Canadá | RS-VECM l.24-42; PFAFF p.155-156 |
+| B.1 | Johansen: traço, autovalor máximo, termos determinísticos | PFAFF p.91-98, p.135-141; RS-VECM l.59-73 |
+| B.1 | Ordem do VAR, autovalores da companheira, diagnóstico | PFAFF p.38-49; RS-VAR l.23-55; RS-VECM l.44-57 e l.125-134 |
+| B.2 | VECM: α, β, normalização | PFAFF p.135-141, p.151-160; RS-VECM l.75-122 (previsão: l.136-142) |
+| B.2 | Causalidade de Granger | AU06 p.51-56; PFAFF p.49-51; RS-VAR l.57-88 |
 | B.2 | Exogeneidade fraca como restrição em α | PFAFF p.142 |
-| B.3 | SVAR: modelos A, B e AB, identificação | PFAFF p.58-62; RS-SVAR l.10-91 e l.109 em diante |
-| B.4 | Impulso-resposta e bootstrap | PFAFF p.55, p.63; RS-SVAR l.92-102 |
-| B.5 | Decomposição da variância | PFAFF p.57, p.63; RS-SVAR l.103-108 |
+| B.3 | SVAR: modelos A, B e AB, identificação | PFAFF p.58-62; RS-SVAR l.10-89 e l.108-118 |
+| B.4 | Impulso-resposta e bootstrap | PFAFF p.55, p.63; RS-SVAR l.91-100 |
+| B.5 | Decomposição da variância | PFAFF p.57, p.63; RS-SVAR l.102-106 e l.108-118 |
 | B.3-B.5 | SVEC do Canadá (aplicação original) | PFAFF p.151-160 |
 
 Este mapa é ponto de partida: ao abrir uma questão, confirme as páginas com `buscar_material.R` e acrescente o que faltar.
