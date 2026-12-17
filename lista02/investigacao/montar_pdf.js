@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 
-const cadernos = ['A1_ordem_integracao', 'A2_especificacao_ardl', 'A3_bounds_test', 'A4_longo_prazo',
+const cadernos = ['A0_economia_do_artigo', 'A1_ordem_integracao', 'A2_especificacao_ardl', 'A3_bounds_test', 'A4_longo_prazo',
   'A5_exogeneidade_fraca', 'B1_especificacao', 'B2_vecm_granger', 'B3_identificacao_recursiva',
   'B4_impulso_resposta', 'B5_fevd_ordenacao'];
 const saida = 'lista02_cadernos.pdf';

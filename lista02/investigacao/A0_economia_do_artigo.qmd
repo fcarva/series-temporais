@@ -1,0 +1,316 @@
+---
+title: "A economia da equação de salários"
+subtitle: "Lista 02, Parte A · da barganha ao ARDL: a cadeia lógica do artigo e o que ela diz sobre cada decisão · caderno de leitura"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+Os cadernos A.1 a A.5 respondem à lista.
+Este vem antes deles: lê o artigo como um economista, reconstrói a cadeia que vai da teoria ao teste e usa essa cadeia para dizer **o que a economia pesa em cada decisão em aberto**.
+Ele não fecha decisão nenhuma; a última seção organiza os argumentos.
+:::
+
+```{r}
+#| label: pacotes
+library(ARDL)  # PSS2001, ardl(), uecm(), multipliers()
+library(zoo)   # coredata()
+library(car)   # linearHypothesis()
+```
+
+## A pergunta do artigo
+
+PSS reexaminam a equação de salários do modelo macroeconométrico do Tesouro britânico (PSS p.18).
+A pergunta econômica é: **existe um salário real de equilíbrio determinado por produtividade, desemprego, impostos e poder sindical, e o salário observado volta para ele?**
+
+A pergunta econométrica é a mesma, com uma dificuldade: não se sabe se os determinantes são I(0) ou I(1).
+O desemprego em log, a cunha e a densidade sindical dão resultados mistos nos testes de raiz unitária (PSS p.21; o nosso caderno A.1 encontra o mesmo).
+O *bounds test* existe para responder à pergunta econômica sem precisar resolver essa dúvida antes.
+
+## A teoria: barganha entre firmas e sindicatos {#sec-teoria}
+
+O salário sai de uma barganha de Nash em que firmas e sindicatos maximizam uma média ponderada do lucro e da utilidade do sindicato (PSS p.18-19).
+A equação teórica é
+
+$$
+w_t = \frac{Prod_t}{1 + f(UR_t)\,(1 - RR_t) / Union_t} ,
+$$
+
+em que $RR$ é a taxa de reposição (seguro-desemprego sobre salário) e $f(UR)$, crescente, é a probabilidade de um sindicalizado ficar desempregado.
+
+Lida termo a termo:
+
+| Termo | Mecanismo | Efeito sobre o salário |
+|---|---|---|
+| $Prod$ no numerador | o excedente a repartir cresce com a produtividade | proporcional: elasticidade 1 |
+| $f(UR)$ | desemprego alto torna o desacordo mais caro para o trabalhador | negativo |
+| $1 - RR$ | benefício baixo torna o desemprego mais doloroso | negativo (benefício alto sustenta o salário) |
+| $Union$ no denominador do denominador | mais poder de barganha, maior fatia | positivo |
+
+A versão estimada é a log-linearização dessa equação, com dois ajustes (PSS p.19):
+
+- **entra a cunha**, que a equação teórica não tem, porque firma e trabalhador não olham para o mesmo salário;
+- **sai a taxa de reposição**, porque o Tesouro não encontrou efeito significativo e os autores querem resultados comparáveis.
+
+## As variáveis, como foram construídas {#sec-variaveis}
+
+A construção está em PSS p.20.
+
+| Variável | Construção | O que mede |
+|---|---|---|
+| `w` | log de (rendimento médio por empregado do setor privado / deflator do PIB não petróleo e não governo) | salário real **do ponto de vista da firma**: quanto do seu produto ela paga |
+| `Prod` | log de produto por trabalhador | produtividade do trabalho |
+| `UR` | log da taxa de desemprego (conceito OIT) | folga do mercado de trabalho |
+| `Wedge` | $\ln(1 + TE) + \ln(1 - TD) - \ln(RPIX / PY)$ | ver a @sec-cunha |
+| `Union` | log da densidade sindical | poder de barganha (aproximação) |
+| `D7475`, `D7579` | 1 em 1974T1-1975T4 e em 1975T1-1979T4 | políticas de rendas |
+
+Três detalhes de construção importam para as decisões:
+
+- `UR` está em **log**. O coeficiente é uma elasticidade: passar de 4% para 8% de desemprego tem o mesmo efeito que passar de 8% para 16%. A disciplina do desemprego sobre o salário é côncava.
+- `Union` foi construída com **taxa de sindicalização constante desde 1980T4** (PSS p.20, nota 22). O trecho plano que a A.1 encontrou não é um fato do mercado de trabalho: é falta de dado.
+- As *dummies* são diferentes de zero em 7,6% e 19,2% da amostra (PSS p.19, nota 17). A teoria assintótica do teste supõe que essa fração é pequena.
+
+## A cunha {#sec-cunha}
+
+### O que é
+
+Firma e trabalhador negociam o mesmo contrato, mas cada um olha para um número diferente.
+
+- A **firma** olha para o custo do trabalho em unidades do que ela produz: o salário mais a contribuição patronal, deflacionado pelo preço do produto. É o *salário-produto*.
+- O **trabalhador** olha para o que o salário compra: o salário menos o imposto de renda, deflacionado pelos preços ao consumidor. É o *salário-consumo*.
+
+A cunha é a distância entre os dois, e tem três componentes:
+
+| Componente | Símbolo | Quem altera |
+|---|---|---|
+| contribuição patronal | $TE$ | política tributária |
+| imposto direto sobre o rendimento do trabalho | $TD$ | política tributária |
+| preço ao consumidor em relação ao preço do produto | $RPIX / PY$ | preço de importados, câmbio, impostos indiretos |
+
+O terceiro é a "cunha de preços de importação": quando o câmbio deprecia ou o petróleo sobe, o custo de vida sobe mais que o preço do que o país produz.
+O modelo do Tesouro separa a cunha tributária da cunha de importação; PSS as mantêm somadas (PSS p.19, nota 15).
+
+### A convenção de sinal
+
+A variável do banco é
+
+$$
+Wedge_t = \ln(1 + TE_t) + \ln(1 - TD_t) - \ln(RPIX_t / PY_t) .
+$$
+
+Somando ao salário-produto $w_t = \ln(W_t / PY_t)$:
+
+$$
+w_t + Wedge_t = \ln \frac{W_t \,(1 + TE_t)\,(1 - TD_t)}{RPIX_t} .
+$$
+
+É o salário com a contribuição patronal somada, o imposto direto descontado, e deflacionado pelos preços ao consumidor.
+Com essa convenção, `Wedge` **cai** quando o imposto direto sobe ou quando o custo de vida sobe em relação ao preço do produto, e **sobe** quando a contribuição patronal sobe.
+
+```{r}
+#| label: fig-cunha
+#| fig-cap: "A cunha e o salário real (desvio da tendência linear), 1970T1-1997T4."
+#| fig-height: 5.5
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+par(mfrow = c(2, 1))
+plot(pss[, "Wedge"], col = 1, xlab = "", ylab = "", main = "Wedge")
+plot(resid(lm(pss[, "w"] ~ time(pss))), x = time(pss), type = "l", col = 2, xlab = "", ylab = "",
+     main = "w, desvio da tendência linear")
+abline(h = 0, lty = 3)
+```
+
+```{r}
+#| label: cunha-numeros
+# a cunha na amostra de estimação
+cunha <- window(pss[, "Wedge"], start = c(1972, 1))
+c(média = mean(cunha), "desvio-padrão" = sd(cunha), mínimo = min(cunha), máximo = max(cunha))
+```
+
+A cunha varia pouco: o desvio-padrão é de `r round(100 * sd(cunha), 1)`% e a amplitude total de `r round(100 * diff(range(cunha)))`%.
+A identificação do seu efeito de longo prazo vem de poucos movimentos: a alta de meados dos anos 1970 e a queda do início dos anos 1980.
+
+### O que o coeficiente quer dizer
+
+O coeficiente de longo prazo $\theta_3$ da cunha mede **quem paga a conta** de um imposto ou de um encarecimento do custo de vida.
+
+| $\theta_3$ | O que fica fixo no longo prazo | Leitura |
+|---|---|---|
+| 0 | o salário-produto $w$ | **O trabalhador absorve.** Imposto ou custo de vida maiores reduzem o salário-consumo e não mexem no custo da firma. Sem efeito sobre emprego. |
+| $-1$ | o salário ajustado $w + Wedge$ | **Resistência salarial plena.** O que a barganha fixa é o poder de compra líquido; todo aumento de imposto direto ou de custo de vida é repassado ao salário-produto, e a firma paga. Com custo do trabalho maior, o desemprego de equilíbrio sobe. |
+| entre $-1$ e 0 | nenhum dos dois | repartição |
+
+O caso da contribuição patronal tem o sinal trocado, mas a lógica é a mesma: com $\theta_3 = -1$, um aumento de $TE$ reduz $w$ na mesma proporção, e é o trabalhador que arca.
+
+Por isso os autores dizem que a teoria sobre o efeito de longo prazo é mista e que a questão é empírica (PSS p.19).
+Há um argumento teórico forte para $\theta_3 = 0$: se o seguro-desemprego e a renda fora do emprego também são tributados e sofrem o mesmo custo de vida, a cunha afeta igualmente o salário e a alternativa a ele, e a barganha não se altera.
+E há uma tradição empírica, sobretudo europeia, que encontra resistência salarial: é uma das explicações para o desemprego alto dos anos 1970 e 1980.
+
+### O que os dados dizem
+
+```{r}
+#| label: candidatos
+eq_salarios <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+ardl_aic <- ardl(eq_salarios, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))   # o de PSS
+ardl_bic <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+```
+
+::: {.hipoteses}
+**Resistência salarial plena.** $H_0: \theta_3 = -1$. $H_1: \theta_3 \neq -1$.
+**Nenhum efeito.** $H_0: \theta_3 = 0$. $H_1: \theta_3 \neq 0$.
+Estatística *t* com o erro-padrão do método delta; rejeita-se com $|t|$ acima de cerca de 1,99.
+:::
+
+```{r}
+#| label: tbl-cunha
+#| tbl-cap: "O coeficiente de longo prazo da cunha nos dois candidatos e os testes das duas hipóteses polares."
+linha <- function(modelo) {
+  lr <- multipliers(modelo, type = "lr")
+  theta <- lr$Estimate[lr$Term == "Wedge"]; ep <- lr$`Std. Error`[lr$Term == "Wedge"]
+  gl <- df.residual(modelo)
+  c("θ da cunha" = theta, "erro-padrão" = ep,
+    "t de θ = 0" = theta / ep, "p" = 2 * pt(-abs(theta / ep), gl),
+    "t de θ = -1" = (theta + 1) / ep, "p " = 2 * pt(-abs((theta + 1) / ep), gl))
+}
+cunha_lp <- rbind("AIC: ARDL(6, 0, 5, 4, 5)" = linha(ardl_aic), "BIC: ARDL(4, 0, 0, 4, 2)" = linha(ardl_bic))
+knitr::kable(cunha_lp, digits = 3)
+```
+
+No candidato do AIC, a estimativa é `r round(cunha_lp[1, 1], 2)`: rejeita-se a ausência de efeito (p = `r format.pval(cunha_lp[1, 4], digits = 1)`) e não se rejeita a resistência plena (p = `r round(cunha_lp[1, 6], 2)`).
+No do BIC, a estimativa é `r round(cunha_lp[2, 1], 2)`, e **nenhuma** das duas hipóteses polares é rejeitada a 5% (p = `r round(cunha_lp[2, 4], 2)` e p = `r round(cunha_lp[2, 6], 2)`).
+
+PSS chegam a $-0{,}943$ e notam que é quase o dobro do valor do Tesouro (PSS p.25).
+A leitura deles, sugerida por um parecerista: impondo coeficiente unitário na produtividade e na cunha, a equação diz que a **participação dos salários na renda**, líquida de impostos e medida a preços ao consumidor, cai com o desemprego e sobe com o poder sindical.
+
+### A restrição conjunta e a participação dos salários {#sec-participacao}
+
+$\theta = -\pi_q / \pi_y$, de modo que $\theta_1 = 1$ equivale a $\pi_{Prod} + \pi_y = 0$ e $\theta_3 = -1$ equivale a $\pi_{Wedge} - \pi_y = 0$.
+As duas restrições são lineares nos coeficientes do UECM e podem ser testadas em conjunto por um teste F comum.
+
+::: {.hipoteses}
+**Participação dos salários.** $H_0: \theta_1 = 1$ e $\theta_3 = -1$. $H_1$: ao menos uma falha.
+Sob $H_0$, a relação de longo prazo é $(w - Prod + Wedge)_t = \theta_0 + \theta_2 UR_t + \theta_4 Union_t$.
+:::
+
+```{r}
+#| label: tbl-conjunta
+#| tbl-cap: "Teste conjunto de elasticidade unitária da produtividade e resistência salarial plena."
+conjunta <- function(modelo) {
+  u <- uecm(modelo)
+  R <- matrix(0, nrow = 2, ncol = length(coef(u)), dimnames = list(NULL, names(coef(u))))
+  R[1, c("L(w, 1)", "Prod")] <- 1                      # pi_Prod + pi_y = 0
+  R[2, "L(Wedge, 1)"] <- 1; R[2, "L(w, 1)"] <- -1      # pi_Wedge - pi_y = 0
+  teste <- linearHypothesis(u, R)
+  c(F = teste$F[2], "p-valor" = teste$`Pr(>F)`[2])
+}
+restricao <- rbind("AIC: ARDL(6, 0, 5, 4, 5)" = conjunta(ardl_aic), "BIC: ARDL(4, 0, 0, 4, 2)" = conjunta(ardl_bic))
+knitr::kable(restricao, digits = 3)
+```
+
+A restrição conjunta `r if (all(restricao[, 2] > 0.05)) "não é rejeitada em nenhum dos dois candidatos" else "é rejeitada em ao menos um candidato"` (p = `r round(restricao[1, 2], 2)` e `r round(restricao[2, 2], 2)`).
+
+```{r}
+#| label: fig-participacao
+#| fig-cap: "A participação ajustada dos salários, w - Prod + Wedge, e os seus dois determinantes de longo prazo sob a restrição."
+#| fig-height: 6.5
+participacao <- pss[, "w"] - pss[, "Prod"] + pss[, "Wedge"]
+par(mfrow = c(3, 1))
+plot(participacao, col = 1, xlab = "", ylab = "", main = "w - Prod + Wedge")
+plot(pss[, "UR"], col = 2, xlab = "", ylab = "", main = "UR (log)")
+plot(pss[, "Union"], col = 3, xlab = "", ylab = "", main = "Union (log)")
+```
+
+A @fig-participacao é a equação do artigo em uma figura: se a restrição vale, o primeiro painel é explicado pelos outros dois.
+
+## A cadeia lógica: do choque ao novo equilíbrio {#sec-cadeia}
+
+O ARDL não estima só o ponto de chegada.
+Ele descreve o caminho, e é no caminho que estão os argumentos sobre defasagens.
+
+**Exemplo: o governo aumenta o imposto direto de forma permanente** (a cunha cai).
+
+1. **Impacto.** O salário líquido cai no trimestre. Os contratos em vigor não mudam; o salário-produto reage pouco.
+2. **Rodadas de negociação.** Nos trimestres seguintes, os sindicatos pedem reposição. Quanto conseguem depende do desemprego ($UR$) e do seu poder ($Union$).
+3. **Repasse.** Se houver resistência salarial, o salário-produto sobe. O custo do trabalho para a firma sobe.
+4. **Correção de erro.** O salário se move até fechar a distância para o novo equilíbrio, à velocidade $\pi_y$ por trimestre.
+5. **Efeitos de segunda ordem, fora da equação.** Custo maior reduz emprego e eleva o desemprego, que por sua vez modera o salário. Firmas repassam custo a preços, e a razão $RPIX/PY$ se move. Esses canais não estão na equação única: é a razão de a A.5 perguntar se os regressores reagem ao desequilíbrio.
+
+Os multiplicadores dinâmicos medem os passos 1 a 4.
+
+```{r}
+#| label: fig-dinamica
+#| fig-cap: "Resposta acumulada do salário real a um aumento permanente de 1 em cada determinante, por trimestre. A linha tracejada é o multiplicador de longo prazo."
+#| fig-height: 6.5
+# multiplicadores acumulados (interim) até 40 trimestres, nos dois candidatos
+dinamica_aic <- multipliers(ardl_aic, type = 40)
+dinamica_bic <- multipliers(ardl_bic, type = 40)
+lp_aic <- multipliers(ardl_aic, type = "lr"); lp_bic <- multipliers(ardl_bic, type = "lr")
+
+par(mfrow = c(2, 2))
+for (v in c("Prod", "UR", "Wedge", "Union")) {
+  a <- dinamica_aic[[v]]; b <- dinamica_bic[[v]]
+  plot(a$Period, a$Interim, type = "l", col = 1, lwd = 2, xlab = "", ylab = "", main = v,
+       ylim = range(0, a$Interim, b$Interim, lp_aic$Estimate[lp_aic$Term == v], lp_bic$Estimate[lp_bic$Term == v]))
+  lines(b$Period, b$Interim, col = 2, lwd = 2)
+  abline(h = c(lp_aic$Estimate[lp_aic$Term == v], lp_bic$Estimate[lp_bic$Term == v]), col = 1:2, lty = 2)
+  abline(h = 0, lty = 3)
+}
+legend("bottomright", legend = c("AIC", "BIC"), col = 1:2, lwd = 2, bty = "n")
+```
+
+```{r}
+#| label: tbl-dinamica
+#| tbl-cap: "Fração do efeito de longo prazo já realizada, por horizonte (candidato do AIC)."
+fracao <- sapply(c("Prod", "UR", "Wedge", "Union"), function(v)
+  dinamica_aic[[v]]$Interim[c(0, 4, 8, 20) + 1] / lp_aic$Estimate[lp_aic$Term == v])
+rownames(fracao) <- c("no impacto", "em 1 ano", "em 2 anos", "em 5 anos")
+knitr::kable(100 * fracao, digits = 0)
+```
+
+O que a dinâmica mostra, no candidato do AIC:
+
+- **Cunha.** `r round(100 * fracao[1, "Wedge"])`% do efeito de longo prazo ocorre já no trimestre, e `r round(100 * fracao[3, "Wedge"])`% em dois anos. O repasse é gradual, como se espera de rodadas de negociação.
+- **Produtividade.** `r round(100 * fracao[1, "Prod"])`% no impacto e `r round(100 * fracao[3, "Prod"])`% em dois anos: o ganho de produtividade chega ao salário devagar, e no intervalo a participação do trabalho cai.
+- **Desemprego.** No primeiro ano o efeito acumulado é praticamente nulo (`r round(100 * fracao[2, "UR"])`% do efeito de longo prazo); em dois anos chega a `r round(100 * fracao[3, "UR"])`%. O desemprego disciplina o salário com defasagem longa: o que pesa na barganha é o desemprego que persiste, e não o do trimestre. É esse tipo de efeito defasado, ligado à duração do desemprego e à distinção entre *insiders* e *outsiders*, que PSS invocam para manter a dinâmica do desemprego na equação (PSS p.19).
+- **Densidade sindical.** A trajetória é errática nos primeiros trimestres, com sinal contrário ao de longo prazo. A variável quase não se move depois de 1980, e a sua dinâmica de curto prazo é estimada com muito pouca informação.
+
+Na @fig-dinamica, as linhas dos dois candidatos se separam nos painéis de `UR`, `Wedge` e `Union`: é a diferença de especificação transformada em diferença de história econômica.
+
+## O que a economia diz sobre cada decisão {#sec-decisoes}
+
+A coluna "o artigo" registra o que PSS fizeram; a coluna "argumento econômico" diz por quê, ou o que se perde.
+A decisão continua sendo sua.
+
+| Decisão | O artigo | Argumento econômico |
+|---|---|---|
+| **D-A2.1**, critério | AIC; ARDL(6, 0, 5, 4, 5) (PSS p.25) | A teoria pede dinâmica do desemprego (*insiders*, duração). O BIC escolhe **zero** defasagens de `UR`: elimina esse canal por construção. As cinco defasagens de $\Delta w$ são todas significativas (PSS p.25). O custo do AIC são 10 coeficientes a mais com 104 observações. |
+| **D-A2.2**, ordem máxima | grade de 0 a 6; $p$ até 7 na tabela I | Contratos anuais e rodadas sobrepostas justificam mais de 4 trimestres. |
+| **D-A2.3**, tendência | começam com tendência, porque o salário cresceu 2,14% ao ano e a produtividade 1,54% (PSS p.21, nota 23); retiram por não ser significativa | Com elasticidade unitária, a diferença de crescimento precisa ser explicada por cunha, sindicato ou desemprego. Manter a tendência é admitir que ela não é explicada. |
+| **D-A3.1**, caso | III como principal; IV e V reportados (PSS p.24) | Consequência da decisão anterior. |
+| **D-A1.5**, salto de `UR` | não comentam | Em log, um salto de nível é um movimento enorme; pode ser mudança de definição da série. Afeta só o início da amostra de estimação. |
+| **D-A1.6**, `Union` constante | assumem (nota 22) | A variável não carrega informação depois de 1980. O seu coeficiente de longo prazo é identificado pelos anos 1970, os mesmos das *dummies* de política de rendas. |
+| **D-A4.1**, erros-padrão | consideram a incerteza de $\widehat{\theta}$ (nota 34) | Não tratam $\widehat{\theta}$ como conhecido porque não se sabe se os regressores são I(1). É o método delta. |
+| **D-A5.x**, exogeneidade | hipótese mantida: o nível de $w$ não entra nas equações dos regressores (PSS p.20) | É o que separa barganha de **salário de eficiência**, em que a produtividade depende do nível do salário. As duas teorias não cabem juntas no longo prazo. O teste decisivo é o de `Prod` na A.5: lá, com o candidato do AIC e três defasagens, a produtividade **reage** ao desequilíbrio (p = 0,02, coeficiente positivo), o que é o sinal que o salário de eficiência prevê; o resultado muda com as defasagens e com o candidato. A cunha é o regressor com mais razão para falhar: contém $RPIX/PY$, e salários afetam preços. |
+| Variável omitida | taxa de reposição, por comparabilidade (PSS p.19, nota 16) | A teoria a inclui. Se ela se moveu junto com o desemprego ou o poder sindical, os coeficientes destes carregam o seu efeito. |
+
+## Limites da leitura
+
+- A cunha soma três coisas com efeitos possivelmente diferentes. Um coeficiente comum é uma restrição que o artigo não testa.
+- `Union` é uma aproximação de poder de barganha, e plana na segunda metade da amostra.
+- A equação é de forma reduzida para a barganha: diz que o salário responde ao desemprego, e não o contrário. O circuito completo exige um sistema, que é o assunto da Parte B.
+- Fora de PSS, a leitura da cunha feita aqui (quem paga a conta, resistência salarial, o argumento de neutralidade) é a da literatura de curva de salários citada pelos autores; os trechos marcados com página são do artigo, o restante é interpretação nossa a partir das definições da p.20.
+
+## Fontes
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| PSS | 2 | A motivação: equações de salário em nível com variáveis de ordem de integração incerta |
+| PSS | 18-20 | A teoria de barganha, a cunha, as *dummies*, a hipótese de identificação, a construção das variáveis |
+| PSS | 21 | Crescimento de salário e produtividade; resultados mistos de raiz unitária |
+| PSS | 24-25 | Tabela II, a escolha do ARDL, a relação de nível e a leitura da participação dos salários |
+| NT2022 | | Natsiopoulos e Tzeremes (2022, *Journal of Applied Econometrics* 37(5)): replicação de PSS em R com o pacote `ARDL`; é de onde vem o banco `PSS2001` |

@@ -17,6 +17,16 @@ aliases:
 > [!WARNING]
 > Esta resolução é uma **primeira passada, provisória**. As escolhas dela (critério de informação, defasagens, termos determinísticos, posto de cointegração) ainda não foram confirmadas. A revisão, questão por questão e sem decisões tomadas, está em [investigacao/](investigacao/README.md); o registro das escolhas, em [investigacao/DECISOES.md](investigacao/DECISOES.md).
 
+## Script único de entrega
+
+[lista02_ardl_var_svar.R](lista02_ardl_var_svar.R) resolve as duas partes em um arquivo só, no formato da Lista 01: roda de cima para baixo, bloco a bloco, com PERGUNTA, HIPÓTESES e LEITURA em cada passo. A Parte A segue o roteiro de Pesaran, Shin e Smith (2001, seção 5), replicado em R por Natsiopoulos e Tzeremes (2022); a Parte B segue Pfaff (2008) e os scripts de aula.
+
+Todas as escolhas que a lista manda justificar ficam no bloco `Escolhas`, no topo do arquivo. Os valores atuais são os do artigo e do material (AIC, ordem máxima 6, caso III; K = 3, tendência restrita, r = 1) e servem de ponto de partida: as decisões continuam abertas em [investigacao/DECISOES.md](investigacao/DECISOES.md). Com `BUSCA_COMPLETA <- TRUE` a grade do `auto_ardl()` leva cerca de dez minutos; com `FALSE`, o script roda em menos de um minuto.
+
+A leitura econômica que sustenta as escolhas está em [investigacao/A0_economia_do_artigo.qmd](investigacao/A0_economia_do_artigo.qmd).
+
+## Primeira passada
+
 Resolução da Lista 02 (`LST02`): o código comentado e o texto com as respostas discursivas. Os dados vêm de pacotes do R, como pede o enunciado.
 
 | Parte | Dados | Questões | Script |

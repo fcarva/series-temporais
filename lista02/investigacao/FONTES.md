@@ -7,12 +7,15 @@ tags: [lista02, harness, fontes]
 
 As páginas são as do **arquivo PDF** (as que o leitor de PDF mostra), não as impressas no rodapé. Nos scripts (`RS-*`), o número é a linha. Para abrir uma página: `Rscript scripts/buscar_material.R --pagina <ID> <n>`.
 
-IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT (Mattos, tendências e raízes unitárias), AU06 (aula 06), RS-EG, RS-VAR, RS-VECM, RS-SVAR (scripts de aula).
+IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT (Mattos, tendências e raízes unitárias), AU06 (aula 06), RS-EG, RS-VAR, RS-VECM, RS-SVAR (scripts de aula). NT2022 é referência bibliográfica, não ingerida: Natsiopoulos e Tzeremes (2022), *Journal of Applied Econometrics* 37(5), 1079-1090, a replicação de PSS em R com o pacote `ARDL`.
 
 ## Parte A
 
 | Questão | Assunto | Fontes |
 |---|---|---|
+| A.0 | Teoria de barganha, equação (29), cunha, *dummies*, hipótese de identificação | PSS p.18-20 |
+| A.0 | Construção das variáveis (fórmula da cunha; `Union` constante desde 1980T4, nota 22) | PSS p.20 |
+| A.0 | Leitura do coeficiente da cunha e da participação dos salários | PSS p.25 |
 | A.1 | Tendência determinística e estocástica, processo integrado | MAT p.4-19; PFAFF p.67-69 |
 | A.1 | ADF: regressão de teste e escolha de defasagens | PFAFF p.74-75, p.101-104; MAT p.22-31 |
 | A.1 | Sequência de testes (tendência, constante, I(2)) | PFAFF p.75-77 (fig. 3.3); MAT p.28 |
