@@ -1,0 +1,638 @@
+---
+title: "Lista 02 — ARDL, VAR, VECM e SVAR"
+subtitle: "Econometria II · PPGEco/UFES · 2026"
+author: "[nome]"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+lang: pt-BR
+output:
+  pdf_document:
+    latex_engine: lualatex
+    number_sections: false
+    toc: true
+    toc_depth: 2
+    fig_caption: true
+    extra_dependencies: ["booktabs", "float"]
+geometry: margin=2.3cm
+fontsize: 11pt
+linkcolor: blue
+header-includes:
+  - \AtBeginDocument{\mathchardef\mathcomma=\mathcode`\,\relax\mathcode`\,="8000}
+  - \begingroup\lccode`\~=`\,\lowercase{\endgroup\def~}{\futurelet\next\smartcomma}
+  - \def\smartcomma{\ifcat\noexpand\next 0\mathord{\mathcomma}\else\mathpunct{\mathcomma}\fi}
+  - \usepackage{caption}
+  - \captionsetup{font=small,labelfont=bf}
+  - \providecommand{\lt}{<}
+  - \providecommand{\gt}{>}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.pos = "H", out.width = "100%")
+source("00_configuracao.R")
+library(knitr); library(kableExtra)
+A <- ler("parteA"); B <- ler("parteB")
+fig <- function(nome) file.path(DIR_FIG, paste0(nome, ".png"))
+.ntab <- 0
+tab <- function(df, cap, digits = 3, pequeno = 9, ...) {
+  esc <- function(v) gsub("(?<!\\\\)%", "\\\\%", gsub("(?<![\\\\$])_(?![^$]*\\$)", "\\\\_", v, perl = TRUE), perl = TRUE)
+  df <- as.data.frame(df); rownames(df) <- NULL
+  names(df) <- esc(names(df))
+  for (j in seq_along(df)) if (is.character(df[[j]])) df[[j]] <- esc(df[[j]])
+  .ntab <<- .ntab + 1
+  kbl(df, row.names = FALSE, label = paste0("tab", .ntab), booktabs = TRUE, caption = esc(cap), digits = digits,
+      format.args = list(decimal.mark = ","), linesep = "", escape = FALSE, ...) |>
+    kable_styling(latex_options = c("HOLD_position", "scale_down"), font_size = pequeno)
+}
+# atalhos
+bd <- function(modelo, caso, teste) A$tab_bounds[A$tab_bounds$modelo == modelo & A$tab_bounds$caso == caso & A$tab_bounds$teste == teste, ]
+lr <- function(termo, col = "Estimate", t = A$lr) t[t$Term == termo, col]
+ex <- function(v, col) A$tab_exo[A$tab_exo$equacao == paste0("d(", v, ")"), col]
+dg <- function(i, col = "p", t = A$diag) t[i, col]
+al <- function(v, col) B$tab_alpha[B$tab_alpha$equacao == paste0("d(", v, ")"), col]
+ca <- function(par, col) B$tab_caus[B$tab_caus$par == par, col]
+fv <- function(v, h, choque) B$tab_fevd[B$tab_fevd$variavel == v & B$tab_fevd$h == h, choque]
+fu <- function(ord, h, choque) B$tab_fevd_U[B$tab_fevd_U$ordenacao == ord & B$tab_fevd_U$h == h, choque]
+iu <- function(choque, h, col = "resposta") B$tab_irf_U[B$tab_irf_U$choque == choque & B$tab_irf_U$h == h, col]
+o1 <- paste(c("prod", "e", "U", "rw"), collapse = ", "); o2 <- paste(B$ord_alt, collapse = ", ")
+```
+
+# Dados, código e reprodutibilidade
+
+O código está em dois scripts comentados, `parte_a_ardl.R` e `parte_b_var_vecm_svar.R`, que seguem os scripts de aula (`One_equation_EG_ARDL.R`, `codigos_VAR.R`, `codigos_VECM.R` e `codigos_SVAR.R`). `rodar_tudo.R` executa os dois e gera este PDF. Nenhum número do texto foi digitado: todos são lidos de `saidas/`. As versões do R e dos pacotes estão em `saidas/sessionInfo.txt`.
+
+Em todo teste, a regra de decisão usa 5% de significância, salvo indicação em contrário.
+
+# Parte A. ARDL e *bounds test*: salários do Reino Unido
+
+Banco `PSS2001` (pacote `ARDL`), trimestral, 1970T1–1997T4, `r A$T_total` observações, em logaritmos. $y_t = w_t$ e $q_t = (Prod_t, UR_t, Wedge_t, Union_t)'$. As *dummies* `D7475` e `D7579` são regressores fixos em todas as especificações.
+
+## Questão A.1. Ordem de integração
+
+### (a) Gráficos
+
+```{r, fig.cap = "Séries em nível (linha de cima) e em primeira diferença (linha de baixo). As linhas pontilhadas marcam o início e o fim das dummies de políticas de renda (1974T1, 1975T4 e 1979T4)."}
+include_graphics(fig("a1_series"))
+```
+
+- `w` e `Prod` crescem durante toda a amostra, e as diferenças oscilam em torno de uma média positiva.
+- `UR` sobe até meados dos anos 1980 e depois oscila. Tem um salto de nível em `r A$ur_salto$data`: a diferença vale `r f(A$ur_salto$valor, 2)` nesse trimestre, contra um desvio-padrão de `r f(A$ur_salto$dp_resto, 3)` no resto da amostra.
+- `Wedge` não tem tendência, mas é muito persistente, com uma queda forte em torno de 1981.
+- `Union` sobe até 1980 e fica **constante** depois de 1980T4: a diferença é zero de `r A$union_fixa_desde` em diante, o que corresponde a `r f(100 * A$union_frac_fixa, 0)`% da amostra de estimação.
+
+### (b) Testes
+
+**Testes escolhidos.** Três testes por série, no nível e na diferença:
+
+- **ADF.** $H_0$: raiz unitária; $H_1$: estacionária (em torno da constante ou da tendência). Rejeita se $\tau$ for menor que o crítico. Defasagens escolhidas por BIC até o máximo de Schwert, $\lfloor 12(T/100)^{1/4}\rfloor = `r A$pmax`$.
+- **PP.** Mesmas hipóteses do ADF. Em vez de acrescentar defasagens, corrige a autocorrelação por Newey-West; serve de checagem à escolha de defasagens do ADF.
+- **KPSS.** $H_0$: estacionária; $H_1$: raiz unitária. Rejeita se a estatística for maior que o crítico. Inverte as hipóteses, o que permite a análise confirmatória: a série é I(1) quando ADF e PP não rejeitam e o KPSS rejeita no nível, e ocorre o contrário na diferença.
+
+**Termos determinísticos.** Escolhidos pelo gráfico. No nível, constante e tendência para `w` e `Prod`, que crescem; só constante para `UR`, `Wedge` e `Union`, que não têm tendência linear. Na diferença, só constante.
+
+```{r}
+t1 <- A$tab_raiz
+names(t1) <- c("Série", "Transf.", "Teste", "Determinísticos", "Estatística", "Crítico 5%", "Defas.", "Decisão")
+tab(t1, "Testes de raiz unitária (ADF e PP: $H_0$ raiz unitária; KPSS: $H_0$ estacionária).", pequeno = 8)
+```
+
+```{r}
+r1 <- data.frame(Série = A$resumo_raiz$serie,
+  `Testes que apontam I(0) no nível` = paste0(A$resumo_raiz$nivel_I0, " de 3"),
+  `Testes que apontam I(0) na diferença` = paste0(A$resumo_raiz$dif_I0, " de 3"),
+  Conclusão = c("I(1)", "I(1)", "I(1), com salto de nível em 1972T3", "fronteira entre I(0) e I(1)",
+                "não classificável: constante de 1981 em diante"), check.names = FALSE)
+tab(r1, "Resumo da ordem de integração.")
+```
+
+**Leitura.**
+
+- **`w` e `Prod` são I(1).** Os três testes concordam no nível e na diferença.
+- **`Wedge` fica na fronteira.** Na diferença é claramente estacionária. No nível, o ADF rejeita a raiz unitária, mas o PP não rejeita e o KPSS rejeita a estacionariedade. É I(0) muito persistente ou I(1): o caso para o qual o *bounds test* foi feito.
+- **`UR` é tratada como I(1).** No nível, PP e KPSS apontam raiz unitária. Na diferença, o PP rejeita a raiz unitária e o KPSS não rejeita a estacionariedade; só o ADF não rejeita, com `r A$tab_raiz$defasagens[A$tab_raiz$serie == "UR" & A$tab_raiz$transf == "diferença" & A$tab_raiz$teste == "ADF"]` defasagens escolhidas, o que tira poder do teste.
+- **`Union` não se classifica com esses testes.** A série é uma rampa que para em 1980. Os testes a leem como estacionária no nível e não estacionária na diferença, o que é incoerente e reflete a quebra, e não a ordem de integração.
+
+### (c) Por que não I(2)? Há risco nesta base?
+
+**Por quê.** Os valores críticos do *bounds test* são dois limites: um calculado supondo todos os regressores I(0), outro supondo todos I(1). Qualquer combinação de I(0) e I(1) fica entre eles, e por isso não é preciso saber a ordem de cada regressor. Com um regressor I(2), essa propriedade se perde. No UECM, $\Delta q_t$ seria I(1), e não I(0): a regressão ficaria desbalanceada, com $\Delta y_t$ estacionária explicada por regressores com tendência estocástica, e as estatísticas $F$ e $t$ deixariam de ter distribuição limitada pelos dois valores tabelados. O teste poderia rejeitar ou não rejeitar por causa da ordem de integração, e não da relação de nível.
+
+**Risco nesta base.** Duas séries têm a primeira diferença suspeita:
+
+```{r}
+i2 <- A$i2; names(i2) <- c("Série", "ADF em $\\Delta$", "Crítico", "KPSS em $\\Delta$", "Crítico", "ADF em $\\Delta^2$", "Crítico")
+tab(i2, "Checagem de I(2): testes na primeira e na segunda diferença.")
+```
+
+Em `Union`, o ADF não rejeita a raiz unitária na diferença e o KPSS rejeita a estacionariedade; em `UR`, o ADF não rejeita. Pelo critério formal, são as duas séries que colocam a hipótese em risco. A causa, porém, não parece ser uma segunda raiz unitária: em `Union`, é a quebra de 1980, depois da qual a série não varia; em `UR`, o salto de 1972T3 e a alta persistência. O risco prático é outro. O coeficiente de longo prazo de `Union` é identificado só pelos dados de 1972 a 1980, e as conclusões que dependem dele devem ser lidas com essa ressalva.
+
+## Questão A.2. Especificação do ARDL
+
+### (a) Critério, ordem máxima e modelo escolhido
+
+- **Amostra fixa.** Todos os candidatos são estimados em `r A$inicio`–`r A$fim` ($T = `r A$nobs`$), como em PSS. Sem isso, modelos com ordens diferentes usariam amostras diferentes e os critérios não seriam comparáveis.
+- **Ordem máxima 6.** É um ano e meio de dados trimestrais, a mesma de PSS.
+- **Critério: BIC.** É consistente e mais parcimonioso. Com $T = `r A$nobs`$ e cinco variáveis, o modelo do AIC gasta `r A$tab_sel$parametros[1] - A$tab_sel$parametros[2]` parâmetros a mais. A condição para aceitar o modelo do BIC é ele não ter autocorrelação nos resíduos, porque o *bounds test* depende disso; o item (c) mostra que não tem.
+
+```{r}
+ts_ <- A$tab_sel; names(ts_) <- c("Busca", "Critério", "Modelo escolhido", "Valor do critério", "Nº de coeficientes")
+tab(ts_, "Seleção das ordens do ARDL($p, q_1, q_2, q_3, q_4$), na ordem (w, Prod, UR, Wedge, Union).", digits = 2)
+```
+
+**O modelo desta lista é o `r A$nome`**, escolhido pelo BIC. O AIC escolhe o `r A$nome_pss`, que é exatamente a especificação de PSS, e ele fica como referência de comparação em todas as questões.
+
+### (b) Busca completa e busca heurística
+
+A busca completa percorre as `r format(A$n_modelos, big.mark = ".")` combinações ($p = 1,\dots,6$ e cada $q_j = 0,\dots,6$). Foi feita de duas formas, que dão o mesmo resultado: com `auto_ardl(grid = TRUE)` e com um laço próprio que calcula o AIC e o BIC de todos os modelos de uma vez.
+
+A busca heurística não percorre a grade. Ela parte de um modelo e muda uma ordem por vez, na direção que melhora o critério, até que nenhum vizinho melhore. Isso garante um ótimo **local**. Como o critério não é uma função bem comportada das cinco ordens, o ótimo local pode não ser o global, e o ponto de chegada depende do ponto de partida. É o que acontece aqui com o AIC: a heurística para no `r sprintf("ARDL(%s)", paste(A$ord_heur_aic, collapse = ","))`, com AIC de `r f(A$tab_sel$valor[3], 2)`, enquanto a busca completa acha o `r A$nome_pss`, com AIC de `r f(A$tab_sel$valor[1], 2)`, menor e com `r A$tab_sel$parametros[3] - A$tab_sel$parametros[1]` coeficientes a menos. Com o BIC, as duas buscas coincidem.
+
+### (c) Diagnóstico
+
+```{r}
+d1 <- cbind(A$diag[, c("teste", "h0", "estatistica", "p", "decisao")], A$diag_pss[, c("estatistica", "p")])
+d1$p <- ifelse(is.na(d1$p), "—", fp(d1$p)); d1[[7]] <- ifelse(is.na(d1[[7]]), "—", fp(d1[[7]]))
+names(d1) <- c("Teste", "$H_0$", "Estatística", "p-valor", "Decisão", "Estat. (PSS)", "p (PSS)")
+tab(d1, paste0("Diagnóstico do ", A$nome, " e, nas duas últimas colunas, do ", A$nome_pss, " de PSS."))
+```
+
+```{r, fig.cap = "CUSUM e CUSUMSQ dos resíduos recursivos, com limites de 5%.", out.width = "90%"}
+include_graphics(fig("a2_cusum"))
+```
+
+- **Autocorrelação.** O Breusch-Godfrey não rejeita a ausência de autocorrelação nas ordens 1, 4 e 8 ($p$ = `r fp(dg(1))`, `r fp(dg(2))` e `r fp(dg(3))`). A condição do *bounds test* está atendida.
+- **Heterocedasticidade.** O Breusch-Pagan rejeita a homocedasticidade ($p$ = `r fp(dg(4))`); o ARCH-LM não acusa efeito ARCH ($p$ = `r fp(dg(5))`). A variância depende dos regressores, e não do passado dos erros. O MQO continua consistente, mas os erros-padrão usuais não valem; com erros-padrão robustos (HC1), a significância dos coeficientes do ARDL não muda de forma relevante. Os limites do *bounds test*, porém, foram obtidos sob homocedasticidade, e essa é uma ressalva às Questões A.3 e A.4.
+- **Normalidade.** O Jarque-Bera não rejeita ($p$ = `r fp(dg(6))`).
+- **Forma funcional.** O RESET não rejeita ($p$ = `r fp(dg(7))`).
+- **Estabilidade.** O CUSUM fica dentro das bandas ($p$ = `r fp(dg(8))`): não há mudança sistemática nos coeficientes. O CUSUMSQ encosta e cruza por pouco a banda superior (desvio máximo de `r f(dg(9, "estatistica"), 3)`, contra o limite de `r f(A$c0, 3)`): a variância dos resíduos é maior no início da amostra, nos anos 1970, o que é coerente com o resultado do Breusch-Pagan.
+
+O modelo de PSS tem o mesmo perfil: sem autocorrelação, normal, com heterocedasticidade pelo Breusch-Pagan e com o CUSUMSQ na margem.
+
+## Questão A.3. *Bounds test*
+
+### (a) UECM e hipóteses
+
+Para o `r A$nome`, o UECM é
+
+$$
+\begin{aligned}
+\Delta w_t ={}& \phi_0 + \pi_y w_{t-1} + \pi_1 Prod_t + \pi_2 UR_t + \pi_3 Wedge_{t-1} + \pi_4 Union_{t-1}
+ + \sum_{i=1}^{3} \psi_i \Delta w_{t-i} \\
+& + \sum_{l=0}^{3} \omega_{3l}\, \Delta Wedge_{t-l} + \sum_{l=0}^{1} \omega_{4l}\, \Delta Union_{t-l}
+ + \delta_1 D7475_t + \delta_2 D7579_t + u_t .
+\end{aligned}
+$$
+
+- $w$ tem $p = 4$ defasagens em nível, logo $p - 1 = 3$ defasagens de $\Delta w$.
+- `Wedge` tem $q_3 = 4$: entram $\Delta Wedge_t, \dots, \Delta Wedge_{t-3}$. `Union` tem $q_4 = 2$: entram $\Delta Union_t$ e $\Delta Union_{t-1}$.
+- `Prod` e `UR` têm $q = 0$: não há termos em diferença. Nesse caso o nível aparece datado em $t$, e não em $t-1$. É a mesma equação do enunciado: como $q_{j,t} = q_{j,t-1} + \Delta q_{j,t}$, escrever $\pi_j q_{j,t}$ equivale a incluir $q_{j,t-1}$ e $\Delta q_{j,t}$ com o mesmo coeficiente.
+
+**Hipóteses.**
+
+- **Teste $F$.** $H_0$: $\pi_y = 0$ e $\pi_1 = \pi_2 = \pi_3 = \pi_4 = 0$ (não há relação de nível). $H_1$: pelo menos um é diferente de zero.
+- **Teste $t$.** $H_0$: $\pi_y = 0$. $H_1$: $\pi_y \lt 0$.
+
+Regra: com $F$ acima do limite I(1), rejeita-se $H_0$; abaixo do limite I(0), não se rejeita; entre os dois, o teste é inconclusivo. Para o $t$, vale o mesmo com os sinais trocados: rejeita-se quando $t$ é menor que o limite I(1).
+
+### (b) Resultados
+
+**Termos determinísticos.** O caso principal é o 3, com constante irrestrita e sem tendência: `w` e `Prod` crescem, e a constante irrestrita gera esse crescimento. A tendência linear, quando incluída, não é significativa ($t = `r f(A$trend_t[["t value"]], 2)`$, $p = `r fp(A$trend_t[["Pr(>|t|)"]])`$). O caso 5, com tendência irrestrita, entra como checagem.
+
+```{r}
+b <- A$tab_bounds
+b2 <- data.frame(Modelo = b$modelo, Caso = b$caso, Teste = b$teste, Estatística = b$estatistica,
+                 `I(0) 5%` = b$I0_5, `I(1) 5%` = b$I1_5, `I(0) 1%` = b$I0_1, `I(1) 1%` = b$I1_1,
+                 `p-valor` = fp(b$p), `Decisão a 5%` = b$decisao_5, check.names = FALSE)
+tab(b2, "Bounds test: estatísticas $F$ e $t$ com os limites I(0) e I(1) ($k = 4$ regressores).", digits = 2, pequeno = 8)
+```
+
+**Conclusão para o `r A$nome`.**
+
+- **$F$, caso 3.** $F = `r f(bd(A$nome, 3, "F")$estatistica, 2)`$ está acima do limite I(1) de 5%, `r f(bd(A$nome, 3, "F")$I1_5, 2)`, e abaixo do de 1%, `r f(bd(A$nome, 3, "F")$I1_1, 2)`. Rejeita-se a ausência de relação de nível a 5%, mas não a 1%.
+- **$t$, caso 3.** $t = `r f(bd(A$nome, 3, "t")$estatistica, 2)`$ fica entre os limites de 5%, `r f(bd(A$nome, 3, "t")$I0_5, 2)` e `r f(bd(A$nome, 3, "t")$I1_5, 2)`: inconclusivo. A decisão dependeria da ordem de integração dos regressores, e a Questão A.1 indica que eles estão mais perto de I(1), o lado em que não se rejeita.
+- **Caso 5.** Com a tendência, o $F$ fica inconclusivo e o $t$ não rejeita. A tendência não é significativa e custa poder.
+
+Há evidência de uma relação de nível, mas ela é moderada: vem do teste $F$ a 5% e não é confirmada pelo teste $t$.
+
+**Comparação com PSS.** No `r A$nome_pss`, o $F$ e o $t$ do caso 3 rejeitam com folga. A conclusão, portanto, depende das defasagens, e o artigo mostra o mesmo. Em PSS o teste é feito num UECM com a mesma ordem $p$ para todas as variáveis, sem as defasagens de $\Delta Prod$, e a tabela seguinte replica a Tabela II do artigo (os valores publicados coincidem com os replicados nas duas casas decimais reportadas):
+
+```{r}
+p2 <- A$tab_pss2[, c("p", "F_IV", "F_V", "t_V", "F_III", "t_III")]
+names(p2) <- c("$p$", "$F_{IV}$", "$F_V$", "$t_V$", "$F_{III}$", "$t_{III}$")
+tab(p2, "Replicação da Tabela II de PSS (2001): UECM com ordem comum $p$, com tendência (casos IV e V) e sem (caso III).", digits = 2)
+```
+
+Sem tendência, com $p = 4$ o $F_{III}$ é inconclusivo; com $p = 5$ e $p = 6$, rejeita. O modelo do BIC, com poucas defasagens, se parece com o caso $p = 4$ do artigo. PSS preferem $p$ alto por prudência quanto à autocorrelação. No modelo desta lista a autocorrelação não aparece, mas o resultado do teste é mais fraco.
+
+## Questão A.4. Relação de longo prazo e velocidade de ajuste
+
+### (a) Multiplicadores de longo prazo
+
+```{r}
+l1 <- data.frame(Termo = c("Constante", "Prod", "UR", "Wedge", "Union"),
+                 A$lr[, 2:5], A$lr_pss[, 2:3],
+                 artigo = A$artigo$theta[c("Intercepto", "Prod", "UR", "Wedge", "Union")],
+                 ep_art = A$artigo$ep[c("Intercepto", "Prod", "UR", "Wedge", "Union")])
+l1[[5]] <- fp(l1[[5]])
+names(l1) <- c("Termo", "$\\widehat\\theta$", "Erro-padrão", "$t$", "p-valor", "$\\widehat\\theta$ (6,0,5,4,5)", "E.p.", "$\\widehat\\theta$ (artigo)", "E.p. (artigo)")
+tab(l1, paste0("Multiplicadores de longo prazo, $\\theta = -\\pi_q/\\pi_y$ (erros-padrão pelo método delta): ", A$nome,
+               ", o ARDL(6,0,5,4,5) reestimado e os valores publicados em PSS (2001, eq. 31)."))
+```
+
+A relação de nível estimada é
+
+$$
+w_t = `r f(lr("(Intercept)"), 3)` + `r f(lr("Prod"), 3)`\, Prod_t `r f(lr("UR"), 3)`\, UR_t `r f(lr("Wedge"), 3)`\, Wedge_t + `r f(lr("Union"), 3)`\, Union_t + \widehat{ECT}_t .
+$$
+
+### (b) Sinais e elasticidade unitária
+
+- **Produtividade ($+$).** No longo prazo, o salário real acompanha a produtividade: é o que mantém estável a parcela dos salários na renda. É o coeficiente estimado com mais precisão.
+- **Desemprego ($-$).** Mais desemprego enfraquece a posição dos trabalhadores na negociação, como na curva de salários. O sinal é o esperado, mas o coeficiente não é significativo ($p = `r fp(lr("UR", "Pr(>|t|)"))`$).
+- **Cunha ($-$).** Parte do aumento da cunha entre o salário pago pela firma e o recebido pelo trabalhador recai sobre o salário real. Significativo só a 10% ($p = `r fp(lr("Wedge", "Pr(>|t|)"))`$).
+- **Sindicalização ($+$).** Mais densidade sindical, mais poder de barganha e salário maior. Significativo a 5% ($p = `r fp(lr("Union", "Pr(>|t|)"))`$), com a ressalva de que a série só varia até 1980.
+
+Os sinais são os mesmos de PSS. As magnitudes de `UR`, `Wedge` e `Union` são cerca de metade das do modelo de PSS: os multiplicadores de longo prazo são sensíveis à escolha das defasagens. O ARDL(6,0,5,4,5) reestimado fica muito próximo dos valores publicados.
+
+**Teste de elasticidade unitária.** $H_0$: $\theta_{Prod} = 1$; $H_1$: $\theta_{Prod} \ne 1$. Estatística $t = (\widehat\theta_{Prod} - 1)/\mathrm{ep}(\widehat\theta_{Prod})$, com o erro-padrão do método delta:
+
+$$
+t = \frac{`r f(A$unit[["theta"]], 3)` - 1}{`r f(A$unit[["ep"]], 3)`} = `r f(A$unit[["t"]], 2)`, \qquad p = `r fp(A$unit[["p"]])` \ (`r A$unit[["gl"]]` \text{ graus de liberdade}).
+$$
+
+Não se rejeita $H_0$: a elasticidade do salário real em relação à produtividade não difere de um. No modelo de PSS a conclusão é a mesma ($\widehat\theta_{Prod} = `r f(A$unit_pss[["theta"]], 3)`$, $t = `r f(A$unit_pss[["t"]], 2)`$, $p = `r fp(A$unit_pss[["p"]])`$), e o artigo chega a ela também. A ressalva é que a distribuição $t$ usual para $\widehat\theta$ supõe regressores fracamente exógenos (Questão A.5).
+
+### (c) RECM e meia-vida
+
+```{r}
+rc <- cbind(Termo = rownames(A$recm), A$recm); rc[[5]] <- fp(rc[[5]])
+names(rc) <- c("Termo", "Coeficiente", "Erro-padrão", "$t$", "p-valor")
+tab(rc, paste0("Modelo de correção de erros restrito (RECM) do ", A$nome, ", caso 3. A variável dependente é $\\Delta w_t$."))
+```
+
+- **Sinal.** $\widehat\pi_y = `r f(A$piy, 3)`$ é negativo: quando o salário está acima do nível de longo prazo, ele cai no trimestre seguinte. É o sinal que a correção de erros exige.
+- **Magnitude.** Está entre $-1$ e $0$: o ajuste é monótono, sem ultrapassar o equilíbrio. A cada trimestre, fecha-se cerca de `r f(-100 * A$piy, 0)`% do desequilíbrio.
+- **Meia-vida.** $h = \ln(0{,}5)/\ln(1 + \widehat\pi_y) = \ln(0{,}5)/\ln(`r f(1 + A$piy, 3)`) = `r f(A$meia_vida, 1)`$ trimestres. Metade de um desvio some em cerca de um ano.
+- **Comparação.** No modelo de PSS reestimado, $\widehat\pi_y = `r f(A$piy_pss, 3)`$ e a meia-vida é de `r f(A$meia_vida_pss, 1)` trimestres; com o valor publicado, $`r f(A$artigo$piy, 3)`$, é de `r f(log(0.5) / log(1 + A$artigo$piy), 1)` trimestres.
+
+O $t$ do termo `ect` na tabela do RECM não deve ser comparado com a distribuição $t$ usual: sob $H_0$ não há relação de nível, e a distribuição não é padrão. A significância de $\pi_y$ é a do teste $t$ da Questão A.3, que foi inconclusivo.
+
+## Questão A.5. Exogeneidade fraca dos regressores
+
+### (a) Termo de correção de erros
+
+$\widehat{ECT}_t = w_t - \widehat\theta' q_t$, com os $\widehat\theta$ da Questão A.4. A constante fica de fora, porque é absorvida pelo intercepto de cada equação.
+
+```{r, fig.cap = "Desvio do salário real em relação ao nível de longo prazo estimado.", out.width = "75%"}
+include_graphics(fig("a5_ect"))
+```
+
+### (b) Equações marginais
+
+Para cada regressor, estima-se a equação do enunciado e testa-se $H_0$: $\lambda_j = 0$ (o regressor não reage ao desequilíbrio; é fracamente exógeno) contra $H_1$: $\lambda_j \ne 0$, pelo teste $t$.
+
+**Escolha de $k$.** $k = `r A$k_exo`$. Um modelo com 4 defasagens em nível, que é o $p$ do ARDL, tem 3 defasagens em diferença, e esse é também o valor que o AIC escolhe num VAR das cinco diferenças (o HQ escolhe `r A$k_var[["HQ(n)"]]` e o BIC, `r A$k_var[["SC(n)"]]`). Por causa da heterocedasticidade, o teste é repetido com erros-padrão robustos (HC1), e a tabela de sensibilidade o repete para $k = 1, \dots, 4$.
+
+```{r}
+e1 <- A$tab_exo[, c("equacao", "lambda", "ep", "t", "p", "t_hc", "p_hc", "bg4_p", "decisao_5")]
+e1$p <- fp(e1$p); e1$p_hc <- fp(e1$p_hc); e1$bg4_p <- fp(e1$bg4_p)
+names(e1) <- c("Equação", "$\\widehat\\lambda_j$", "Erro-padrão", "$t$", "p-valor", "$t$ (HC1)", "p (HC1)", "BG(4), p", "Decisão a 5%")
+tab(e1, paste0("Teste de exogeneidade fraca com $k = ", A$k_exo, "$. A primeira linha, a equação de $\\Delta w$, entra só para comparação."))
+```
+
+```{r}
+s <- A$tab_exo_sens
+s2 <- reshape(s[, c("equacao", "k", "t")], idvar = "equacao", timevar = "k", direction = "wide")
+sp <- reshape(s[, c("equacao", "k", "p")], idvar = "equacao", timevar = "k", direction = "wide")
+s3 <- data.frame(Equação = s2$equacao)
+for (k in 1:4) s3[[paste0("$k=", k, "$")]] <- sprintf("%s (%s)", f(s2[[paste0("t.", k)]], 2), fp(sp[[paste0("p.", k)]]))
+tab(s3, "Sensibilidade a $k$: estatística $t$ de $\\widehat\\lambda_j$, com o p-valor entre parênteses.")
+```
+
+### (c) Algum regressor viola a exogeneidade fraca?
+
+**Sim: a cunha.** Na equação de $\Delta Wedge$, $\widehat\lambda = `r f(ex("Wedge", "lambda"), 3)`$, com $t = `r f(ex("Wedge", "t"), 2)`$ ($p = `r fp(ex("Wedge", "p"))`$); com erros robustos, $t = `r f(ex("Wedge", "t_hc"), 2)`$ ($p = `r fp(ex("Wedge", "p_hc"))`$). O resultado se mantém para $k = 1$, 2 e 3 e enfraquece em $k = 4$. A cunha reage ao desequilíbrio do salário.
+
+Os demais:
+
+- **`Prod`.** Fica no limite: $t = `r f(ex("Prod", "t"), 2)`$, $p = `r fp(ex("Prod", "p"))`$. Não se rejeita a 5%, mas se rejeitaria a 10%, e só com $k = 3$.
+- **`UR`.** Não rejeita para nenhum $k$.
+- **`Union`.** Não rejeita, mas o teste não é informativo: a variável dependente é zero de 1981 em diante.
+
+### (d) Consequências e abordagem mais adequada
+
+**Consequências.** O ARDL de uma equação condiciona em $q_t$ e trata a equação de $w$ como a única em que o desequilíbrio aparece. Se a cunha também reage, essa hipótese falha, e:
+
+- **Questão A.3.** Os limites do *bounds test* foram derivados sem retroalimentação do nível de $y$ para $\Delta q$. Com retroalimentação, eles não são os valores críticos corretos. A evidência de relação de nível, que já era moderada, fica mais fraca.
+- **Questão A.4.** A inferência sobre $\theta$ usa só a equação de $w$ e descarta a informação da equação da cunha, que também contém $\theta$. As estimativas e os erros-padrão do método delta deixam de ter a distribuição usual: o teste de elasticidade unitária e os p-valores dos multiplicadores são só indicativos.
+- **Velocidade de ajuste.** $\widehat\pi_y$ mede apenas o ajuste do salário. Na forma reduzida, sem os regressores contemporâneos, o salário quase não reage ($\widehat\lambda = `r f(ex("w", "lambda"), 3)`$, $p = `r fp(ex("w", "p"))`$), e a cunha reage: boa parte da correção do desequilíbrio passa por ela. A meia-vida da Questão A.4 não descreve o sistema.
+
+**Abordagem mais adequada.** Um sistema: um VECM com as cinco variáveis, estimado pelo procedimento de Johansen. Ele permite que todas as variáveis reajam ao desequilíbrio, testa o número de relações de cointegração, que pode ser maior que um (o ARDL supõe no máximo uma) e testa a exogeneidade fraca em conjunto, por razão de verossimilhança sobre $\alpha$. Se o teste confirmar que só algumas variáveis são fracamente exógenas, pode-se condicionar apenas nelas. É o caminho da Parte B.
+
+# Parte B. VAR, VECM e SVAR: mercado de trabalho canadense
+
+Banco `Canada` (pacote `vars`), trimestral, 1980T1–2000T4, `r B$T_total` observações. `prod`, `e` e `rw` estão em $100 \times \log$, de modo que uma unidade é cerca de 1%; `U` está em pontos percentuais.
+
+```{r, fig.cap = "Séries em nível (linha de cima) e em primeira diferença (linha de baixo).", out.width = "95%"}
+include_graphics(fig("b1_series"))
+```
+
+## Questão B.1. Especificação
+
+### (a) Ordem de integração
+
+Mesmos testes e mesma lógica da Questão A.1: ADF (BIC, máximo de Schwert de `r B$pmax`), PP e KPSS. No nível, constante e tendência para `prod`, `e` e `rw`, que crescem; só constante para `U`, que é uma taxa. Na diferença, só constante.
+
+```{r}
+t1 <- B$tab_raiz
+names(t1) <- c("Série", "Transf.", "Teste", "Determinísticos", "Estatística", "Crítico 5%", "Defas.", "Decisão")
+tab(t1, "Testes de raiz unitária (ADF e PP: $H_0$ raiz unitária; KPSS: $H_0$ estacionária).", pequeno = 8)
+```
+
+- **`prod` e `e` são I(1).** Os três testes concordam no nível e na diferença.
+- **`U` é I(1).** ADF e PP não rejeitam a raiz unitária no nível, e a diferença é estacionária nos três testes. O KPSS não rejeita a estacionariedade no nível, mas com 84 observações de uma série muito persistente ele tem pouco poder.
+- **`rw` é I(1), com ressalva.** O nível tem raiz unitária nos três testes. Na diferença, o PP rejeita a raiz unitária, mas o ADF não rejeita e o KPSS rejeita a estacionariedade: o crescimento do salário real cai ao longo da amostra. Com as defasagens fixas de Pfaff (2008), usadas no script de aula, o ADF de $\Delta rw$ também fica perto do crítico. Seguimos a literatura e tratamos `rw` como I(1); a tendência incluída na relação de cointegração acomoda essa mudança de ritmo.
+
+As quatro séries são tratadas como I(1). Um VAR em diferenças só seria adequado se não houvesse cointegração; é o que o item (b) testa.
+
+### (b) Cointegração: procedimento de Johansen
+
+**Defasagens.** No VAR em nível com constante e tendência, o BIC indica $p = `r B$sel[["SC(n)"]]`$, o HQ $p = `r B$sel[["HQ(n)"]]`$, e o AIC e o FPE $p = `r B$sel[["AIC(n)"]]`$. O desempate é pela autocorrelação dos resíduos:
+
+```{r}
+dp <- B$diag_p; names(dp) <- c("$p$", "Portmanteau ajustado (16), p", "Breusch-Godfrey (4), p", "Edgerton-Shukur (4), p")
+tab(dp, "p-valores dos testes de autocorrelação dos resíduos do VAR($p$) em nível.")
+```
+
+Com $p = 1$ e $p = 2$, o Breusch-Godfrey rejeita a ausência de autocorrelação; com $p = 3$, nenhum teste rejeita. Usa-se $p = `r B$p`$, o que dá 2 defasagens em diferença no VECM.
+
+**Termos determinísticos.** Constante irrestrita e tendência linear restrita à relação de cointegração. Três das quatro séries têm tendência, e não há razão para que as tendências se cancelem na combinação de longo prazo. O teste de razão de verossimilhança de $H_0$: o coeficiente da tendência no vetor é zero dá $\chi^2(1) = `r f(B$lr_tend[["estat"]], 2)`$, $p = `r fp(B$lr_tend[["p"]])`$: rejeita-se a exclusão da tendência.
+
+**Hipóteses.** Traço: $H_0$: posto $\le r$ contra $H_1$: posto $\gt r$. Autovalor máximo: $H_0$: posto $= r$ contra $H_1$: posto $= r + 1$. Os testes são sequenciais a partir de $r = 0$, e o posto é o primeiro $r$ não rejeitado.
+
+```{r}
+j <- B$tab_johansen; names(j) <- c("Teste", "$H_0$", "Estatística", "Crítico 10%", "Crítico 5%", "Crítico 1%", "Decisão a 5%")
+tab(j, "Teste de Johansen ($K = 3$, tendência restrita à relação de cointegração).", digits = 2)
+```
+
+**O posto é $r = 1$, e os dois testes concordam.** Ambos rejeitam $r = 0$, inclusive a 1%, e não rejeitam $r \le 1$. Há uma relação de cointegração e, portanto, três tendências estocásticas comuns. A forma reduzida adequada é o VECM com $r = 1$. O resultado se mantém com $K = 2$ e $K = 4$; com a constante restrita em vez da tendência, também dá $r = 1$ para $K = 3$ e $K = 4$, e só muda para $r = 2$ com $K = 2$, a ordem que deixa autocorrelação nos resíduos.
+
+### (c) VAR($p$), autovalores e diagnóstico
+
+O VAR(`r B$p`) em nível, com constante e tendência, tem `r length(B$raizes)` autovalores na matriz companheira $F$. Os módulos são:
+
+`r paste(f(B$raizes, 3), collapse = "; ")`.
+
+**O que indicam.** Todos são menores que um: o VAR estimado é estável, os coeficientes da representação VMA($\infty$) convergem para zero e as funções impulso-resposta voltam a zero. O maior, porém, é `r f(max(B$raizes), 3)`, muito perto de um, e é um par complexo: os choques se dissipam devagar e com oscilação. Isso é coerente com o item (b). Com quatro variáveis I(1) e $r = 1$, o sistema verdadeiro teria três raízes unitárias; o VAR irrestrito as estima um pouco abaixo de um, porque o MQO é viesado para baixo perto da raiz unitária e a tendência determinística absorve parte da persistência.
+
+```{r}
+d <- B$tab_diag; d$p <- fp(d$p); names(d) <- c("Teste", "$H_0$", "Estatística", "p-valor", "Decisão a 5%")
+tab(d, "Diagnóstico dos resíduos do VAR(3).", digits = 2)
+```
+
+- **Autocorrelação.** Nenhum dos três testes rejeita.
+- **Normalidade.** O Jarque-Bera multivariado não rejeita, nem seus componentes de assimetria e curtose; os testes por equação também não (menor p-valor: `r fp(min(B$tab_diag_uni$jb_p))`).
+- **Heterocedasticidade.** O ARCH-LM multivariado não rejeita; por equação, o menor p-valor é `r fp(min(B$tab_diag_uni$arch_p))`.
+
+Os resíduos se comportam como ruído branco gaussiano homocedástico. O modelo está bem especificado.
+
+### (d) Consequências para os intervalos das funções impulso-resposta
+
+- **Autocorrelação.** É a violação mais grave. Com defasagens da variável dependente entre os regressores, erros autocorrelacionados tornam o MQO inconsistente. O problema não fica só nos intervalos: as próprias respostas estimadas ficam viesadas, e os intervalos, centrados no lugar errado. O bootstrap que reamostra os resíduos como se fossem independentes também deixa de valer. A correção é na especificação: mais defasagens.
+- **Heterocedasticidade.** O MQO continua consistente, e as respostas pontuais também. Os erros-padrão assintóticos usuais e o bootstrap de resíduos i.i.d. ficam errados, em geral estreitos demais, e a cobertura dos intervalos fica abaixo da nominal. A correção é usar covariância robusta ou um bootstrap que preserve a heterocedasticidade, como o *wild bootstrap*.
+- **Não normalidade.** É a menos grave. Assintoticamente os estimadores continuam normais, e a estimação passa a ser de quase-máxima verossimilhança. Em amostras pequenas, intervalos baseados na normalidade dos erros, analíticos ou por simulação de Monte Carlo com erros normais, ficam imprecisos. O bootstrap que reamostra os resíduos observados reproduz a distribuição empírica e lida bem com isso.
+
+Nesta aplicação nenhuma das três hipóteses é rejeitada, e o bootstrap de resíduos da Questão B.4 é adequado. A ressalva que resta é a persistência: com raízes perto de um e 84 observações, os intervalos percentis podem ter cobertura abaixo da nominal nos horizontes longos.
+
+## Questão B.2. VECM e causalidade de Granger
+
+### (a) Relação de cointegração
+
+Com $r = 1$, o vetor é único a menos de escala. Normaliza-se no salário real, para ler a relação como uma equação de salários, como no script de aula:
+
+$$
+\widehat{ECT}_t = rw_t + `r f(B$beta[[2]], 3)`\, prod_t `r f(B$beta[[3]], 3)`\, e_t + `r f(B$beta[[4]], 3)`\, U_t `r f(B$beta[[5]], 3)`\, t ,
+$$
+
+ou, isolando o salário,
+
+$$
+rw_t = `r f(-B$beta[[2]], 3)`\, prod_t + `r f(-B$beta[[3]], 3)`\, e_t `r f(-B$beta[[4]], 3)`\, U_t + `r f(-B$beta[[5]], 3)`\, t + \widehat{ECT}_t .
+$$
+
+- **Desemprego ($-$).** Um ponto percentual a mais de desemprego está associado a um salário real cerca de `r f(B$beta[[4]], 1)`% menor no longo prazo. É o sinal da curva de salários.
+- **Tendência ($+$).** Cerca de `r f(-B$beta[[5]], 2)`% por trimestre: capta o crescimento tendencial do salário real.
+- **Produtividade ($-$).** O sinal é contrário ao esperado. Com a tendência no vetor, o crescimento comum de salário e produtividade fica com a tendência, e o coeficiente de `prod` mede só os desvios em torno dela.
+- **Emprego.** Praticamente zero.
+
+O `cajorls` não fornece erros-padrão de $\widehat\beta$, de modo que a significância individual não é avaliada aqui; o único teste feito sobre $\beta$ é o da tendência, que é significativa. Na normalização em `prod`, que é a de Pfaff (2008), o mesmo vetor é (`r paste(f(B$beta_prod, 3), collapse = "; ")`), na ordem (prod, e, U, rw, tendência).
+
+```{r, fig.cap = "Relação de cointegração estimada.", out.width = "75%"}
+include_graphics(fig("b2_ect"))
+```
+
+O termo de correção de erros tem um desvio grande no início da amostra, de 1980 a 1982, e oscila em torno de zero depois, com ciclos longos. O ajuste é lento, o que combina com os $\widehat\alpha$ pequenos do item (b).
+
+### (b) Velocidades de ajuste
+
+$H_0$: $\alpha_i = 0$ (a variável não reage ao desequilíbrio) contra $H_1$: $\alpha_i \ne 0$, pelo teste $t$ em cada equação do VECM.
+
+```{r}
+a <- B$tab_alpha; a$p <- fp(a$p); a$LR <- B$lr_alpha$LR; a$pLR <- fp(B$lr_alpha$p)
+a <- a[, c("equacao", "alpha", "ep", "t", "p", "LR", "pLR", "decisao_5")]
+names(a) <- c("Equação", "$\\widehat\\alpha$", "Erro-padrão", "$t$", "p-valor", "LR $\\chi^2(1)$", "p (LR)", "Decisão a 5%")
+tab(a, "Coeficientes de ajuste, com o teste $t$ por equação e o teste LR de Johansen de $H_0$: $\\alpha_i = 0$.")
+```
+
+- **O salário real corrige o desequilíbrio.** $\widehat\alpha_{rw} = `r f(al("rw", "alpha"), 3)`$, com $t = `r f(al("rw", "t"), 2)`$. O sinal é negativo, como a correção exige: salário acima do nível de longo prazo cai nos trimestres seguintes, cerca de `r f(-100 * al("rw", "alpha"), 1)`% do desvio por trimestre.
+- **O emprego reage, no limite.** $\widehat\alpha_e = `r f(al("e", "alpha"), 3)`$, com $t = `r f(al("e", "t"), 2)`$ e $p = `r fp(al("e", "p"))`$. Pelo teste LR do sistema, $p = `r fp(B$lr_alpha$p[B$lr_alpha$variavel == "e"])`$: significativo a 10%, não a 5%.
+- **Produtividade e desemprego não reagem.**
+
+O ajuste ocorre pelo salário, o que sustenta a leitura da relação como uma equação de salários.
+
+### (c) Causalidade de curto e de longo prazo
+
+Na equação de $\Delta y$ do VECM, com duas defasagens em diferença:
+
+- **Curto prazo.** $H_0$: os coeficientes de $\Delta z_{t-1}$ e $\Delta z_{t-2}$ são zero. Teste $F$ com 2 restrições.
+- **Longo prazo.** $H_0$: $\alpha_y = 0$. Teste $t$.
+
+```{r}
+cz <- B$tab_caus; cz$p_curto <- fp(cz$p_curto); cz$p_longo <- fp(cz$p_longo); cz$p_conjunto <- fp(cz$p_conjunto)
+cz$par <- gsub("->", "$\\\\to$", cz$par)
+names(cz) <- c("$z \\to y$", "$F$ (curto prazo)", "p-valor", "$t$ de $\\alpha_y$ (longo prazo)", "p-valor", "$F$ conjunto", "p-valor")
+tab(cz, "Causalidade de Granger no VECM. A última coluna testa as duas hipóteses em conjunto.", digits = 2)
+```
+
+```{r}
+dec <- function(p) ifelse(p < 0.05, "rejeita-se", "não se rejeita")
+```
+
+- **$e \to U$.** Curto prazo: `r dec(ca("e -> U", "p_curto"))` $H_0$ ($F = `r f(ca("e -> U", "F_curto"), 2)`$). Longo prazo: `r dec(ca("e -> U", "p_longo"))` ($t = `r f(ca("e -> U", "t_longo"), 2)`$). O emprego antecipa o desemprego só pela dinâmica de curto prazo.
+- **$U \to e$.** Curto prazo: `r dec(ca("U -> e", "p_curto"))` ($F = `r f(ca("U -> e", "F_curto"), 2)`$). Longo prazo: `r dec(ca("U -> e", "p_longo"))`, no limite ($t = `r f(ca("U -> e", "t_longo"), 2)`$, $p = `r fp(ca("U -> e", "p_longo"))`$).
+- **$prod \to rw$.** Curto prazo: `r dec(ca("prod -> rw", "p_curto"))` ($F = `r f(ca("prod -> rw", "F_curto"), 2)`$). Longo prazo: `r dec(ca("prod -> rw", "p_longo"))`, com folga ($t = `r f(ca("prod -> rw", "t_longo"), 2)`$).
+- **$rw \to prod$.** Não se rejeita em nenhum dos dois canais.
+
+### (d) Interpretação e relação com a exogeneidade fraca
+
+**Interpretação.**
+
+- **Emprego e desemprego.** No curto prazo a causalidade vai do emprego para o desemprego, e não o contrário. Variações do emprego, que refletem a demanda por trabalho, aparecem no desemprego nos trimestres seguintes; o desemprego passado não ajuda a prever o emprego além do que o próprio emprego já informa.
+- **Produtividade e salário.** A relação é de longo prazo e tem uma só direção. O salário real responde ao desvio em relação ao nível determinado pela produtividade, pelo desemprego e pela tendência, mas as variações trimestrais da produtividade não ajudam a prevê-lo. A produtividade não responde ao salário em nenhum canal: ela se comporta como a tendência estocástica exógena do sistema, o que é coerente com tratá-la como tecnologia.
+
+**Por que a causalidade de longo prazo coincide com a exogeneidade fraca.** As duas são a mesma restrição: $\alpha_y = 0$. Se $\alpha_y = 0$, o termo de correção de erros não entra na equação de $\Delta y$: os níveis das outras variáveis não ajudam a prever $y$ (não há causalidade de longo prazo), e a equação de $y$ não contém informação sobre $\beta$, de modo que se pode condicionar em $y$ sem perder nada na estimação de $\beta$, que é a definição de exogeneidade fraca para os parâmetros de longo prazo. Uma ressalva: o termo de correção de erros contém todas as variáveis. Rejeitar $\alpha_y = 0$ mostra que o desequilíbrio do sistema antecipa $y$; atribuir isso a uma variável $z$ específica supõe que $z$ entra de fato no vetor de cointegração.
+
+## Questão B.3. Identificação recursiva
+
+### (a) Por que a forma estrutural não é recuperável sem restrições
+
+A forma reduzida estima os $A_i$ e a matriz $\Sigma$. A forma estrutural tem, além da dinâmica, as matrizes $B$ e $D$. A ligação entre as duas é $\Sigma = B^{-1} D (B^{-1})'$.
+
+- $\Sigma$ é simétrica e tem $n(n+1)/2$ elementos distintos: 10, com $n = 4$.
+- $B$, com diagonal unitária, tem $n^2 - n = 12$ elementos livres, e $D$ tem $n = 4$: são 16 incógnitas.
+
+São 10 equações para 16 incógnitas. Infinitas combinações de $B$ e $D$ geram a mesma $\Sigma$ e, portanto, a mesma verossimilhança: os dados não distinguem entre elas. Conhecido $B$, o resto se recupera ($\Gamma_i = B A_i$); o problema está todo nos efeitos contemporâneos.
+
+### (b) A matriz $B$ e a contagem das restrições
+
+Faltam $16 - 10 = n(n-1)/2 = 6$ restrições. A ordenação $(prod, e, U, rw)$ diz que cada variável só é afetada no trimestre pelas que vêm antes dela, o que zera os elementos acima da diagonal:
+
+$$
+B = \begin{pmatrix}
+1 & 0 & 0 & 0 \\
+b_{21} & 1 & 0 & 0 \\
+b_{31} & b_{32} & 1 & 0 \\
+b_{41} & b_{42} & b_{43} & 1
+\end{pmatrix}.
+$$
+
+São exatamente 6 zeros: $b_{12} = b_{13} = b_{14} = 0$ (a produtividade não responde no trimestre a nenhuma outra), $b_{23} = b_{24} = 0$ (o emprego só responde à produtividade) e $b_{34} = 0$ (o desemprego não responde ao salário). O modelo é exatamente identificado. Como o esquema é recursivo, a condição de posto também vale, e a solução é a decomposição de Cholesky de $\Sigma$.
+
+### (c) Estimação e efeitos contemporâneos
+
+```{r}
+bh <- B$B_hat; se <- B$B_se
+m <- matrix("", 4, 4, dimnames = dimnames(bh))
+for (i in 1:4) for (jj in 1:4) m[i, jj] <- if (i == jj) "1" else if (i < jj) "0" else sprintf("%s (%s)", f(bh[i, jj], 3), f(se[i, jj], 3))
+tab(data.frame(Equação = rownames(m), m, check.names = FALSE), "Matriz $\\widehat B$, com erros-padrão entre parênteses. A linha é a equação; a coluna, a variável que afeta.")
+```
+
+Como $B x_t$ fica do lado esquerdo, o efeito contemporâneo de $x_j$ sobre $x_i$ é $-\widehat b_{ij}$:
+
+```{r}
+ef <- data.frame(
+  Efeito = c("prod $\\to$ e", "prod $\\to$ U", "e $\\to$ U", "prod $\\to$ rw", "e $\\to$ rw", "U $\\to$ rw"),
+  v = -c(bh[2, 1], bh[3, 1], bh[3, 2], bh[4, 1], bh[4, 2], bh[4, 3]),
+  ep = c(se[2, 1], se[3, 1], se[3, 2], se[4, 1], se[4, 2], se[4, 3]))
+ef$t <- ef$v / ef$ep; ef$sig <- ifelse(abs(ef$t) > 1.96, "sim", "não")
+names(ef) <- c("Efeito no trimestre", "$-\\widehat b_{ij}$", "Erro-padrão", "$t$", "Significativo a 5%")
+tab(ef, "Efeitos contemporâneos implicados por $\\widehat B$.")
+```
+
+**O desemprego no trimestre.**
+
+- **Ao emprego.** $-\widehat b_{32} = `r f(-bh[3, 2], 3)`$: um aumento de 1% no emprego reduz a taxa de desemprego em cerca de `r f(bh[3, 2], 2)` ponto percentual no mesmo trimestre. É o único efeito contemporâneo significativo do sistema ($t = `r f(-bh[3, 2] / se[3, 2], 1)`$). O efeito é menor que um porque parte do emprego novo vem de fora da força de trabalho.
+- **À produtividade.** $-\widehat b_{31} = `r f(-bh[3, 1], 3)`$: pequeno e não significativo. Dado o emprego, a produtividade não move o desemprego no trimestre.
+
+Os demais efeitos não são significativos: o emprego não responde à produtividade no trimestre, e o salário real não responde a nenhuma das três variáveis. A dependência contemporânea do sistema se resume à relação entre emprego e desemprego.
+
+### (d) As três matrizes de covariância
+
+```{r}
+mm <- function(M, d = 4) data.frame(` ` = rownames(M), apply(M, 2, f, d), check.names = FALSE)
+tab(mm(B$Sigma_hat), "(i) $\\widehat\\Sigma$: covariância dos resíduos da forma reduzida.")
+tab(mm(B$Sigma_imp), "(ii) $\\widehat B^{-1} \\widehat D (\\widehat B^{-1})'$: covariância da forma reduzida implícita no modelo estrutural.")
+tab(mm(B$D_hat), "(iii) $\\widehat D$: covariância dos choques estruturais.")
+```
+
+**Por que (i) e (ii) coincidem.** O modelo é exatamente identificado: 10 parâmetros livres, os 6 $b_{ij}$ e os 4 elementos de $D$, para os 10 elementos distintos de $\Sigma$. Com tantos parâmetros quanto momentos, o modelo estrutural reproduz $\widehat\Sigma$ exatamente; a maior diferença entre as duas matrizes é da ordem de $10^{-`r ceiling(-log10(B$dif_sigma))`}$, erro numérico. O modelo estrutural é uma reparametrização da forma reduzida e não impõe nenhuma restrição testável. Por isso o pacote avisa que não há teste de sobreidentificação.
+
+**Como a estrutura de (i) e de (iii) afeta as IRF e a FEVD.**
+
+- **(i) não é diagonal.** Os erros da forma reduzida são correlacionados; a correlação entre os de `e` e os de `U` é `r f(B$cor_res["e", "U"], 2)`. Não faz sentido perguntar o que acontece quando só $e_{e,t}$ se move, porque nos dados ele se move junto com $e_{U,t}$. Uma resposta a um erro da forma reduzida mistura vários choques, e a variância do erro de previsão teria termos de covariância que não pertencem a nenhuma variável.
+- **(iii) é diagonal.** Os choques estruturais são não correlacionados por construção. Pode-se mover um de cada vez, e a resposta tem interpretação *ceteris paribus*. A variância do erro de previsão vira uma soma de parcelas, uma por choque, sem termos cruzados, e a FEVD soma 100%.
+- **A diagonal de (iii) dá a escala.** Os desvios-padrão dos choques são `r paste(sprintf("%s (%s)", f(B$dp_choques, 3), names(B$dp_choques)), collapse = ", ")`. São o tamanho do impulso nas IRF da Questão B.4.
+
+O custo é que a passagem de (i) para (iii) depende das 6 restrições, que os dados não podem testar. A Questão B.5 mostra o quanto isso importa.
+
+## Questão B.4. Funções impulso-resposta
+
+### (a) Respostas aos quatro choques
+
+Respostas estruturais em `r B$H` trimestres, com intervalos de 95% obtidos por bootstrap dos resíduos (`r format(B$runs, big.mark = ".")` replicações, intervalo percentil, semente fixa). O horizonte é longo porque o sistema é muito persistente (Questão B.1c).
+
+```{r, fig.cap = "Funções impulso-resposta estruturais (ordenação prod, e, U, rw). Cada linha é uma variável que responde; cada coluna, um choque. Faixa: intervalo de 95% por bootstrap."}
+include_graphics(fig("b4_irf"))
+```
+
+**Magnitude do choque: um desvio-padrão.** O impacto é $\widehat B^{-1} \widehat D^{1/2}$, e não $\widehat B^{-1}$. Confere-se na diagonal: a resposta de `prod` ao próprio choque em $h = 0$ é `r f(B$impacto[1, 1], 3)`, igual ao desvio-padrão do choque de produtividade. Para obter a resposta a um choque de uma unidade, divide-se a coluna pelo desvio-padrão do choque correspondente.
+
+### (b) Resposta do desemprego
+
+```{r}
+u <- B$tab_irf_U; u$choque <- ifelse(u$choque == "prod", "produtividade", "emprego")
+names(u) <- c("Choque", "$h$", "Resposta de U", "Limite inferior", "Limite superior", "Zero fora do intervalo")
+tab(u, "Resposta do desemprego (em pontos percentuais) a choques de um desvio-padrão.")
+```
+
+**Ao choque de produtividade.**
+
+- No impacto, praticamente zero (`r f(iu("prod", 0), 3)`), como impõe a estimativa de $b_{31}$.
+- Depois o desemprego cai de forma gradual. O ponto mais baixo é no trimestre `r B$pico_U["prod", "h"]`, com `r f(B$pico_U["prod", "valor"], 2)` ponto percentual.
+- O intervalo exclui o zero em torno de $h = 4$ a $h = 8$. A resposta volta a zero depois de cerca de cinco anos.
+- Um choque positivo de produtividade reduz o desemprego, com defasagem de um a dois anos: o emprego responde aos poucos (painel `prod` $\to$ `e`).
+
+**Ao choque de emprego.**
+
+- No impacto, o desemprego cai `r f(-iu("e", 0), 2)` ponto percentual, e o efeito é significativo.
+- A queda se aprofunda até o trimestre `r B$pico_U["e", "h"]`, com `r f(B$pico_U["e", "valor"], 2)` ponto percentual, e é significativa até cerca de um ano.
+- Depois a resposta muda de sinal e fica levemente positiva entre dois e cinco anos, sem ser significativa, antes de voltar a zero. O efeito do choque de emprego é forte, imediato e transitório.
+
+Uma observação sobre os intervalos: em alguns painéis a resposta pontual fica perto da borda da faixa. O intervalo percentil não corrige o viés de pequena amostra dos coeficientes do VAR, que é relevante com raízes perto de um.
+
+## Questão B.5. Decomposição da variância e robustez à ordenação
+
+### (a) FEVD
+
+Horizontes de 1, 4, 8, 12, 20 e 40 trimestres: impacto, um, dois, três, cinco e dez anos.
+
+```{r}
+fe <- B$tab_fevd; names(fe) <- c("Variável", "$h$", "Choque prod", "Choque e", "Choque U", "Choque rw")
+tab(fe, "Decomposição da variância do erro de previsão (%), ordenação (prod, e, U, rw).", digits = 1)
+```
+
+### (b) O desemprego em horizontes longos
+
+Em 40 trimestres, a variância do erro de previsão do desemprego se divide em: produtividade, `r f(fv("U", 40, "prod"), 0)`%; emprego, `r f(fv("U", 40, "e"), 0)`%; salário real, `r f(fv("U", 40, "rw"), 0)`%; e o choque próprio, `r f(fv("U", 40, "U"), 0)`%.
+
+- **No curto prazo, o desemprego é emprego.** Em $h = 1$, os choques de emprego explicam `r f(fv("U", 1, "e"), 0)`% e o choque próprio, `r f(fv("U", 1, "U"), 0)`%; em um ano, o emprego chega a `r f(fv("U", 4, "e"), 0)`%.
+- **No longo prazo, pesam produtividade e salário.** Juntos, passam de `r f(fv("U", 4, "prod") + fv("U", 4, "rw"), 0)`% em um ano para `r f(fv("U", 40, "prod") + fv("U", 40, "rw"), 0)`% em dez. As parcelas se estabilizam a partir de três anos.
+- **O choque próprio pesa pouco.** Fica em torno de `r f(fv("U", 40, "U"), 0)`%.
+
+**Interpretação.** As flutuações de curto prazo do desemprego vêm da demanda por trabalho, captada pelo choque de emprego. A prazos longos, o desemprego é determinado sobretudo por choques de produtividade (tecnologia) e de salário real (formação de salários), que agem devagar, como mostram as IRF. Sobra pouco para um choque específico do desemprego, como variações da oferta de trabalho.
+
+### (c) Outra ordenação
+
+**Ordenação alternativa: (`r o2`).** Troca-se o emprego com o desemprego. É a troca que importa: os resíduos das duas equações têm correlação de `r f(B$cor_res["e", "U"], 2)`, e a ordenação decide a qual dos dois choques essa parte comum é atribuída. Agora o desemprego não responde ao emprego no trimestre, e o emprego responde ao desemprego. Como extremo, reporta-se também a ordem invertida, (`r paste(B$ord_inv, collapse = ", ")`).
+
+```{r}
+fu_ <- B$tab_fevd_U; names(fu_) <- c("Ordenação", "$h$", "Choque prod", "Choque e", "Choque U", "Choque rw")
+tab(fu_, "FEVD do desemprego (%) em três ordenações.", digits = 1)
+```
+
+```{r, fig.cap = "Respostas de U e de e aos choques de emprego e de desemprego nas duas ordenações. Linha cheia: (prod, e, U, rw). Linha tracejada: (prod, U, e, rw). Faixas de 95% por bootstrap.", out.width = "88%"}
+include_graphics(fig("b5_irf_ordenacao"))
+```
+
+**Comparação.**
+
+- **O que não muda.** As parcelas dos choques de produtividade e de salário real são idênticas nas duas primeiras ordenações (`r f(fu(o1, 40, "prod"), 0)`% e `r f(fu(o1, 40, "rw"), 0)`% em $h = 40$), e as respostas a esses choques também. A produtividade continua em primeiro e o salário em último; trocar a ordem dentro do bloco do meio não altera os choques das pontas.
+- **O que muda.** A divisão entre emprego e desemprego. Em $h = 1$, o choque de emprego explicava `r f(fu(o1, 1, "e"), 0)`% da variância do desemprego; na nova ordem, explica `r f(fu(o2, 1, "e"), 0)`%, e o choque próprio, `r f(fu(o2, 1, "U"), 0)`%. Em $h = 40$, o emprego cai de `r f(fu(o1, 40, "e"), 0)`% para `r f(fu(o2, 40, "e"), 0)`%, e o choque próprio sobe de `r f(fu(o1, 40, "U"), 0)`% para `r f(fu(o2, 40, "U"), 0)`%. A soma das duas parcelas é a mesma, `r f(fu(o1, 40, "e") + fu(o1, 40, "U"), 0)`%.
+- **Nas IRF.** A resposta de impacto do desemprego ao choque de emprego passa de `r f(B$impacto["U", "e"], 2)` para zero, por construção, e a do emprego ao choque de desemprego passa de zero para `r f(B$impacto_alt["e", "U"], 2)`. As trajetórias seguintes têm formato parecido, mas a magnitude e a persistência atribuídas a cada choque mudam.
+- **Na ordem invertida.** As parcelas de produtividade e salário mudam pouco, porque seus resíduos são quase não correlacionados com os demais; a divisão entre emprego e desemprego fica parecida com a da segunda ordenação.
+
+**Conclusão.** Os resultados sobre produtividade e salário real são robustos à ordenação. A afirmação de que o desemprego de curto prazo é explicado por choques de emprego não é: ela vem da hipótese de que o emprego não responde ao desemprego no trimestre. Os dados informam apenas que há um componente comum forte entre os dois, responsável por cerca de `r f(fu(o1, 40, "e") + fu(o1, 40, "U"), 0)`% da variância de longo prazo do desemprego; quem o nomeia é a restrição de identificação, que precisa ser defendida com argumento econômico, porque os dados não a testam.
+
+# Referências
+
+- BREITUNG, J.; BRÜGGEMANN, R.; LÜTKEPOHL, H. Structural vector autoregressive modeling and impulse responses. In: LÜTKEPOHL, H.; KRÄTZIG, M. (org.). *Applied Time Series Econometrics*. Cambridge: Cambridge University Press, 2004.
+- NATSIOPOULOS, K.; TZEREMES, N. ARDL bounds test for cointegration: replicating the Pesaran et al. (2001) results for the UK earnings equation using R. *Journal of Applied Econometrics*, v. 37, n. 5, p. 1079–1090, 2022.
+- PESARAN, M. H.; SHIN, Y.; SMITH, R. J. Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, v. 16, n. 3, p. 289–326, 2001.
+- PFAFF, B. *Analysis of Integrated and Cointegrated Time Series with R*. 2. ed. New York: Springer, 2008.

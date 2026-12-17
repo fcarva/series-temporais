@@ -127,6 +127,7 @@ if (dir.exists(file.path(RAIZ, ".git"))) {
   # exceções: PDFs gerados pelo próprio repo, versionados para irem ao cofre do Obsidian
   # (as mesmas do .gitignore); nenhum PDF de terceiros entra aqui
   pdfs_proprios <- c("lista01/relatorio_lista01.pdf", "lista01/laboratorio_lista01.pdf",
+                     "lista02/relatorio_lista02.pdf",
                      "caderno/pdf/caderno_volume4_lista01_laboratorio.pdf",
                      "caderno/pdf/caderno_lista01_guia_estudo.pdf",
                      "caderno/pdf/caderno_volume5_prova.pdf", "caderno/pdf/caderno_prova_simulados.pdf",

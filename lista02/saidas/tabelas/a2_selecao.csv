@@ -1,0 +1,5 @@
+"busca","criterio","ordem","valor","parametros"
+"completa (14.406 modelos)","AIC","ARDL(6,0,5,4,5)",-678.505848988231,28
+"completa (14.406 modelos)","BIC","ARDL(4,0,0,4,2)",-622.363694447812,18
+"heurística","AIC","ARDL(5,6,5,4,5)",-674.068030878411,33
+"heurística","BIC","ARDL(4,0,0,4,2)",-622.363694447811,18

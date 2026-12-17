@@ -30,6 +30,25 @@ Os PDFs ficam em `materiais/`, que está **no `.gitignore`**: o repositório é 
 |---|---|---|
 | LST | [exercicios_arma_arima_sarima_2026.pdf](materiais/listas/exercicios_arma_arima_sarima_2026.pdf) | **Lista de exercícios: processos ARMA, ARIMA e SARIMA** (16 questões, 6 blocos). Mapa no [README](README.md) |
 | LST01 | [lista_01_2026_empirica.pdf](materiais/listas/lista_01_2026_empirica.pdf) | **Lista 01, avaliação parcial**: modelagem Box-Jenkins de uma série (Q1–Q7 empíricas, Q8 teórica manuscrita). Resolvida em [trabalho_inpc](trabalho_inpc/README.md) |
+| LST02 | [lista02_ARDL_VAR_SVAR_VECM.pdf](materiais/listas/lista02_ARDL_VAR_SVAR_VECM.pdf) | **Lista 02**: ARDL e bounds test (Parte A, `PSS2001`) e VAR, VECM e SVAR (Parte B, `Canada`). Resolvida em [lista02](lista02/README.md) |
+
+## Scripts de aula (parte 2)
+
+| Id | Arquivo local | Tema |
+|---|---|---|
+| RS-EG | [One_equation_EG_ARDL.R](materiais/scripts/One_equation_EG_ARDL.R) | Engle-Granger, ECM, ARDL e exogeneidade fraca: função consumo do Reino Unido (`urca::Raotbl3`) |
+| RS-VAR | [codigos_VAR.R](materiais/scripts/codigos_VAR.R) | VAR na forma reduzida, diagnóstico e causalidade de Granger (`EuStockMarkets`) |
+| RS-VECM | [codigos_VECM.R](materiais/scripts/codigos_VECM.R) | Johansen e VECM (`vars::Canada`) |
+| RS-SVAR | [codigos_SVAR.R](materiais/scripts/codigos_SVAR.R) | SVAR, modelo A, IRF e FEVD (`EuStockMarkets`) |
+| RS-G1 | [GARCH_aula01.R](materiais/scripts/GARCH_aula01.R) | GARCH: efeitos ARCH, estimação em duas etapas e conjunta, previsão |
+| RS-G2 | [GARCH_aula02.R](materiais/scripts/GARCH_aula02.R) | GARCH: a curtose dos dados contra a dos modelos simulados |
+| RS-G3 | [GARCH_aula3_VaR.R](materiais/scripts/GARCH_aula3_VaR.R) | GARCH: VaR e backtesting (Kupiec e Christoffersen) |
+
+## Artigos
+
+| Id | Referência | Para quê |
+|---|---|---|
+| PSS | [PESARAN, M. H.; SHIN, Y.; SMITH, R. J. Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, v. 16, 2001](materiais/artigos/pesaran2001.pdf) | o bounds test e a equação de salários da Parte A da Lista 02 |
 
 ## Livros (pasta "Econometria II" no Drive)
 

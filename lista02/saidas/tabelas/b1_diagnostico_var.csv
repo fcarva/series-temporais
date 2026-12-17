@@ -1,0 +1,8 @@
+"teste","h0","estatistica","p","decisao"
+"Portmanteau ajustado (16 defasagens)","sem autocorrelação",198.042732168615,0.678455677158969,"não rejeita H0"
+"Breusch-Godfrey LM (4)","sem autocorrelação",77.243778940109,0.123758740468086,"não rejeita H0"
+"Edgerton-Shukur F (4)","sem autocorrelação",1.00074310260736,0.485054667485537,"não rejeita H0"
+"Jarque-Bera multivariado","normalidade",9.66496657483381,0.289332504886329,"não rejeita H0"
+"  assimetria","assimetria = 0",4.37135192933615,0.358075484460973,"não rejeita H0"
+"  curtose","curtose = 3",5.29361464549766,0.258475273332322,"não rejeita H0"
+"ARCH-LM multivariado (5)","homocedasticidade",512.038127747845,0.345054175386524,"não rejeita H0"

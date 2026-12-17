@@ -54,6 +54,7 @@ Para só o trabalho do INPC: `Rscript trabalho_inpc/inpc.R`. Para atualizar a s�
 | Revisar fórmulas | [formulario/formulario.md](formulario/formulario.md) |
 | **Estudar a Lista 01 para a prova** | [guia de estudo](lista01/guia_estudo.md): o porquê de cada teste, armadilhas e 20 perguntas com resposta |
 | **Lista 01 (entrega): código, relatório e laboratório** | [lista01/](lista01/README.md): INPC de jan/2013 a set/2026; scripts Q1–Q7, `relatorio_lista01.Rmd` e o [laboratório](lista01/laboratorio_lista01.md) em script único |
+| **Lista 02 (entrega): ARDL, VAR, VECM e SVAR** | [lista02/](lista02/README.md): Parte A (salários do Reino Unido, `ARDL::PSS2001`) e Parte B (mercado de trabalho canadense, `vars::Canada`); dois scripts comentados e `relatorio_lista02.Rmd` |
 | Estudar no papel | `caderno/`: três volumes em PDF (ver [caderno/README.md](caderno/README.md)) |
 | Levar tudo para o Obsidian | `Rscript scripts/exportar_obsidian.R`: espelha o repositório numa pasta do cofre `88f5c4b837449c13` |
 | Saber qual sinal usar no MA | [CONVENCOES.md](CONVENCOES.md) §2 |
@@ -106,6 +107,7 @@ series-temporais/
 ├── NN_tema/          módulo: NN_teoria.md, NN_lista.md, NN_tema.R, figuras/ (01–06: parte 1; 07: regressão dinâmica)
 ├── lista_comentada/ Q1–Q16 passo a passo na notação dos slides, com o caderno; lista_comentada.R
 ├── prova/           prova de 05/11: guia, banco de variações, 3 simulados + gabaritos, log de erros, prova.R
+├── lista02/          Lista 02: parte_a_ardl.R, parte_b_var_vecm_svar.R, relatório e saidas/
 ├── trabalho_inpc/    Lista 01: inpc.R, relatorio.md, figuras/, dados usados, sessionInfo, grade e previsões em CSV
 ├── dados/            inpc.csv (IBGE/SIDRA, público)
 ├── formulario/       todas as fórmulas
