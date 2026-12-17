@@ -38,6 +38,94 @@ A cunha é o tamanho desse afastamento.
 
 Em uma frase: **a cunha é a diferença entre o que o trabalho custa para quem contrata e o que ele rende para quem trabalha.**
 
+## Uma economia de três personagens {#sec-tres}
+
+Para ver a cunha funcionar, basta uma economia com três personagens: uma **padaria** (a empresa), **Ana** (que trabalha na padaria e compra pão) e o **governo**.
+O pão custa R$ 1.
+
+```{r}
+#| label: brinquedo
+paga     <- 100     # o que a padaria desembolsa por dia com Ana
+aliquota <- 0.30    # parte que o governo retém
+recebe   <- paga * (1 - aliquota)
+
+rende_vaga <- 90    # quanto uma segunda vaga renderia à padaria, em pães por dia
+minimo_bia <- 80    # o mínimo que Bia aceita para sair de casa
+aliquota_nova <- 0.40
+pede <- recebe / (1 - aliquota_nova)   # o que Ana precisa pedir para continuar levando o mesmo
+```
+
+### Sem governo: um número só
+
+A padaria paga `r rs(paga)` por dia a Ana.
+Ana recebe `r rs(paga)` e compra `r paga` pães.
+O que o trabalho **custa** para a padaria e o que ele **rende** para Ana são o mesmo número.
+
+### Entra o governo: o número se parte em dois
+
+O governo passa a ficar com `r v(100 * aliquota, 0)`% de tudo o que se paga por trabalho, e usa o dinheiro em escola e hospital.
+
+```{r}
+#| label: fig-circuito
+#| results: asis
+mermaid('flowchart LR
+  E("<b>Padaria</b><br>paga {{rs(paga)}}<br>pelo trabalho"):::gatilho -->|"{{rs(paga * aliquota)}}"| G("<b>Governo</b><br>escola, hospital"):::neutro
+  E -->|"{{rs(recebe)}}"| C("<b>Ana</b><br>recebe {{rs(recebe)}}"):::bom
+  C -->|"compra {{recebe}} pães"| E
+  G -.->|"gasta os {{rs(paga * aliquota)}}"| E')
+```
+
+Agora há dois números para o mesmo dia de trabalho:
+
+| Quem | Olha para | Valor |
+|---|---|---|
+| a padaria | o que o trabalho **custa** | `r rs(paga)` |
+| Ana | o que o trabalho **rende** | `r rs(recebe)` |
+| a diferença | **a cunha** | `r rs(paga - recebe)` |
+
+O dinheiro não some: os `r rs(paga - recebe)` viram escola e hospital.
+A cunha não é desperdício.
+O que ela faz é pôr a empresa e o trabalhador olhando para preços diferentes do mesmo trabalho.
+
+### Por que isso importa: a vaga que deixa de existir
+
+A padaria pensa em abrir uma segunda vaga.
+Ela renderia `r rende_vaga` pães por dia, então a padaria topa pagar até `r rs(rende_vaga)`.
+Bia, a candidata, só sai de casa por `r rs(minimo_bia)` ou mais.
+
+| | A padaria paga até | Bia leva | Bia aceita? | A vaga existe? |
+|---|---|---|---|---|
+| sem imposto | `r rs(rende_vaga)` | `r rs(rende_vaga)` | sim, passa de `r rs(minimo_bia)` | **sim** |
+| com `r v(100 * aliquota, 0)`% | `r rs(rende_vaga)` | `r rs(rende_vaga * (1 - aliquota))` | não | **não** |
+
+Nos dois casos o trabalho de Bia vale mais para a padaria (`r rs(rende_vaga)`) do que custa para Bia (`r rs(minimo_bia)`).
+Sem a cunha, as duas fecham negócio.
+Com a cunha, não há salário que sirva às duas ao mesmo tempo: o que a padaria aguenta pagar, depois do imposto, é menos do que Bia aceita.
+Esse é o efeito econômico básico: **quanto maior a cunha, mais vagas que valeriam a pena deixam de existir.**
+
+### O que acontece quando a cunha aumenta
+
+O governo sobe a alíquota de `r v(100 * aliquota, 0)`% para `r v(100 * aliquota_nova, 0)`%.
+Ana, que levava `r rs(recebe)`, passa a levar `r rs(paga * (1 - aliquota_nova))`.
+A partir daqui há dois caminhos.
+
+```{r}
+#| label: fig-dois-caminhos
+#| results: asis
+mermaid('flowchart TB
+  G("Governo sobe a alíquota<br>de {{v(100 * aliquota, 0)}}% para {{v(100 * aliquota_nova, 0)}}%"):::gatilho --> A("Ana passa a levar {{rs(paga * (1 - aliquota_nova))}}<br>em vez de {{rs(recebe)}}") --> Q("Ana consegue aumento?"):::neutro
+  Q -->|"não"| N1("Ana compra menos pão.<br>A padaria paga os mesmos {{rs(paga)}}") --> N2("Nenhuma vaga se perde.<br><b>Ana pagou o imposto</b>"):::bom
+  Q -->|"sim"| S1("Ana exige {{rs(pede)}}<br>para voltar a levar {{rs(recebe)}}") --> S2("O trabalho ficou {{v(100 * (pede / paga - 1), 0)}}% mais caro<br>e rende o mesmo"):::ruim --> S3("A padaria demite<br>ou sobe o preço do pão"):::ruim --> S4("Desemprego, ou pão mais caro<br>e novo pedido de aumento.<br><b>A padaria pagou o imposto</b>"):::ruim')
+```
+
+O caminho da esquerda é ruim para Ana e inofensivo para o emprego.
+O da direita preserva o bolso de Ana e destrói vagas, ou vira inflação: pão mais caro, Ana pede aumento de novo, e a roda gira até que o desemprego seja alto o bastante para ela parar de pedir.
+
+**É isso que a lista estima.**
+O coeficiente de `Wedge` na equação de salários mede, para o Reino Unido, por qual dos dois caminhos a economia foi: zero é o da esquerda, $-1$ é o da direita.
+
+O resto deste caderno refaz o mesmo raciocínio com um contracheque de verdade, acrescenta o pedaço da cunha que não é imposto e chega à variável do banco de dados.
+
 ## O contracheque {#sec-contracheque}
 
 ```{r}
@@ -216,7 +304,7 @@ Só as variações têm leitura; o nível depende do ano-base dos índices de pr
 ## O que o coeficiente responde {#sec-coeficiente}
 
 A equação de longo prazo diz quanto o salário-produto muda quando `Wedge` muda 1% e o resto fica parado.
-Os dois casos extremos da @sec-quem viram dois valores do coeficiente:
+Os dois caminhos da @sec-tres e da @sec-quem viram dois valores do coeficiente:
 
 | Coeficiente de `Wedge` | História | Quem paga um aumento de imposto de renda |
 |---|---|---|

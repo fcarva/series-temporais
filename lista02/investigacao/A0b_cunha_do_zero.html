@@ -5670,13 +5670,14 @@ window.Quarto = {
    
   <ul class="collapse">
   <li><a href="#sec-palavra" id="toc-sec-palavra" class="nav-link active" data-scroll-target="#sec-palavra"><span class="header-section-number">1</span> A palavra</a></li>
-  <li><a href="#sec-contracheque" id="toc-sec-contracheque" class="nav-link" data-scroll-target="#sec-contracheque"><span class="header-section-number">2</span> O contracheque</a></li>
-  <li><a href="#sec-precos" id="toc-sec-precos" class="nav-link" data-scroll-target="#sec-precos"><span class="header-section-number">3</span> A segunda cunha: dois preços</a></li>
-  <li><a href="#sec-quem" id="toc-sec-quem" class="nav-link" data-scroll-target="#sec-quem"><span class="header-section-number">4</span> A pergunta que importa: quem paga</a></li>
-  <li><a href="#sec-variavel" id="toc-sec-variavel" class="nav-link" data-scroll-target="#sec-variavel"><span class="header-section-number">5</span> Da história à variável da lista</a></li>
-  <li><a href="#sec-coeficiente" id="toc-sec-coeficiente" class="nav-link" data-scroll-target="#sec-coeficiente"><span class="header-section-number">6</span> O que o coeficiente responde</a></li>
-  <li><a href="#sec-conferir" id="toc-sec-conferir" class="nav-link" data-scroll-target="#sec-conferir"><span class="header-section-number">7</span> Para conferir o entendimento</a></li>
-  <li><a href="#sec-refs" id="toc-sec-refs" class="nav-link" data-scroll-target="#sec-refs"><span class="header-section-number">8</span> Referências</a></li>
+  <li><a href="#sec-tres" id="toc-sec-tres" class="nav-link" data-scroll-target="#sec-tres"><span class="header-section-number">2</span> Uma economia de três personagens</a></li>
+  <li><a href="#sec-contracheque" id="toc-sec-contracheque" class="nav-link" data-scroll-target="#sec-contracheque"><span class="header-section-number">3</span> O contracheque</a></li>
+  <li><a href="#sec-precos" id="toc-sec-precos" class="nav-link" data-scroll-target="#sec-precos"><span class="header-section-number">4</span> A segunda cunha: dois preços</a></li>
+  <li><a href="#sec-quem" id="toc-sec-quem" class="nav-link" data-scroll-target="#sec-quem"><span class="header-section-number">5</span> A pergunta que importa: quem paga</a></li>
+  <li><a href="#sec-variavel" id="toc-sec-variavel" class="nav-link" data-scroll-target="#sec-variavel"><span class="header-section-number">6</span> Da história à variável da lista</a></li>
+  <li><a href="#sec-coeficiente" id="toc-sec-coeficiente" class="nav-link" data-scroll-target="#sec-coeficiente"><span class="header-section-number">7</span> O que o coeficiente responde</a></li>
+  <li><a href="#sec-conferir" id="toc-sec-conferir" class="nav-link" data-scroll-target="#sec-conferir"><span class="header-section-number">8</span> Para conferir o entendimento</a></li>
+  <li><a href="#sec-refs" id="toc-sec-refs" class="nav-link" data-scroll-target="#sec-refs"><span class="header-section-number">9</span> Referências</a></li>
   </ul>
 </nav>
 </div>
@@ -5722,8 +5723,134 @@ Para que serve este caderno
 <p>A imagem é essa mesma. Há dois números que, sem imposto, seriam um só: <strong>quanto a firma paga</strong> por um trabalhador e <strong>quanto o trabalhador recebe</strong>. O imposto entra no meio e afasta os dois. A cunha é o tamanho desse afastamento.</p>
 <p>Em uma frase: <strong>a cunha é a diferença entre o que o trabalho custa para quem contrata e o que ele rende para quem trabalha.</strong></p>
 </section>
-<section id="sec-contracheque" class="level2" data-number="2">
-<h2 data-number="2" class="anchored" data-anchor-id="sec-contracheque"><span class="header-section-number">2</span> O contracheque</h2>
+<section id="sec-tres" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-tres"><span class="header-section-number">2</span> Uma economia de três personagens</h2>
+<p>Para ver a cunha funcionar, basta uma economia com três personagens: uma <strong>padaria</strong> (a empresa), <strong>Ana</strong> (que trabalha na padaria e compra pão) e o <strong>governo</strong>. O pão custa R$ 1.</p>
+<section id="sem-governo-um-número-só" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="sem-governo-um-número-só"><span class="header-section-number">2.1</span> Sem governo: um número só</h3>
+<p>A padaria paga R$ 100 por dia a Ana. Ana recebe R$ 100 e compra 100 pães. O que o trabalho <strong>custa</strong> para a padaria e o que ele <strong>rende</strong> para Ana são o mesmo número.</p>
+</section>
+<section id="entra-o-governo-o-número-se-parte-em-dois" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="entra-o-governo-o-número-se-parte-em-dois"><span class="header-section-number">2.2</span> Entra o governo: o número se parte em dois</h3>
+<p>O governo passa a ficar com 30% de tudo o que se paga por trabalho, e usa o dinheiro em escola e hospital.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {&quot;themeVariables&quot;: {&quot;fontSize&quot;: &quot;13.5px&quot;}}}%%
+flowchart LR
+  E(&quot;&lt;b&gt;Padaria&lt;/b&gt;&lt;br&gt;paga R$ 100&lt;br&gt;pelo trabalho&quot;):::gatilho --&gt;|&quot;R$ 30&quot;| G(&quot;&lt;b&gt;Governo&lt;/b&gt;&lt;br&gt;escola, hospital&quot;):::neutro
+  E --&gt;|&quot;R$ 70&quot;| C(&quot;&lt;b&gt;Ana&lt;/b&gt;&lt;br&gt;recebe R$ 70&quot;):::bom
+  C --&gt;|&quot;compra 70 pães&quot;| E
+  G -.-&gt;|&quot;gasta os R$ 30&quot;| E
+  classDef default fill:#F2F0E5,stroke:#B7B5AC,color:#403E3C,stroke-width:1px
+  classDef gatilho fill:#FED3AF,stroke:#DA702C,color:#100F0F,stroke-width:1.5px
+  classDef numero fill:#C6DDE8,stroke:#4385BE,color:#100F0F,stroke-width:1px
+  classDef teoria fill:#FFFCF0,stroke:#878580,color:#403E3C,stroke-dasharray:5 4
+  classDef bom fill:#DDE2B2,stroke:#879A39,color:#100F0F,stroke-width:1px
+  classDef ruim fill:#FFCABB,stroke:#D14D41,color:#100F0F,stroke-width:1px
+  classDef neutro fill:#E2D9E9,stroke:#8B7EC8,color:#100F0F,stroke-width:1px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Agora há dois números para o mesmo dia de trabalho:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Quem</th>
+<th>Olha para</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>a padaria</td>
+<td>o que o trabalho <strong>custa</strong></td>
+<td>R$ 100</td>
+</tr>
+<tr class="even">
+<td>Ana</td>
+<td>o que o trabalho <strong>rende</strong></td>
+<td>R$ 70</td>
+</tr>
+<tr class="odd">
+<td>a diferença</td>
+<td><strong>a cunha</strong></td>
+<td>R$ 30</td>
+</tr>
+</tbody>
+</table>
+<p>O dinheiro não some: os R$ 30 viram escola e hospital. A cunha não é desperdício. O que ela faz é pôr a empresa e o trabalhador olhando para preços diferentes do mesmo trabalho.</p>
+</section>
+<section id="por-que-isso-importa-a-vaga-que-deixa-de-existir" class="level3" data-number="2.3">
+<h3 data-number="2.3" class="anchored" data-anchor-id="por-que-isso-importa-a-vaga-que-deixa-de-existir"><span class="header-section-number">2.3</span> Por que isso importa: a vaga que deixa de existir</h3>
+<p>A padaria pensa em abrir uma segunda vaga. Ela renderia 90 pães por dia, então a padaria topa pagar até R$ 90. Bia, a candidata, só sai de casa por R$ 80 ou mais.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>A padaria paga até</th>
+<th>Bia leva</th>
+<th>Bia aceita?</th>
+<th>A vaga existe?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>sem imposto</td>
+<td>R$ 90</td>
+<td>R$ 90</td>
+<td>sim, passa de R$ 80</td>
+<td><strong>sim</strong></td>
+</tr>
+<tr class="even">
+<td>com 30%</td>
+<td>R$ 90</td>
+<td>R$ 63</td>
+<td>não</td>
+<td><strong>não</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Nos dois casos o trabalho de Bia vale mais para a padaria (R$ 90) do que custa para Bia (R$ 80). Sem a cunha, as duas fecham negócio. Com a cunha, não há salário que sirva às duas ao mesmo tempo: o que a padaria aguenta pagar, depois do imposto, é menos do que Bia aceita. Esse é o efeito econômico básico: <strong>quanto maior a cunha, mais vagas que valeriam a pena deixam de existir.</strong></p>
+</section>
+<section id="o-que-acontece-quando-a-cunha-aumenta" class="level3" data-number="2.4">
+<h3 data-number="2.4" class="anchored" data-anchor-id="o-que-acontece-quando-a-cunha-aumenta"><span class="header-section-number">2.4</span> O que acontece quando a cunha aumenta</h3>
+<p>O governo sobe a alíquota de 30% para 40%. Ana, que levava R$ 70, passa a levar R$ 60. A partir daqui há dois caminhos.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {&quot;themeVariables&quot;: {&quot;fontSize&quot;: &quot;13.5px&quot;}}}%%
+flowchart TB
+  G(&quot;Governo sobe a alíquota&lt;br&gt;de 30% para 40%&quot;):::gatilho --&gt; A(&quot;Ana passa a levar R$ 60&lt;br&gt;em vez de R$ 70&quot;) --&gt; Q(&quot;Ana consegue aumento?&quot;):::neutro
+  Q --&gt;|&quot;não&quot;| N1(&quot;Ana compra menos pão.&lt;br&gt;A padaria paga os mesmos R$ 100&quot;) --&gt; N2(&quot;Nenhuma vaga se perde.&lt;br&gt;&lt;b&gt;Ana pagou o imposto&lt;/b&gt;&quot;):::bom
+  Q --&gt;|&quot;sim&quot;| S1(&quot;Ana exige R$ 117&lt;br&gt;para voltar a levar R$ 70&quot;) --&gt; S2(&quot;O trabalho ficou 17% mais caro&lt;br&gt;e rende o mesmo&quot;):::ruim --&gt; S3(&quot;A padaria demite&lt;br&gt;ou sobe o preço do pão&quot;):::ruim --&gt; S4(&quot;Desemprego, ou pão mais caro&lt;br&gt;e novo pedido de aumento.&lt;br&gt;&lt;b&gt;A padaria pagou o imposto&lt;/b&gt;&quot;):::ruim
+  classDef default fill:#F2F0E5,stroke:#B7B5AC,color:#403E3C,stroke-width:1px
+  classDef gatilho fill:#FED3AF,stroke:#DA702C,color:#100F0F,stroke-width:1.5px
+  classDef numero fill:#C6DDE8,stroke:#4385BE,color:#100F0F,stroke-width:1px
+  classDef teoria fill:#FFFCF0,stroke:#878580,color:#403E3C,stroke-dasharray:5 4
+  classDef bom fill:#DDE2B2,stroke:#879A39,color:#100F0F,stroke-width:1px
+  classDef ruim fill:#FFCABB,stroke:#D14D41,color:#100F0F,stroke-width:1px
+  classDef neutro fill:#E2D9E9,stroke:#8B7EC8,color:#100F0F,stroke-width:1px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>O caminho da esquerda é ruim para Ana e inofensivo para o emprego. O da direita preserva o bolso de Ana e destrói vagas, ou vira inflação: pão mais caro, Ana pede aumento de novo, e a roda gira até que o desemprego seja alto o bastante para ela parar de pedir.</p>
+<p><strong>É isso que a lista estima.</strong> O coeficiente de <code>Wedge</code> na equação de salários mede, para o Reino Unido, por qual dos dois caminhos a economia foi: zero é o da esquerda, <span class="math inline">\(-1\)</span> é o da direita.</p>
+<p>O resto deste caderno refaz o mesmo raciocínio com um contracheque de verdade, acrescenta o pedaço da cunha que não é imposto e chega à variável do banco de dados.</p>
+</section>
+</section>
+<section id="sec-contracheque" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-contracheque"><span class="header-section-number">3</span> O contracheque</h2>
 <p>Uma firma decide contratar alguém. Três números aparecem, e só um deles está na carteira de trabalho.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
@@ -5774,8 +5901,8 @@ Onde você já viu isso
 </div>
 </div>
 </section>
-<section id="sec-precos" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="sec-precos"><span class="header-section-number">3</span> A segunda cunha: dois preços</h2>
+<section id="sec-precos" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-precos"><span class="header-section-number">4</span> A segunda cunha: dois preços</h2>
 <p>Até aqui a cunha é só imposto. Há um segundo pedaço, que não tem imposto nenhum, e é ele que faz a palavra “fiscal” ficar estreita demais.</p>
 <p>Salário em reais não quer dizer nada sozinho; cada lado o compara com um preço.</p>
 <ul>
@@ -5812,8 +5939,8 @@ flowchart TB
 <p>O caso clássico é o do Reino Unido nos anos 1970, que é o período da lista. O petróleo quadruplicou de preço em 1973-74. O custo de vida do trabalhador britânico subiu muito mais do que o preço do que as firmas britânicas vendiam. O mesmo salário passou a comprar menos, sem que tivesse ficado mais barato para a firma. É como um imposto, só que quem arrecada é o exportador de petróleo.</p>
 <p>A cunha da lista soma os dois pedaços: o tributário (encargos e imposto de renda) e o de preços (custo de vida em relação ao preço do produto).</p>
 </section>
-<section id="sec-quem" class="level2" data-number="4">
-<h2 data-number="4" class="anchored" data-anchor-id="sec-quem"><span class="header-section-number">4</span> A pergunta que importa: quem paga</h2>
+<section id="sec-quem" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-quem"><span class="header-section-number">5</span> A pergunta que importa: quem paga</h2>
 <p>A cunha existir não é o problema econômico. O problema é o que acontece quando ela <strong>aumenta</strong>.</p>
 <p>Suponha que o imposto de renda suba e tire R$ 100 do líquido. Há duas histórias extremas, e a economia real fica em algum ponto entre elas.</p>
 <div class="cell" data-layout-align="center">
@@ -5844,8 +5971,8 @@ flowchart TB
 <p>A mesma bifurcação vale para o petróleo: o trabalhador engole a perda de poder de compra, ou pede reposição e a conta vai para a firma.</p>
 <p>É por isso que a cunha está na equação de salários. Saber em qual das duas histórias o país está decide se um aumento de imposto sobre o trabalho, ou um choque externo de preços, custa empregos. E isso se resume a um número: quanto do aumento da cunha vai parar no salário que a firma paga. Esse número é o coeficiente de <code>Wedge</code>.</p>
 </section>
-<section id="sec-variavel" class="level2" data-number="5">
-<h2 data-number="5" class="anchored" data-anchor-id="sec-variavel"><span class="header-section-number">5</span> Da história à variável da lista</h2>
+<section id="sec-variavel" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-variavel"><span class="header-section-number">6</span> Da história à variável da lista</h2>
 <p>O banco <code>PSS2001</code> traz as duas pontas da história.</p>
 <ul>
 <li><code>w</code> é o logaritmo do <strong>salário-produto</strong>: o salário dividido pelo preço do que o país produz. É o lado da firma.</li>
@@ -5911,9 +6038,9 @@ Figura 1: A variável Wedge, 1970T1 a 1997T4. As faixas marcam os dois choques 
 </div>
 <p>Entre o segundo trimestre de 1972 e o de 1977, a variável caiu 16%: é o tamanho do aperto sobre o trabalhador britânico naqueles cinco anos, somando imposto e custo de vida. Só as variações têm leitura; o nível depende do ano-base dos índices de preços.</p>
 </section>
-<section id="sec-coeficiente" class="level2" data-number="6">
-<h2 data-number="6" class="anchored" data-anchor-id="sec-coeficiente"><span class="header-section-number">6</span> O que o coeficiente responde</h2>
-<p>A equação de longo prazo diz quanto o salário-produto muda quando <code>Wedge</code> muda 1% e o resto fica parado. Os dois casos extremos da <a href="#sec-quem" class="quarto-xref">Seção 4</a> viram dois valores do coeficiente:</p>
+<section id="sec-coeficiente" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-coeficiente"><span class="header-section-number">7</span> O que o coeficiente responde</h2>
+<p>A equação de longo prazo diz quanto o salário-produto muda quando <code>Wedge</code> muda 1% e o resto fica parado. Os dois caminhos da <a href="#sec-tres" class="quarto-xref">Seção 2</a> e da <a href="#sec-quem" class="quarto-xref">Seção 5</a> viram dois valores do coeficiente:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -5970,8 +6097,8 @@ flowchart LR
 <li>parte da cunha são preços, e preços reagem a salários; o teste da A.5 indica que <code>Wedge</code> não é só uma força externa (caderno A.5).</li>
 </ul>
 </section>
-<section id="sec-conferir" class="level2" data-number="7">
-<h2 data-number="7" class="anchored" data-anchor-id="sec-conferir"><span class="header-section-number">7</span> Para conferir o entendimento</h2>
+<section id="sec-conferir" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="sec-conferir"><span class="header-section-number">8</span> Para conferir o entendimento</h2>
 <p>Três perguntas rápidas. Responda antes de abrir.</p>
 <div class="callout callout-style-default callout-tip no-icon callout-titled" title="1. O dólar sobe 20% e a gasolina encarece. O governo não mexeu em imposto nenhum. A cunha mudou?">
 <div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
@@ -6022,8 +6149,8 @@ Por que um ministro da Fazenda se interessaria por esse coeficiente?
 </div>
 </div>
 </section>
-<section id="sec-refs" class="level2" data-number="8">
-<h2 data-number="8" class="anchored" data-anchor-id="sec-refs"><span class="header-section-number">8</span> Referências</h2>
+<section id="sec-refs" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="sec-refs"><span class="header-section-number">9</span> Referências</h2>
 <ul>
 <li>OCDE (2026). <em>Taxing Wages 2026</em>. Paris: OECD Publishing. Definição da cunha e os valores de 2025.</li>
 <li>Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. <em>Journal of Applied Econometrics</em>, 16(3), 289-326. Definição de <code>Wedge</code> na p.20; comparação com o Tesouro na p.25.</li>
