@@ -50,6 +50,18 @@ A primeira é uma derivada parcial; a segunda, uma derivada total ao longo do te
 
 O resto do documento aplica essas três perguntas, equação por equação.
 
+## Como ler as cadeias lógicas {#sec-cadeias}
+
+Ao longo do texto, cada mecanismo vem resumido em uma linha de movimento, do tipo "se isto sobe → acontece aquilo → e então aquilo outro".
+A convenção:
+
+- o que vem em **negrito** é o gatilho, sempre uma mudança permanente e isolada;
+- cada seta é um passo de causa e efeito, na ordem em que ocorre;
+- os números são os estimados, na especificação de referência;
+- um passo entre colchetes, [assim], acontece fora da equação estimada: é a teoria que o afirma, e não o coeficiente.
+
+As cadeias valem nos dois sentidos: trocando "sobe" por "cai" no gatilho, todos os passos se invertem.
+
 # Parte A: a equação de salários do Reino Unido
 
 ```{r}
@@ -164,6 +176,12 @@ Nenhuma das duas coisas pode durar, e é por isso que a teoria espera 1 e o Teso
 O resultado serve, então, menos como descoberta e mais como certificado: a equação estimada sem restrição devolve o valor que a teoria exige para que ela faça sentido como relação de longo prazo.
 É a primeira coisa que um leitor treinado procura na tabela.
 
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se a produtividade sobe 1%** → a firma pode pagar mais sem perder margem → no mesmo trimestre o salário real sobe `r v(impacto["Prod", "Estimate"])`% → nas rodadas seguintes de negociação o salário fecha a distância, cerca de `r v(-100 * ajuste, 0)`% do que falta a cada trimestre → no longo prazo o salário real fica `r v(th["Prod"])`% maior → a parcela dos salários na renda não muda → [o desemprego de equilíbrio não muda].
+
+**Se a elasticidade fosse menor que 1** → o salário cresceria menos que a produtividade → a parcela dos salários cairia ano após ano → a equação não descreveria um equilíbrio.
+:::
+
 ### Desemprego: quanto o mercado disciplina o salário
 
 O coeficiente é `r v(th["UR"])`.
@@ -184,6 +202,14 @@ Em logaritmo, o efeito marginal de um ponto de desemprego é grande quando a tax
 
 Na alternativa do BIC o coeficiente cai para `r v(thb["UR"])` e deixa de ser estatisticamente diferente de zero.
 É o ponto em que a escolha de defasagens mais mexe na economia da equação: sem efeito do desemprego, não há mecanismo que traga o salário de volta quando o mercado afrouxa, e a equação perde o papel de curva de fixação de salários.
+
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o desemprego sobe de 5% para 10%** → há mais gente disputando cada vaga, e a ameaça de greve pesa menos → sindicatos e trabalhadores moderam as pretensões → o salário real de equilíbrio cai `r v(-100 * th["UR"] * log(2), 1)`% → o salário observado fica acima do novo equilíbrio → ele converge, `r v(-100 * ajuste, 0)`% do desvio por trimestre → [o custo do trabalho cai, as firmas voltam a contratar e a pressão sobre os preços cede].
+
+**Se o desemprego cai** → o trabalhador fica mais difícil de substituir → as pretensões salariais sobem → o salário real de equilíbrio sobe → [as firmas repassam o custo aos preços → a inflação sobe até que o desemprego volte ao nível que reconcilia as duas partes].
+
+**Se o coeficiente fosse zero** (como na alternativa do BIC, em que ele não se distingue de zero) → o desemprego não conteria o salário → nenhum mecanismo traria o salário de volta quando o mercado afrouxa.
+:::
 
 ### Cunha: quem paga o imposto
 
@@ -206,6 +232,16 @@ A literatura é dividida sobre esse coeficiente, e isso também é parte da leit
 Há um argumento teórico para que ele seja zero no longo prazo (se a renda fora do emprego sofre os mesmos impostos e preços, a cunha não altera a barganha), e há estudos comparativos que encontram repasse parcial e muito variável entre países.
 Na alternativa do BIC, a estimativa é `r v(thb["Wedge"])` e nenhuma das duas hipóteses polares é rejeitada: os dados não escolhem entre "o trabalhador absorve" e "a firma paga".
 
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o custo de vida sobe 1% em relação ao preço do que o país produz** (petróleo, câmbio, imposto indireto) → o poder de compra do salário cai 1%, e a cunha cai 1% → os trabalhadores pedem reposição → no trimestre o salário-produto sobe `r v(-impacto["Wedge", "Estimate"])`% → ao longo das rodadas de negociação sobe `r v(-th["Wedge"])`% → o trabalhador recupera quase todo o poder de compra, e quem paga é a firma → o custo real do trabalho sobe → [a firma contrata menos ou repassa a preços → o desemprego sobe até conter as pretensões → o desemprego de equilíbrio fica maior].
+
+**Se o imposto de renda sobe** → o salário líquido cai, e a cunha cai → mesma cadeia: reposição, salário-produto maior, custo do trabalho maior, [desemprego de equilíbrio maior].
+
+**Se a contribuição patronal sobe** → a cunha sobe → o salário-produto de equilíbrio cai quase na mesma proporção → o custo total para a firma pouco muda → quem arca é o trabalhador → [sem efeito relevante sobre o desemprego].
+
+**Se o coeficiente fosse zero** → o trabalhador absorveria imposto e custo de vida → o custo da firma não mudaria → [o desemprego de equilíbrio não mudaria]. É a diferença entre as duas leituras que a alternativa do BIC não consegue separar.
+:::
+
 ### Densidade sindical: o poder de barganha
 
 O coeficiente é `r v(th["Union"])`: 1% a mais de trabalhadores sindicalizados está associado a `r v(th["Union"], 1)`% a mais de salário real de equilíbrio, dados produtividade, desemprego e cunha.
@@ -218,6 +254,10 @@ O coeficiente mede o que aconteceu com os salários quando os sindicatos se fort
 Usá-lo para dizer quanto do comportamento salarial pós-1980 se deve à perda de poder sindical seria extrapolar.
 
 No BIC o coeficiente cai para a metade (`r v(thb["Union"])`), o que confirma que é o menos firmemente estimado dos quatro.
+
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se a sindicalização sobe 1%** → o poder de barganha dos trabalhadores aumenta → a curva de fixação de salários se desloca para cima → o salário real de equilíbrio sobe `r v(th["Union"], 1)`% → o custo do trabalho sobe sem que a produtividade tenha mudado → [as firmas contratam menos → o desemprego de equilíbrio sobe → a parcela dos salários na renda fica maior para quem continua empregado].
+:::
 
 ### Os quatro juntos: a equação como uma frase
 
@@ -268,6 +308,12 @@ Menos dinâmica de curto prazo na equação faz o ajuste parecer mais lento.
 Ela supõe que só o termo de correção age.
 Na equação estimada há cinco defasagens da variação do salário, quase todas negativas e significativas, o que produz um retorno em ciclos amortecidos: o salário ultrapassa o equilíbrio e volta.
 PSS descrevem isso pelas raízes complexas da parte autorregressiva.
+
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o salário está 1% acima do equilíbrio** → no trimestre seguinte ele cresce `r v(-ajuste)` ponto a menos do que cresceria → o desvio cai para `r v(1 + ajuste)`% → no outro trimestre, para `r v((1 + ajuste)^2)`% → metade do desvio some em `r v(meia, 1)` trimestres → o salário volta ao equilíbrio, em ciclos amortecidos por causa das defasagens.
+
+**Se o coeficiente de ajuste fosse zero** → o salário não reagiria ao próprio desalinhamento → os desvios se acumulariam → não haveria relação de nível, que é exatamente a hipótese nula do teste de limites.
+:::
 
 ## O caminho: curto prazo e políticas de rendas {#sec-curto}
 
@@ -342,6 +388,10 @@ A consequência para a leitura da @tbl-theta: o coeficiente da cunha, que é o d
 A resistência salarial estimada pode estar misturando o repasse de impostos ao salário com o repasse de salários a preços.
 É a ponte para a Parte B, em que o sistema é estimado inteiro.
 
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o salário fica acima do equilíbrio** → o próprio salário corrige (é o ajuste da seção anterior) → o desemprego não reage diretamente → mas a cunha cai: [as firmas repassam o custo aos preços ao consumidor] → parte do desalinhamento é desfeita por preços, e não só por salários → a equação única atribui tudo ao salário → o coeficiente da cunha pode estar superestimando a resistência salarial.
+:::
+
 ## Para que serve, afinal {#sec-paraque-a}
 
 Uma equação de salários como esta é uma das duas metades do cálculo do desemprego de equilíbrio.
@@ -360,6 +410,14 @@ Cada coeficiente entra nessa conta com um papel.
 
 Era para isso que o Tesouro britânico mantinha a equação: projetar salários, e por eles inflação e desemprego, sob diferentes hipóteses de impostos e de produtividade.
 E é para isso que a discussão sobre o tamanho do coeficiente da cunha tinha importância prática: com a estimativa do Tesouro, um aumento de imposto sobre o trabalho custava metade, em pressão salarial, do que custa com a de PSS.
+
+::: {.callout-tip title="As cadeias da Parte A, de ponta a ponta" icon=false}
+**Choque do petróleo** (custo de vida sobe) → a cunha cai → os trabalhadores resistem à perda (`r v(th["Wedge"])`) → o salário-produto sobe → [custo maior, emprego menor] → o desemprego sobe → com elasticidade de apenas `r v(th["UR"])`, é preciso muito desemprego para conter o salário → desemprego alto por muito tempo. É a leitura dos anos 1970 e 1980 que a equação sustenta.
+
+**Corte de imposto sobre o trabalho** → a cunha sobe → as pretensões salariais cedem → o custo do trabalho cai → [o desemprego de equilíbrio cai]. O tamanho do efeito depende do coeficiente da cunha: com o do Tesouro, metade do que com o de PSS.
+
+**Enfraquecimento dos sindicatos** → a curva de salários desce → o salário de equilíbrio cai para cada nível de desemprego → [o desemprego de equilíbrio cai]. O sinal é o que a equação prevê; o tamanho não pode ser lido dela, porque a série não registra o declínio.
+:::
 
 # Parte B: o mercado de trabalho canadense como sistema
 
@@ -468,6 +526,12 @@ ect_c <- ts(Canada[, c("rw", "prod", "e", "U")] %*% vecm_rw$beta[1:4, 1] + vecm_
 plot(ect_c - mean(ect_c), col = 4, xlab = "", ylab = "%"); abline(h = 0, lty = 3)
 ```
 
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o desemprego sobe 1 ponto percentual** → o salário real de equilíbrio cai `r v(-beta["U"], 1)`% → o salário observado fica acima do equilíbrio → ele passa a cair (próxima cadeia).
+
+**Se a produtividade sobe** → pela teoria, o salário de equilíbrio deveria subir → na estimativa, a tendência já capturou esse crescimento → o coeficiente da produtividade sai com sinal trocado e sem significância → não há cadeia confiável a ler aqui.
+:::
+
 ## Quem se ajusta: preços ou quantidades {#sec-alpha}
 
 ```{r}
@@ -498,6 +562,10 @@ Há uma coincidência que vale notar.
 Na Parte A, o teste das equações marginais não encontrou reação do desemprego ao desequilíbrio do salário; no sistema canadense, tampouco.
 Em nenhum dos dois países o salário real fora do lugar aparece como causa direta de desemprego.
 
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o salário real está 1% acima do equilíbrio** → no trimestre seguinte o salário cai `r v(-alfa["rw", 1])`% → o emprego cai `r v(-alfa["e", 1], 3)`% (trabalho caro, menos contratação) → produtividade e desemprego não reagem → metade do desvio some em cerca de `r v(meia_rw, 0)` trimestres → o equilíbrio é restabelecido sobretudo por preço (o salário), e pouco por quantidade (o emprego).
+:::
+
 ## Quem antecipa quem {#sec-granger}
 
 A causalidade de Granger faz uma pergunta mais modesta que o nome: se o passado de uma variável ajuda a prever outra, dado o passado de todas.
@@ -510,6 +578,12 @@ Entre produtividade e salário real, nenhum dos dois antecipa o outro no curto p
 Pelo **longo prazo** (o termo de correção de erros), a resposta já está na @tbl-alpha: o salário reage ao desequilíbrio e a produtividade não.
 A direção é da produtividade para o salário.
 É a evidência, dentro do sistema, de que ganhos de produtividade puxam salários, e não de que salários altos induzem produtividade, como quereria uma história de salário-eficiência.
+
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o emprego cai hoje** → as firmas demitiram ou deixaram de contratar → nos um ou dois trimestres seguintes a taxa de desemprego sobe → o inverso não vale: desemprego maior hoje não ajuda a prever o emprego de amanhã.
+
+**Se a produtividade se afasta do salário** → o salário reage ao desequilíbrio e a produtividade não → é o salário que vai atrás da produtividade.
+:::
 
 ## Dentro do trimestre: o que a ordenação afirma {#sec-contemporaneo}
 
@@ -527,6 +601,12 @@ A diferença é a participação: a conta sugere que cerca de um terço do empre
 
 Dado o emprego, a produtividade não tem efeito direto sobre o desemprego no trimestre: o coeficiente é `r v(-B_hat["U", "prod"], 3)` e não se distingue de zero.
 Se a tecnologia afeta o desemprego, é passando pelo emprego e com defasagem.
+
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Se o emprego sobe 1% de surpresa** → no mesmo trimestre o desemprego cai `r v(B_hat["U", "e"])` ponto → cai menos que o emprego subiu porque parte das vagas foi ocupada por quem estava fora da força de trabalho.
+
+**Se a ordem de emprego e desemprego é trocada** → a correlação de `r v(corr_eU)` entre os dois erros de previsão passa a ser atribuída ao desemprego → o que era 'choque de emprego' vira 'choque de desemprego' → os números mudam, os dados não.
+:::
 
 ## O que um choque faz: as respostas do desemprego {#sec-irf}
 
@@ -565,6 +645,12 @@ No VAR em nível todas as respostas voltam a zero, porque o modelo estimado é e
 A pergunta "há histerese?" é respondida pela escolha da forma reduzida antes de ser respondida pelos dados.
 É o motivo de essa decisão (D-B3.1) pesar mais que qualquer outra na Parte B.
 
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Choque de demanda por trabalho** (emprego `r v(dp[["e"]])`% acima do previsto) → no trimestre o desemprego cai `r v(-Ue[1])` ponto → contratar leva tempo, e o efeito cresce → em `r which.min(Ue) - 1` trimestres chega a `r v(-min(Ue))` ponto → depois do trimestre `r max(sig("e"))` já não se distingue de zero → no VAR em nível o efeito some; no VECM, parte dele fica para sempre.
+
+**Choque de tecnologia** (produtividade `r v(dp[["prod"]])`% acima do previsto) → no trimestre o desemprego não se move → as firmas ajustam as contratações com defasagem → o desemprego cai aos poucos → o efeito máximo, de `r v(Up[which.max(abs(Up))])` ponto, vem por volta do trimestre `r which.max(abs(Up)) - 1` → depois se dissipa.
+:::
+
 ## De onde vem a incerteza: a decomposição da variância {#sec-fevd}
 
 ```{r}
@@ -596,6 +682,12 @@ Os dados dizem que a incerteza vem desse bloco; quem diz que vem do emprego é a
 **Frágil, por causa da forma reduzida:** o longo prazo.
 No VECM, a parcela do choque de emprego em dez anos é de `r v(100 * fevd_vecm$U[40, "e"], 0)`%, contra `r v(100 * fevd_svar$U[40, "e"], 0)`% no VAR em nível, e a do salário real cai de `r v(100 * fevd_svar$U[40, "rw"], 0)`% para `r v(100 * fevd_vecm$U[40, "rw"], 0)`%.
 Afirmar que tecnologia e salários respondem por metade da variância de longo prazo do desemprego é afirmar, junto, que não há cointegração a impor.
+
+::: {.callout-tip title="Cadeia lógica" icon=false}
+**Para prever o desemprego no próximo trimestre** → olhe o emprego e o próprio desemprego → tecnologia e salário não ajudam.
+
+**Para prever o desemprego daqui a dez anos** → no VAR em nível, tecnologia e salário respondem por mais da metade da incerteza → no VECM, o emprego continua dominando → a resposta depende de impor ou não a cointegração.
+:::
 
 ## Para que serve, afinal {#sec-paraque-b}
 
