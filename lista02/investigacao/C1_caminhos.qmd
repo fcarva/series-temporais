@@ -1,0 +1,312 @@
+---
+title: "Para onde vão os caminhos"
+subtitle: "Lista 02 · o que cada escolha muda na teoria, nas estimativas e na previsão · caderno de estudo"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+As duas escolhas que mais pesam na lista são o **critério de informação** na Parte A (D-A2.1) e a **forma reduzida** na Parte B (D-B3.1).
+Este caderno segue cada caminho até o fim e compara três coisas: a história econômica, as estimativas e a capacidade de previsão.
+Nada é decidido; a intenção é ver onde os caminhos se separam e onde chegam ao mesmo lugar.
+:::
+
+```{r}
+#| label: pacotes
+library(ARDL)      # ardl(), uecm(), multipliers(), to_lm()
+library(zoo)       # coredata()
+library(urca)      # ca.jo()
+library(vars)      # VAR(), vec2var(), predict()
+library(forecast)  # dm.test()
+```
+
+## Três perguntas diferentes
+
+Um modelo de séries temporais pode ser julgado por três réguas, e elas não precisam concordar.
+
+| Régua | Pergunta | O que conta como bom |
+|---|---|---|
+| **Teoria** | o modelo contém os mecanismos que a economia prevê? | sinais, restrições e canais coerentes com a teoria |
+| **Estimativa** | os parâmetros de interesse são precisos e estáveis? | erro-padrão pequeno, pouca variação quando a amostra cresce |
+| **Previsão** | o modelo acerta o que ainda não viu? | erro quadrático pequeno fora da amostra |
+
+Os critérios de informação foram desenhados para réguas diferentes.
+O **AIC** estima o erro de previsão fora da amostra e aceita parâmetros a mais para não deixar dinâmica de fora: é eficiente para prever, mas tende a escolher ordem alta mesmo com amostra grande.
+O **BIC** penaliza mais e, se o modelo verdadeiro está entre os candidatos e é finito, acerta a ordem com probabilidade que tende a 1: é consistente, mas em amostra pequena pode cortar dinâmica que existe.
+Nenhum dos dois olha para a teoria.
+
+## Parte A: AIC ou BIC {#sec-parte-a}
+
+```{r}
+#| label: candidatos
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+eq_salarios <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+ordens <- list(AIC = c(6, 0, 5, 4, 5), BIC = c(4, 0, 0, 4, 2))
+candidatos <- lapply(ordens, function(o) ardl(eq_salarios, data = pss, order = o, start = c(1972, 1)))
+```
+
+### Pela teoria
+
+| Mecanismo que a teoria prevê | AIC: ARDL(6, 0, 5, 4, 5) | BIC: ARDL(4, 0, 0, 4, 2) |
+|---|---|---|
+| Negociação em rodadas, contratos de um ano ou mais | 6 defasagens do salário | 4 defasagens |
+| Dinâmica do desemprego (duração, *insiders*) | 5 defasagens | **nenhuma**: só o nível corrente |
+| Repasse gradual da cunha | 4 defasagens | 4 defasagens |
+| Desemprego disciplina o salário no longo prazo | sim, significativo | sinal certo, não significativo |
+| Resistência salarial ($\theta_{Wedge} = -1$) | não rejeitada; ausência de efeito rejeitada | nada se rejeita |
+| Existe salário de equilíbrio (teste F) | sim | sim |
+| O salário corrige o desvio (teste *t*) | sim | inconclusivo |
+
+Pela teoria, o caminho do AIC conta a história completa do artigo.
+O do BIC mantém a existência do equilíbrio e o papel da produtividade, e deixa em aberto o do desemprego e o da cunha.
+
+### Pelas estimativas: a relação de longo prazo quando a amostra cresce
+
+Se um coeficiente de longo prazo é um parâmetro estrutural, ele não deveria mudar muito quando se acrescentam observações.
+Os dois modelos são reestimados com a amostra terminando em cada trimestre de 1988T1 a 1997T4.
+
+```{r}
+#| label: recursivo
+#| cache: true
+# longo prazo e coeficiente de ajuste com a amostra terminando em `fim`
+estimativa <- function(ordem, fim) {
+  m  <- ardl(eq_salarios, data = pss, order = ordem, start = c(1972, 1), end = fim)
+  lr <- multipliers(m, type = "lr")
+  c(setNames(lr$Estimate, lr$Term)[c("Prod", "UR", "Wedge", "Union")], ajuste = coef(uecm(m))[["L(w, 1)"]])
+}
+datas <- seq(1988, 1997.75, by = 0.25)
+fins  <- lapply(datas, function(t) c(floor(t), round(4 * (t - floor(t))) + 1))
+recursivo <- lapply(ordens, function(o) t(sapply(fins, estimativa, ordem = o)))
+```
+
+```{r}
+#| label: fig-recursivo
+#| fig-cap: "Coeficientes de longo prazo e coeficiente de ajuste estimados com a amostra terminando em cada trimestre. Cor 1: AIC. Cor 2: BIC."
+#| fig-height: 7
+par(mfrow = c(3, 2))
+for (v in colnames(recursivo$AIC)) {
+  plot(datas, recursivo$AIC[, v], type = "l", col = 1, lwd = 2, xlab = "", ylab = "", main = v,
+       ylim = range(recursivo$AIC[, v], recursivo$BIC[, v]))
+  lines(datas, recursivo$BIC[, v], col = 2, lwd = 2)
+}
+plot.new(); legend("center", legend = c("AIC", "BIC"), col = 1:2, lwd = 2, bty = "n")
+```
+
+```{r}
+#| label: tbl-recursivo
+#| tbl-cap: "Faixa de variação de cada coeficiente entre 1988T1 e 1997T4 (mínimo, máximo e amplitude)."
+faixa <- do.call(rbind, lapply(names(recursivo), function(n) data.frame(
+  candidato = n, coeficiente = colnames(recursivo[[n]]),
+  mínimo = apply(recursivo[[n]], 2, min), máximo = apply(recursivo[[n]], 2, max),
+  amplitude = apply(recursivo[[n]], 2, function(x) diff(range(x))))))
+knitr::kable(faixa, digits = 3, row.names = FALSE)
+```
+
+```{r}
+#| label: recursivo-resumo
+#| include: false
+amp <- function(n, v) faixa$amplitude[faixa$candidato == n & faixa$coeficiente == v]
+rel <- function(n, v) amp(n, v) / abs(recursivo[[n]][nrow(recursivo[[n]]), v])
+```
+
+O que a @fig-recursivo mostra:
+
+- **Produtividade.** Nos dois candidatos, a estimativa começa acima de 1,3 em 1988 e converge para perto de 1. A elasticidade unitária é um resultado da amostra completa; com dados só até o fim dos anos 1980, o salário parecia crescer mais que a produtividade.
+- **Cunha.** No AIC, o coeficiente fica entre `r round(min(recursivo$AIC[, "Wedge"]), 2)` e `r round(max(recursivo$AIC[, "Wedge"]), 2)`, sempre perto de $-1$. No BIC, vai de `r round(max(recursivo$BIC[, "Wedge"]), 2)` a `r round(min(recursivo$BIC[, "Wedge"]), 2)`: em proporção do valor final, varia `r round(100 * rel("BIC", "Wedge"))`%, contra `r round(100 * rel("AIC", "Wedge"))`% no AIC.
+- **Desemprego e sindicato.** Os dois caminhos ficam afastados durante todo o período, sem se aproximar: a diferença entre eles não é ruído de fim de amostra.
+- **Ajuste.** O AIC dá correção mais rápida em todas as datas.
+
+### Pela previsão
+
+A pergunta é se a dinâmica a mais do AIC ajuda a prever.
+Como o ARDL tem regressores contemporâneos, a previsão é **condicional**: dados os valores de produtividade, desemprego, cunha e densidade sindical, qual é o salário?
+Para cada origem, o modelo é estimado só com os dados até ali e prevê os $h$ trimestres seguintes; nas previsões de mais de um passo, as defasagens do salário são as previstas, e não as observadas.
+São 32 origens, de modo que as previsões cobrem 1990T1 a 1997T4.
+
+```{r}
+#| label: previsao-a
+#| cache: true
+# erros de previsão h passos à frente, com estimação só até a origem
+erro_ardl <- function(modelo, h, origens) {
+  regressao <- to_lm(modelo)
+  X <- model.matrix(regressao); y <- model.response(model.frame(regressao))
+  sapply(origens, function(i) {
+    b <- lm.fit(X[1:i, , drop = FALSE], y[1:i])$coefficients
+    b[is.na(b)] <- 0                              # dummies sem variação na subamostra
+    previsto <- numeric(h)
+    for (j in 1:h) {
+      x <- X[i + j, ]
+      for (k in seq_len(j - 1)) {                 # troca w defasado observado pelo previsto
+        nome <- sprintf("`L(w, %d)`", k)
+        if (nome %in% names(x)) x[nome] <- previsto[j - k]
+      }
+      previsto[j] <- sum(x * b)
+    }
+    previsto[h] - y[i + h]
+  })
+}
+w_obs <- model.response(model.frame(to_lm(candidatos$AIC)))
+T_est <- length(w_obs)
+
+previsao_a <- lapply(c(1, 4, 8), function(h) {
+  origens <- (T_est - 32 - h + 1):(T_est - h)
+  cbind(sapply(candidatos, erro_ardl, h = h, origens = origens),
+        # referência: passeio aleatório com deriva, que ignora os regressores
+        passeio = sapply(origens, function(i) w_obs[i] + h * mean(diff(w_obs[1:i])) - w_obs[i + h]))
+})
+names(previsao_a) <- c("h = 1", "h = 4", "h = 8")
+```
+
+::: {.hipoteses}
+**Diebold-Mariano.** $H_0$: os dois modelos têm o mesmo erro quadrático médio de previsão. $H_1$: são diferentes.
+Rejeita-se com p-valor abaixo de 0,05.
+:::
+
+```{r}
+#| label: tbl-previsao-a
+#| tbl-cap: "Raiz do erro quadrático médio de previsão do salário real (em %, 32 previsões fora da amostra) e teste de Diebold-Mariano entre AIC e BIC."
+resumo_a <- t(sapply(names(previsao_a), function(n) {
+  e <- previsao_a[[n]]; h <- as.numeric(sub("h = ", "", n))
+  c(100 * sqrt(colMeans(e^2)), "viés AIC" = 100 * mean(e[, "AIC"]), "viés BIC" = 100 * mean(e[, "BIC"]),
+    "DM, p-valor" = unname(dm.test(e[, "AIC"], e[, "BIC"], h = h)$p.value))
+}))
+knitr::kable(resumo_a, digits = 3)
+```
+
+A um passo, os dois candidatos preveem igual: o erro típico é de `r round(resumo_a[1, "AIC"], 2)`% no AIC e `r round(resumo_a[1, "BIC"], 2)`% no BIC.
+Em horizontes mais longos o AIC fica à frente, com erro `r round(100 * (1 - resumo_a[3, "AIC"] / resumo_a[3, "BIC"]))`% menor a dois anos, mas com 32 previsões o teste de Diebold-Mariano não distingue os dois em nenhum horizonte (p-valores de `r paste(round(resumo_a[, "DM, p-valor"], 2), collapse = ", ")`).
+Os dois batem com folga o passeio aleatório, e a vantagem cresce com o horizonte: em dois anos, o erro é de `r round(resumo_a[3, "AIC"], 2)`% contra `r round(resumo_a[3, "passeio"], 2)`%.
+É a relação de nível trabalhando: saber onde está o equilíbrio ajuda mais quanto mais longe se olha.
+
+Os dois modelos têm viés positivo, que cresce com o horizonte (`r round(resumo_a[3, "viés AIC"], 2)`% e `r round(resumo_a[3, "viés BIC"], 2)`% a dois anos): nos anos 1990, o salário ficou sistematicamente abaixo do que as duas equações previam a partir dos seus determinantes.
+
+Uma ressalva de método: as ordens dos dois candidatos foram escolhidas com a amostra inteira.
+Refazer a busca em grade em cada origem tornaria o exercício limpo, mas custaria cerca de dez minutos por origem.
+
+### O que fica da Parte A
+
+```{r}
+#| label: tbl-quadro-a
+#| tbl-cap: "AIC e BIC pelas três réguas."
+lp <- lapply(candidatos, multipliers, type = "lr")
+quadro_a <- data.frame(
+  régua = c("teoria", "teoria", "estimativa", "estimativa", "previsão", "previsão"),
+  medida = c("θ do desemprego (p-valor)", "θ da cunha (p-valor)", "coeficientes estimados",
+             "amplitude recursiva de θ da cunha", "REQM a 1 passo (%)", "REQM a 8 passos (%)"),
+  AIC = c(sprintf("%.3f (%.3f)", lp$AIC$Estimate[3], lp$AIC$`Pr(>|t|)`[3]),
+          sprintf("%.3f (%.3f)", lp$AIC$Estimate[4], lp$AIC$`Pr(>|t|)`[4]),
+          length(coef(candidatos$AIC)), round(amp("AIC", "Wedge"), 2), round(resumo_a[1, "AIC"], 2), round(resumo_a[3, "AIC"], 2)),
+  BIC = c(sprintf("%.3f (%.3f)", lp$BIC$Estimate[3], lp$BIC$`Pr(>|t|)`[3]),
+          sprintf("%.3f (%.3f)", lp$BIC$Estimate[4], lp$BIC$`Pr(>|t|)`[4]),
+          length(coef(candidatos$BIC)), round(amp("BIC", "Wedge"), 2), round(resumo_a[1, "BIC"], 2), round(resumo_a[3, "BIC"], 2)))
+knitr::kable(quadro_a)
+```
+
+A previsão não separa os caminhos de forma estatisticamente confiável; a pequena vantagem do AIC em horizontes longos vai na mesma direção da teoria.
+O que os separa é a história estrutural: o que se afirma sobre o desemprego e sobre a cunha no longo prazo.
+A escolha do critério, nesta base, é uma escolha sobre **qual pergunta o modelo deve responder**, e não sobre qual modelo se ajusta melhor.
+
+## Parte B: VAR em nível, VECM ou VAR em diferenças {#sec-parte-b}
+
+### Pela teoria
+
+| Forma reduzida | O que afirma sobre a economia | Longo prazo das respostas |
+|---|---|---|
+| VAR em nível, com tendência | não impõe nada; as raízes unitárias são estimadas | toda resposta acaba voltando a zero |
+| VECM com $r = 1$ | existe uma relação de equilíbrio (a equação de salários) e três tendências comuns | choques têm efeito permanente; o desvio do equilíbrio é corrigido |
+| VAR em diferenças | as séries são I(1) e **não** há equilíbrio entre os níveis | choques permanentes; nada puxa os níveis de volta |
+
+A B.1 encontrou séries I(1) e uma relação de cointegração.
+Pela teoria estatística, o VECM é a forma coerente com isso; o VAR em nível é consistente mas ineficiente, e o VAR em diferenças omite o termo de correção de erros, o que é um erro de especificação.
+Pela teoria econômica, a diferença é a histerese: só o VECM e o VAR em diferenças admitem que uma recessão deixe o desemprego permanentemente mais alto.
+
+### Pela previsão
+
+Para cada origem, os três modelos são estimados com os dados até ali e preveem 1, 4 e 8 trimestres à frente.
+São 24 origens; a referência é o passeio aleatório (a previsão é o último valor observado).
+
+```{r}
+#| label: previsao-b
+#| cache: true
+#| warning: false
+data(Canada)
+canada <- Canada[, c("prod", "e", "U", "rw")]
+T_can <- nrow(canada); H <- 8
+origens <- (T_can - 24 - H + 1):(T_can - H)
+
+central <- function(p) sapply(p$fcst, function(f) f[, "fcst"])    # previsões pontuais, h x variáveis
+
+# erros nos horizontes 1, 4 e 8, para os quatro modelos
+erro_var <- function(i) {
+  amostra <- ts(canada[1:i, ], start = start(canada), frequency = 4)
+  ultimo  <- matrix(amostra[i, ], nrow = H, ncol = 4, byrow = TRUE)
+  observado <- canada[i + 1:H, ]
+  nivel <- central(predict(VAR(amostra, p = 3, type = "both"), n.ahead = H))
+  vecm  <- central(predict(vec2var(ca.jo(amostra, type = "trace", ecdet = "trend", K = 3, spec = "transitory"), r = 1), n.ahead = H))
+  dif   <- apply(central(predict(VAR(diff(amostra), p = 2, type = "const"), n.ahead = H)), 2, cumsum) + ultimo
+  array(c(nivel - observado, vecm - observado, dif - observado, ultimo - observado), dim = c(H, 4, 4),
+        dimnames = list(NULL, colnames(canada), c("VAR em nível", "VECM", "VAR em diferenças", "passeio")))[c(1, 4, 8), , ]
+}
+erros_b <- sapply(origens, erro_var, simplify = "array")           # horizonte x variável x modelo x origem
+reqm_b  <- sqrt(apply(erros_b^2, 1:3, mean))
+dimnames(reqm_b)[[1]] <- c("h = 1", "h = 4", "h = 8")
+```
+
+```{r}
+#| label: tbl-previsao-U
+#| tbl-cap: "Raiz do erro quadrático médio de previsão do desemprego (pontos percentuais), 24 origens."
+knitr::kable(reqm_b[, "U", ], digits = 3)
+```
+
+```{r}
+#| label: tbl-previsao-todas
+#| tbl-cap: "Modelo com menor erro de previsão, por variável e horizonte, e razão entre o erro do VECM e o do VAR em nível."
+melhor <- apply(reqm_b, 1:2, function(x) names(which.min(x)))
+razao  <- reqm_b[, , "VECM"] / reqm_b[, , "VAR em nível"]
+knitr::kable(cbind(melhor, round(razao, 2)), col.names = c(paste("melhor:", colnames(canada)), paste("VECM/nível:", colnames(canada))))
+```
+
+```{r}
+#| label: previsao-b-resumo
+#| include: false
+vitorias <- table(factor(melhor, levels = dimnames(reqm_b)[[3]]))
+```
+
+Nos 12 pares de variável e horizonte, o menor erro é do VAR em nível em `r vitorias[["VAR em nível"]]`, do VECM em `r vitorias[["VECM"]]`, do VAR em diferenças em `r vitorias[["VAR em diferenças"]]` e do passeio aleatório em `r vitorias[["passeio"]]`.
+
+- **Desemprego.** A um trimestre, nenhum modelo bate o passeio aleatório (`r round(reqm_b[1, "U", "passeio"], 2)` ponto). A um ano, o VECM é o melhor (`r round(reqm_b[2, "U", "VECM"], 2)` contra `r round(reqm_b[2, "U", "VAR em nível"], 2)` do VAR em nível). A dois anos, os três modelos ficam próximos.
+- **Emprego e produtividade.** Impor a cointegração ajuda, e mais quanto maior o horizonte: a razão entre o erro do VECM e o do VAR em nível a dois anos é de `r round(razao[3, "e"], 2)` para o emprego e `r round(razao[3, "prod"], 2)` para a produtividade.
+- **Salário real.** É o contrário: o VECM erra mais que o VAR em nível (razão de `r round(razao[3, "rw"], 2)` a dois anos). É a variável que carrega o ajuste ao equilíbrio (B.2) e a que a B.1 mostrou ter crescimento que desacelera; uma relação de longo prazo com tendência linear estimada até meados dos anos 1990 extrapola mal o salário.
+
+### O que fica da Parte B
+
+A previsão dá uma resposta mista, e isso é informativo.
+Impor a cointegração melhora a previsão das variáveis que **não** se ajustam (emprego, produtividade) e piora a da que se ajusta (salário real).
+O resultado é coerente com a dúvida da B.2: o vetor de cointegração estimado tem só a tendência como coeficiente individualmente significativo, e a sua leitura como equação de salários é frágil.
+
+Com 24 origens e uma só janela de avaliação (a segunda metade dos anos 1990, de expansão), essas diferenças não foram testadas formalmente e não devem ser lidas como definitivas.
+
+## Para estudar: o que levar daqui
+
+::: {.callout-tip title="Cinco ideias gerais"}
+1. **Ajuste, estrutura e previsão são réguas diferentes.** Dois modelos podem prever igual e contar histórias econômicas diferentes (Parte A). Um modelo pode ser o teoricamente correto e não prever melhor todas as variáveis (Parte B).
+2. **AIC e BIC respondem a perguntas diferentes.** AIC: qual modelo prevê melhor? BIC: qual é a ordem verdadeira? Com amostra pequena e dinâmica longa, o BIC pode cortar um canal que a teoria exige; o AIC pode manter parâmetros que só acrescentam ruído.
+3. **Quando a previsão não separa, a decisão é de teoria e de inferência.** Olha-se o que cada modelo permite testar, a estabilidade dos parâmetros de interesse e a validade do diagnóstico.
+4. **Impor uma restrição verdadeira ajuda; impor uma falsa atrapalha.** Cointegração bem especificada melhora previsões de longo prazo; uma relação de equilíbrio mal estimada contamina justamente a variável que se ajusta a ela.
+5. **Estabilidade recursiva é um teste barato de "parâmetro estrutural".** Se um coeficiente de longo prazo muda muito quando a amostra cresce, ele descreve a amostra, e não a economia.
+:::
+
+## Fontes
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| AU06 | 29 | Quantas defasagens incluir e o papel dos critérios |
+| PSS | 22-25 | A escolha de $p$ pelos autores e o equilíbrio entre autocorrelação e parcimônia |
+| PFAFF | 38-49 | VAR: previsão e estabilidade |
+| PFAFF | 135-141 | VECM e a sua representação em nível |
+| A0, A.2-A.4, B.1-B.4 | | Os resultados de teoria e de estimação resumidos aqui vêm desses cadernos |

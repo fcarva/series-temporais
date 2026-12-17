@@ -20,7 +20,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A1.5 | `UR`: salto de 1972T3 | ignorar; testar só de 1972T4 em diante; Zivot-Andrews | completa, com ressalva | "Dois casos difíceis" | aberta |
 | D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | "Dois casos difíceis" | aberta |
 | D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | "Quadro da evidência" | aberta |
-| D-A2.1 | Critério de informação | AIC; BIC | BIC | `A2_especificacao_ardl`, "A rota de PSS" e "A busca completa" | aberta |
+| D-A2.1 | Critério de informação | AIC; BIC | BIC | `A2_especificacao_ardl`, "A rota de PSS" e "A busca completa"; `A0_economia_do_artigo`; `C1_caminhos`, "Parte A" | aberta |
 | D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | "A busca completa" | aberta |
 | D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | aberta |
 | D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | "Diagnóstico dos resíduos" | aberta |
@@ -44,7 +44,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-B1.6 | "VAR(p) padrão": em nível, e com qual termo determinístico | `const`; `both` | `both` | `B1_especificacao`, "Item (c): VAR(p), autovalores e resíduos" | aberta |
 | D-B2.1 | Normalização de β | em `rw` (PFAFF); em outra variável | `rw` | `B2_vecm_granger`, "Normalização em prod" | aberta |
 | D-B2.2 | Estatística dos testes de causalidade | F da regressão; Wald robusto | F | `B2_vecm_granger`, "Item (c): causalidade de Granger no VECM" | aberta |
-| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | `B3_identificacao_recursiva`, "Outras bases para o SVAR"; `B4_impulso_resposta`, "O que muda com o VECM" | aberta |
+| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | `B3_identificacao_recursiva`, "Outras bases para o SVAR"; `B4_impulso_resposta`, "O que muda com o VECM"; `C1_caminhos`, "Parte B" | aberta |
 | D-B3.2 | Estimação | `direct`; `scoring` | `scoring` | `B3_identificacao_recursiva`, "scoring ou direct" | aberta |
 | D-B4.1 | Horizonte e replicações | horizonte 20, 40; `runs` 100, 500, 1000 | 40 e 1000 | `B4_impulso_resposta`, "Intervalo e replicações" | aberta |
 | D-B4.2 | Intervalo | 68%; 90%; 95% | 95% | `B4_impulso_resposta`, "Intervalo e replicações" | aberta |
