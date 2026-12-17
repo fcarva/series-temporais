@@ -1,0 +1,58 @@
+---
+aliases: [Lista 02 - registro de decisões]
+tags: [lista02, harness, decisoes]
+---
+
+# Registro de decisões da Lista 02
+
+A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
+
+**Estado: todas abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+
+## Parte A
+
+| ID | Decisão | Opções | 1ª passada | Evidência | Estado |
+|---|---|---|---|---|---|
+| D-A1.1 | Amostra dos testes de raiz unitária | 1970T1-1997T4; 1972T1-1997T4 (a da estimação) | completa | `A1_ordem_integracao` §4 | aberta |
+| D-A1.2 | Termos determinísticos por série | tendência para todas; por série, seguindo a sequência de PFAFF p.75-77; o que o gráfico sugere | por série | §5 | aberta |
+| D-A1.3 | Defasagens do ADF | k máximo (Schwert ou outro) + AIC; + BIC; geral para específico; k fixo | Schwert + BIC | §6 | aberta |
+| D-A1.4 | Bateria de testes | ADF; ADF + KPSS (roteiro RS-EG); + PP; + DF-GLS | ADF + PP + KPSS | §7 | aberta |
+| D-A1.5 | `UR`: salto de 1972T3 | ignorar; testar só de 1972T4 em diante; Zivot-Andrews | completa, com ressalva | §8 | aberta |
+| D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | §8 | aberta |
+| D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | §9 | aberta |
+| D-A2.1 | Critério de informação | AIC; BIC | BIC | a investigar | aberta |
+| D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | a investigar | aberta |
+| D-A2.3 | Tendência no ARDL | sem; com | sem | a investigar | aberta |
+| D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | a investigar | aberta |
+| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | a investigar | aberta |
+| D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | a investigar | aberta |
+| D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | a investigar | aberta |
+| D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | a investigar | aberta |
+| D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | a investigar | aberta |
+| D-A5.1 | k das equações marginais | fixo; por critério em cada equação; igual ao do ARDL | 3 | a investigar | aberta |
+| D-A5.2 | Erros-padrão do teste de λ | MQO; HC; HAC | MQO e HC | a investigar | aberta |
+
+## Parte B
+
+| ID | Decisão | Opções | 1ª passada | Evidência | Estado |
+|---|---|---|---|---|---|
+| D-B1.1 | Testes e termos determinísticos por série | roteiro RS-VECM (PFAFF tab. 8.12); bateria própria | bateria própria | a investigar | aberta |
+| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | a investigar | aberta |
+| D-B1.3 | Termo determinístico no Johansen | `const`; `trend`; `none` | `trend` | a investigar | aberta |
+| D-B1.4 | `spec` do VECM | `transitory`; `longrun` | `transitory` | a investigar | aberta |
+| D-B1.5 | Posto r | 1; 2 | 1 | a investigar | aberta |
+| D-B1.6 | "VAR(p) padrão": em nível, e com qual termo determinístico | `const`; `both` | `both` | a investigar | aberta |
+| D-B2.1 | Normalização de β | em `rw` (PFAFF); em outra variável | `rw` | a investigar | aberta |
+| D-B2.2 | Estatística dos testes de causalidade | F da regressão; Wald robusto | F | a investigar | aberta |
+| D-B3.1 | Base do SVAR | VAR em nível; `vec2var` com r imposto | VAR em nível | a investigar | aberta |
+| D-B3.2 | Estimação | `direct`; `scoring` | `scoring` | a investigar | aberta |
+| D-B4.1 | Horizonte e replicações | horizonte 20, 40; `runs` 100, 500, 1000 | 40 e 1000 | a investigar | aberta |
+| D-B4.2 | Intervalo | 68%; 90%; 95% | 95% | a investigar | aberta |
+| D-B5.1 | Horizontes da FEVD | 1, 4, 8, 20, 40 | 1, 4, 8, 20, 40 | a investigar | aberta |
+| D-B5.2 | Ordenação alternativa | inverter `e` e `U`; ordem inversa | as duas | a investigar | aberta |
+
+## Como fechar uma decisão
+
+1. Leia a seção de evidência no caderno da questão.
+2. Diga a opção (ou uma nova) e o motivo.
+3. A linha passa a `fechada (data): opção; motivo`, e as decisões que dependem dela são reabertas para conferência.

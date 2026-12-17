@@ -1,0 +1,53 @@
+---
+aliases: [Lista 02 - mapa de fontes]
+tags: [lista02, harness, fontes]
+---
+
+# Mapa questão → fonte
+
+As páginas são as do **arquivo PDF** (as que o leitor de PDF mostra), não as impressas no rodapé. Nos scripts (`RS-*`), o número é a linha. Para abrir uma página: `Rscript scripts/buscar_material.R --pagina <ID> <n>`.
+
+IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT (Mattos, tendências e raízes unitárias), AU06 (aula 06), RS-EG, RS-VAR, RS-VECM, RS-SVAR (scripts de aula).
+
+## Parte A
+
+| Questão | Assunto | Fontes |
+|---|---|---|
+| A.1 | Tendência determinística e estocástica, processo integrado | MAT p.4-19; PFAFF p.67-69 |
+| A.1 | ADF: regressão de teste e escolha de defasagens | PFAFF p.74-75, p.101-104; MAT p.22-31 |
+| A.1 | Sequência de testes (tendência, constante, I(2)) | PFAFF p.75-77 (fig. 3.3); MAT p.28 |
+| A.1 | PP, ERS (DF-GLS), KPSS | PFAFF p.104-115; MAT p.32-41 |
+| A.1 | Raiz unitária com quebra (Zivot-Andrews) | PFAFF p.116-121; MAT p.44-45 |
+| A.1 | Roteiro ADF + KPSS em nível e diferença | RS-EG l.51-79; RS-VECM l.25-42 |
+| A.1 | O que PSS dizem das séries | PSS p.20-22 |
+| A.1(c) | Por que I(2) fica de fora | PSS p.3 (hipótese 1), p.10-11 |
+| A.2 | Do AR ao ARDL, hipóteses, estimação por MQO | AU06 p.31-37 |
+| A.2 | Escolha de defasagens e de tendência em PSS | PSS p.22-23 (tabela I) |
+| A.2 | `auto_ardl()`, diagnóstico | RS-EG l.178-246 |
+| A.3 | VAR subjacente, ECM condicional, casos I a V | PSS p.3-8 |
+| A.3 | Estatísticas F e t, limites críticos | PSS p.8-11; tabelas CI p.12-13 e CII p.15-16 |
+| A.3 | Resultado de PSS para a equação de salários | PSS p.23-24 (tabela II) |
+| A.4 | Multiplicador de longo prazo no ARDL | AU06 p.43-45 |
+| A.4 | Do ARDL ao ECM | AU06 p.48-49 |
+| A.4 | Relação de nível e ECM estimados por PSS | PSS p.24-27 (tabela III na p.25) |
+| A.5 | Exogeneidade (contemporânea, estrita) | AU06 p.3-18 |
+| A.5 | Exogeneidade fraca dos regressores no ECM condicional | PSS p.5-6 |
+| A.5 | ECM e "quem corrige o desequilíbrio" | RS-EG l.129-177 e l.247 em diante; PFAFF p.128-130 |
+| A.5 | Exogeneidade fraca em sistema (restrição em α) | PFAFF p.142 |
+
+## Parte B
+
+| Questão | Assunto | Fontes |
+|---|---|---|
+| B.1 | Ordem de integração das séries do Canadá | RS-VECM l.25-42; PFAFF p.155-156 |
+| B.1 | Johansen: traço, autovalor máximo, termos determinísticos | PFAFF p.91-98, p.135-141; RS-VECM l.60-75 |
+| B.1 | Ordem do VAR, autovalores da companheira, diagnóstico | PFAFF p.38-49; RS-VAR l.24-57; RS-VECM l.45-59 |
+| B.2 | VECM: α, β, normalização | PFAFF p.135-141, p.151-160; RS-VECM l.76-125 |
+| B.2 | Causalidade de Granger | AU06 p.51-56; PFAFF p.49-51; RS-VAR l.58-90 |
+| B.2 | Exogeneidade fraca como restrição em α | PFAFF p.142 |
+| B.3 | SVAR: modelos A, B e AB, identificação | PFAFF p.58-62; RS-SVAR l.10-91 e l.109 em diante |
+| B.4 | Impulso-resposta e bootstrap | PFAFF p.55, p.63; RS-SVAR l.92-102 |
+| B.5 | Decomposição da variância | PFAFF p.57, p.63; RS-SVAR l.103-108 |
+| B.3-B.5 | SVEC do Canadá (aplicação original) | PFAFF p.151-160 |
+
+Este mapa é ponto de partida: ao abrir uma questão, confirme as páginas com `buscar_material.R` e acrescente o que faltar.

@@ -1,0 +1,14 @@
+id	destino	padrao	descricao
+LST02	listas/lista02_ARDL_VAR_SVAR_VECM.pdf	lista02_ARDL	Lista 02: ARDL, VAR, VECM e SVAR
+AU06	aulas/aula_06_ppgeco_2026.pdf	aula_06_ppgeco	Aula 06: regressão com séries temporais (DL, ARDL, ECM, Granger)
+MAT	aulas/tendencias_raizes_unitarias.pdf	Tendencias-e-Raizes	Mattos (2019): tendências e raízes unitárias
+GLO	aulas/glossario_arch.pdf	Glas+ario_ARCH	Glossário ARCH/GARCH
+PSS	artigos/pesaran2001.pdf	pesaran2001	Pesaran, Shin e Smith (2001): bounds test
+PFAFF	livros/pfaff_2008.pdf	Pfaff	Pfaff (2008): Analysis of Integrated and Cointegrated Time Series with R
+RS-EG	scripts/One_equation_EG_ARDL.R	One_equation_EG_ARDL	Script de aula: Engle-Granger, ECM, ARDL, exogeneidade fraca
+RS-VAR	scripts/codigos_VAR.R	codigos_VAR	Script de aula: VAR na forma reduzida
+RS-VECM	scripts/codigos_VECM.R	codigos_VECM	Script de aula: Johansen e VECM
+RS-SVAR	scripts/codigos_SVAR.R	codigos_SVAR	Script de aula: SVAR, IRF e FEVD
+RS-G1	scripts/GARCH_aula01.R	GARCH_aula01	Script de aula: GARCH, aula 1
+RS-G2	scripts/GARCH_aula02.R	GARCH_aula02	Script de aula: GARCH, aula 2 (curtose)
+RS-G3	scripts/GARCH_aula3_VaR.R	GARCH_aula3_VaR	Script de aula: GARCH, aula 3 (VaR)

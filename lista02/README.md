@@ -14,7 +14,10 @@ aliases:
 
 # Lista 02: ARDL, VAR, VECM e SVAR
 
-Resolução da Lista 02 (`LST02`), pronta para entregar: o código comentado e o texto com as respostas discursivas. Os dados vêm de pacotes do R, como pede o enunciado.
+> [!WARNING]
+> Esta resolução é uma **primeira passada, provisória**. As escolhas dela (critério de informação, defasagens, termos determinísticos, posto de cointegração) ainda não foram confirmadas. A revisão, questão por questão e sem decisões tomadas, está em [investigacao/](investigacao/README.md); o registro das escolhas, em [investigacao/DECISOES.md](investigacao/DECISOES.md).
+
+Resolução da Lista 02 (`LST02`): o código comentado e o texto com as respostas discursivas. Os dados vêm de pacotes do R, como pede o enunciado.
 
 | Parte | Dados | Questões | Script |
 |---|---|---|---|

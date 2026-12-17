@@ -23,6 +23,7 @@ Os PDFs ficam em `materiais/`, que está **no `.gitignore`**: o repositório é 
 | AU05 | [aula_05_ppgeco_2026.pdf](materiais/aulas/aula_05_ppgeco_2026.pdf) | ARIMA e SARIMA | 21 | 03, 06 |
 | AU06 | [aula_06_ppgeco_2026.pdf](materiais/aulas/aula_06_ppgeco_2026.pdf) | Regressão com séries temporais: exogeneidade, DL, ARDL, ECM, causalidade de Granger | 56 | 07 |
 | MAT | [tendencias_raizes_unitarias.pdf](materiais/aulas/tendencias_raizes_unitarias.pdf) | MATTOS, R. S. *Tendências e raízes unitárias*. UFJF, 2019: tendência determinística × estocástica, Beveridge-Nelson, Dickey-Fuller | 50 | 01, 03 |
+| GLO | [glossario_arch.pdf](materiais/aulas/glossario_arch.pdf) | Glossário de modelos ARCH/GARCH | 46 | |
 
 ## Listas
 
@@ -59,6 +60,7 @@ Os PDFs ficam em `materiais/`, que está **no `.gitignore`**: o repositório é 
 | BJRL | [BOX, G.; JENKINS, G.; REINSEL, G.; LJUNG, G. *Time Series Analysis: Forecasting and Control*. 5ª ed. Wiley, 2016](materiais/livros/box_jenkins_reinsel_ljung.pdf) | a convenção de sinal da lista; SARIMA (cap. 9), previsão (cap. 5). PDF escaneado, sem texto pesquisável |
 | TSAY | [TSAY, R. S. *Analysis of Financial Time Series*. 3ª ed. Wiley, 2010](materiais/livros/tsay_2010.pdf) | cap. 2 (modelos lineares) e 3 (heterocedasticidade condicional) |
 | PESARAN | [PESARAN, M. H. *Time Series and Panel Data Econometrics*. Oxford, 2015](materiais/livros/pesaran_2015.pdf) | referência avançada; ARDL e cointegração (aula 06) |
+| PFAFF | [PFAFF, B. *Analysis of Integrated and Cointegrated Time Series with R*. 2ª ed. Springer, 2008](materiais/livros/pfaff_2008.pdf) | a referência dos scripts de aula: raiz unitária (caps. 3, 5, 6), Engle-Granger (7), VAR e SVAR (2), VECM e SVEC do Canadá (8) |
 
 Lista de leituras do curso: [leituras_2026.xlsx](materiais/leituras_2026.xlsx).
 
@@ -67,3 +69,17 @@ Lista de leituras do curso: [leituras_2026.xlsx](materiais/leituras_2026.xlsx).
 | Id | Fonte | Arquivo |
 |---|---|---|
 | INPC | IBGE, SIDRA, tabela 1736 (variáveis 44 e 2289) | [dados/inpc.csv](dados/inpc.csv), versionado, atualizado por `scripts/baixar_inpc.R` |
+
+## Ingestão e busca
+
+Os arquivos acima não são versionados. Para recriar `materiais/` e o texto pesquisável a partir de uma pasta com os originais:
+
+```bash
+Rscript scripts/ingerir_materiais.R <pasta>
+```
+
+```bash
+Rscript scripts/buscar_material.R "<termo>" --id PFAFF,PSS
+```
+
+O mapeamento nome recebido → id → destino está em `scripts/materiais_manifesto.tsv`.
