@@ -139,11 +139,13 @@ PSS usam esse argumento para preferir $p$ entre 5 e 6, mesmo com o BIC apontando
 
 Fica a tensão central da questão: **o BIC premia parcimônia; o *bounds test* exige erros sem autocorrelação.**
 Os dois objetivos podem não apontar para o mesmo modelo.
+Nesta tabela a tensão aparece com clareza no modelo com tendência, em que o BIC escolhe uma ordem com autocorrelação forte.
+Sem tendência, a ordem do BIC passa no teste a 5%, mas com folga pequena na ordem 1 (p-valor de `r round(rota_pss[which.min(rota_pss[, "BIC"]), "BG(1)"], 3)`).
 
 ## Critério e ordem máxima: a busca completa {#sec-grade}
 
 A lista pede a busca completa, que deixa cada variável ter a sua ordem.
-Com ordem máxima 6, são $6 \times 7^4$ = `r 6 * 7^4` modelos; com 4, são `r 4 * 5^4`; com 8, seriam `r format(8 * 9^4, big.mark = ".")`.
+Com ordem máxima 6, são $6 \times 7^4$ = `r format(6 * 7^4, big.mark = ".", decimal.mark = ",")` modelos; com 4, são `r format(4 * 5^4, big.mark = ".", decimal.mark = ",")`; com 8, seriam `r format(8 * 9^4, big.mark = ".", decimal.mark = ",")`.
 
 ::: {.callout-warning title="Tempo de execução"}
 Cada busca completa com máximo 6 leva cerca de dez minutos.
@@ -398,7 +400,7 @@ c(maior_desvio = max(abs(cusumsq - esperado)), banda = c0)
 #| fig-height: 4
 par(mfrow = c(1, 2))
 plot(cusum_bic, main = "CUSUM recursivo", xlab = "", ylab = "", col = 1)
-datas <- tail(time(pss), length(w_rec))
+datas <- as.numeric(tail(time(pss), length(w_rec)))
 plot(datas, cusumsq, type = "l", col = 1, ylim = c(-0.2, 1.2), main = "CUSUMSQ", xlab = "", ylab = "")
 lines(datas, esperado + c0, lty = 2, col = 2)
 lines(datas, esperado - c0, lty = 2, col = 2)
@@ -424,7 +426,7 @@ diagnostico <- function(m) {
     "ARCH-LM(4): sem efeito ARCH"    = pchisq(nrow(e2) * summary(lm(e2[, 1] ~ e2[, -1]))$r.squared, 4, lower.tail = FALSE),
     "Jarque-Bera: normalidade"       = unname(jarque.bera.test(residuals(m))$p.value),
     "RESET: forma funcional"         = unname(resettest(m)$p.value),
-    "CUSUM: parâmetros estáveis"     = sctest(efp(formula(l), data = l$model, type = "Rec-CUSUM"))$p.value,
+    "CUSUM: parâmetros estáveis"     = unname(sctest(efp(formula(l), data = l$model, type = "Rec-CUSUM"))$p.value),
     "CUSUMSQ: desvio / banda de 5%"  = max(abs(cumsum(w^2) / sum(w^2) - seq_along(w) / length(w))) /
                                        (1.358015 / sqrt(n) - 0.6701218 / n - 0.8858694 / n^1.5))
 }
@@ -443,7 +445,7 @@ lapply(as.data.frame(rejeita), function(x) rownames(rejeita)[x])
 O que a bateria mostra:
 
 - **Autocorrelação.** Nenhum dos dois candidatos rejeita erros limpos nas ordens 1, 4 e 8. É a condição que o *bounds test* exige, e os dois a atendem.
-- **O que rejeita.** No candidato do BIC: `r paste(rownames(rejeita)[rejeita[, 1]], collapse = "; ")`. No do AIC: `r paste(rownames(rejeita)[rejeita[, 2]], collapse = "; ")`.
+- **O que rejeita.** No candidato do BIC: `r paste(sub(":.*", "", rownames(rejeita)[rejeita[, 1]]), collapse = " e ")`. No do AIC: `r paste(sub(":.*", "", rownames(rejeita)[rejeita[, 2]]), collapse = " e ")`. Os dois testes olham a variância do erro, e o CUSUMSQ passa da banda por pouco (@fig-cusum).
 - **Normalidade e forma funcional.** Sem rejeição nos dois.
 
 Heterocedasticidade não torna o MQO inconsistente, mas invalida os erros-padrão usuais, e os valores críticos do *bounds test* foram derivados sob erros homocedásticos.
