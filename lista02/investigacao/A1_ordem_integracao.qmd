@@ -1,0 +1,582 @@
+---
+title: "Questão A.1: ordem de integração"
+subtitle: "Lista 02, Parte A · a equação de salários do Reino Unido · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+Este caderno mostra **o que muda no resultado quando cada escolha muda**.
+As escolhas estão em `DECISOES.md` (D-A1.1 a D-A1.7) e continuam abertas.
+:::
+
+O professor pede duas coisas na entrega: **código comentado** e **texto com as respostas discursivas**.
+O caderno já nasce nesse formato:
+
+- os blocos de código são o código comentado, com a hipótese e a regra de decisão acima de cada teste;
+- os blocos roxos, marcados *Resposta discursiva*, são o texto da resposta. Os que dependem de decisão aberta aparecem em cinza, como pendentes.
+
+```{r}
+#| label: pacotes
+library(ARDL)   # banco PSS2001
+library(zoo)    # coredata(), as.yearqtr()
+library(urca)   # ur.df(), ur.kpss(), ur.pp(), ur.ers(), ur.za()
+```
+
+## O que a questão pede
+
+Três itens:
+
+a. gráficos das cinco séries, em nível e em primeira diferença;
+b. a ordem de integração de cada uma, com testes e especificações justificados e uma tabela;
+c. por que o *bounds test* não admite regressor I(2), e se alguma série da base ameaça essa hipótese.
+
+## A economia por trás das séries
+
+A equação é a de salários do modelo macroeconométrico do Tesouro britânico, reexaminada por PSS.
+A base teórica é um modelo de barganha entre firmas e sindicatos (PSS p.18-19): o salário real negociado acompanha a produtividade e é moderado pelo risco de desemprego, com o poder sindical puxando no sentido contrário.
+
+| Série | O que mede | Papel na barganha |
+|---|---|---|
+| `w` | salário real (produto) | resultado da negociação |
+| `Prod` | produtividade do trabalho | o que há para repartir; ancora o salário no longo prazo |
+| `UR` | taxa de desemprego | disciplina a demanda salarial |
+| `Wedge` | cunha entre o salário pago pela firma e o recebido pelo trabalhador (impostos e preços relativos) | efeito de longo prazo teoricamente ambíguo |
+| `Union` | densidade sindical | *proxy* do poder de barganha |
+| `D7475`, `D7579` | políticas de renda dos anos 1970 | choques institucionais temporários |
+
+A ordem de integração não é só um pré-requisito técnico. Cada resultado possível é uma afirmação macroeconômica:
+
+- **Produtividade I(1)** significa que choques tecnológicos são permanentes: não há uma tendência fixa para a qual a economia retorna.
+- **Salário real I(1) e cointegrado com a produtividade, com elasticidade 1**, é a participação do trabalho na renda estável no longo prazo. É o que a A.4 vai testar.
+- **Desemprego I(0)** é a hipótese de taxa natural: o desemprego volta a um nível de equilíbrio. **Desemprego I(1)** é histerese: recessões deixam marca permanente. PSS citam essa literatura ao discutir a variável (p.19).
+- **Cunha e densidade sindical** são variáveis de política e de instituição. Elas mudam em degraus, e degraus confundem testes de raiz unitária.
+
+Por isso a pergunta "I(0) ou I(1)?" é difícil exatamente para `UR`, `Wedge` e `Union`, e é para essa situação que o *bounds test* foi criado.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| MAT | 4-19 | Tendência determinística, tendência estocástica, processo integrado |
+| MAT | 22-31 | ADF: as três opções de termos determinísticos e os passos do teste |
+| PFAFF | 74-75 | Como escolher as defasagens do ADF |
+| PFAFF | 75-77 | Sequência de testes: tendência, constante, depois I(1) contra I(2) |
+| PFAFF | 101-115 | `ur.df()`, `ur.pp()`, `ur.ers()`, `ur.kpss()` aplicados |
+| PFAFF | 116-121 | Raiz unitária com quebra estrutural: `ur.za()` |
+| RS-EG | l.51-79 | Roteiro de aula: ADF + KPSS, em nível e em diferença |
+| RS-VECM | l.25-42 | Roteiro de aula: termos determinísticos escolhidos série a série |
+| PSS | 3, 10-11 | Hipóteses do modelo e origem dos limites críticos |
+| PSS | 18-22 | Teoria da equação, construção das variáveis, amostra |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-A1.1 | Amostra dos testes | 1970T1-1997T4 (todo o banco) ou 1972T1-1997T4 (a da estimação em PSS) |
+| D-A1.2 | Termos determinísticos | tendência para todas; série a série pela sequência de Pfaff; pelo gráfico |
+| D-A1.3 | Defasagens do ADF | máximo + AIC; máximo + BIC; do geral para o específico; fixo |
+| D-A1.4 | Bateria de testes | ADF; ADF + KPSS; acrescentar PP e DF-GLS |
+| D-A1.5 | `UR`: salto em 1972T3 | ignorar; cortar a amostra; teste com quebra |
+| D-A1.6 | `Union`: constante desde 1981T1 | tratar como as demais; caso à parte |
+| D-A1.7 | Série com testes em desacordo | classificar assim mesmo; reportar como indefinida |
+
+## Dados, gráficos e amostra {#sec-dados}
+
+O banco vem como objeto `zoo` com índice trimestral.
+Passamos para `ts`, que é o que o `urca` e `window()` esperam.
+
+```{r}
+#| label: dados
+pss    <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+series <- c("w", "Prod", "UR", "Wedge", "Union")
+n      <- nrow(pss)
+
+# crescimento médio anualizado, em % (diferença de log x 4 trimestres x 100)
+round(400 * colMeans(diff(pss[, c("w", "Prod")])), 2)
+```
+
+São `r n` trimestres, todos em logaritmo.
+Em PSS, as regressões usam 1972T1-1997T4 e os oito trimestres de 1970-1971 ficam reservados para as defasagens (PSS p.20).
+
+### Item (a): os gráficos
+
+```{r}
+#| label: fig-niveis
+#| fig-cap: "Séries em nível (logaritmos), 1970T1-1997T4."
+#| fig-height: 8
+plot(pss[, series], main = "", xlab = "", col = 1, lwd = 1.6, nc = 1, oma.multi = c(4, 2, 1, 1))
+```
+
+```{r}
+#| label: fig-diferencas
+#| fig-cap: "Primeiras diferenças: variação trimestral em log."
+#| fig-height: 8
+plot(diff(pss[, series]), main = "", xlab = "", col = 2, lwd = 1.3, nc = 1, oma.multi = c(4, 2, 1, 1))
+```
+
+::: {.resposta}
+**Item (a).** Em nível (@fig-niveis), salário real e produtividade crescem juntos ao longo de todo o período, a taxas médias de `r round(400 * mean(diff(pss[, "w"])), 1)`% e `r round(400 * mean(diff(pss[, "Prod"])), 1)`% ao ano: é o retrato de duas séries com tendência comum, como prevê a barganha sobre um produto que cresce.
+O desemprego mostra um degrau logo no início da amostra e depois ciclos longos e persistentes.
+A cunha oscila sem direção definida.
+A densidade sindical sobe nos anos 1970, recua e fica constante a partir de 1981.
+
+Nas diferenças (@fig-diferencas), salário, produtividade e cunha flutuam em torno de uma média estável, o comportamento esperado de séries I(1).
+A diferença do desemprego tem um único ponto muito fora da escala, em 1972T3, e a da densidade sindical é exatamente zero na segunda metade da amostra.
+Esses dois casos pedem cuidado antes de qualquer teste (@sec-casos).
+:::
+
+### A amostra muda o resultado?
+
+Para isolar o efeito da amostra, fixamos um ADF com tendência e 4 defasagens (um ano) e trocamos só o período.
+Tendência e defasagens são discutidas nas seções seguintes.
+
+::: {.hipoteses}
+**H0:** raiz unitária. **H1:** estacionária em torno de tendência. Rejeita H0 se `tau3` < valor crítico.
+:::
+
+```{r}
+#| label: tbl-amostra
+#| tbl-cap: "Estatística tau3 do ADF (tendência, 4 defasagens) em duas amostras."
+# ADF com tendência e 4 defasagens, nas duas amostras
+# H0: raiz unitária | rejeita se tau3 < valor crítico
+pss72 <- window(pss, start = c(1972, 1))
+
+tau_amostra <- rbind(
+  "1970T1-1997T4" = sapply(series, function(s) ur.df(pss[, s],   type = "trend", lags = 4)@teststat[1]),
+  "1972T1-1997T4" = sapply(series, function(s) ur.df(pss72[, s], type = "trend", lags = 4)@teststat[1])
+)
+knitr::kable(tau_amostra, digits = 2)
+```
+
+```{r}
+#| label: cval-tau3
+# valores críticos de tau3
+cv_tau3 <- ur.df(pss[, "w"], type = "trend", lags = 4)@cval["tau3", "5pct"]
+ur.df(pss[, "w"], type = "trend", lags = 4)@cval["tau3", ]
+```
+
+Com todo o banco, rejeitam raiz unitária a 5%: `r sum(tau_amostra[1, ] < cv_tau3)` séries.
+A partir de 1972T1: `r sum(tau_amostra[2, ] < cv_tau3)` (`r paste(series[tau_amostra[2, ] < cv_tau3], collapse = ", ")`).
+Oito observações a menos levam a estatística de `Union` de `r round(tau_amostra[1, "Union"], 2)` para `r round(tau_amostra[2, "Union"], 2)`.
+A amostra é uma decisão de verdade, e não um detalhe.
+
+O corte em 1972T1 **não** remove o degrau de `UR`, que acontece em 1972T3.
+
+## Termos determinísticos {#sec-deterministicos}
+
+O ADF tem três regressões de teste: sem termos determinísticos, com constante, com constante e tendência (MAT p.25-27).
+A escolha pesa nos dois sentidos.
+Incluir tendência sem necessidade tira potência do teste.
+Omitir uma tendência que existe faz o teste aceitar raiz unitária demais.
+
+Em termos econômicos, a pergunta é: sob a alternativa de estacionariedade, a série voltaria para uma **média** ou para uma **reta**?
+Para salário e produtividade, só a reta faz sentido.
+Para o desemprego, uma taxa natural constante sugere a média; uma tendência linear no desemprego é difícil de defender em horizonte longo.
+
+### A saída completa para uma série
+
+```{r}
+#| label: adf-w
+# ADF em nível para o salário real, com constante e tendência, 4 defasagens
+# H0: raiz unitária | H1: estacionária em torno de tendência | rejeita se tau3 < valor crítico
+adf_w <- ur.df(pss[, "w"], type = "trend", lags = 4)
+summary(adf_w)
+```
+
+::: {.callout-tip title="Como ler esta saída"}
+- `z.lag.1` é o coeficiente de $y_{t-1}$. A estatística *t* dele é a `tau3` (`r round(adf_w@teststat[1], 2)`). Ela **não** tem distribuição *t*: compara-se com a linha `tau3` dos valores críticos.
+- `tt` é a tendência. O *t* dela também não é padrão sob raiz unitária, e por isso existem as estatísticas conjuntas.
+- `phi3` testa em conjunto raiz unitária e ausência de tendência. `phi2` acrescenta a ausência de constante.
+:::
+
+Pfaff propõe uma sequência (PFAFF p.75-77).
+Começa-se com tendência.
+Se `tau3` não rejeita, olha-se `phi3`.
+Se `phi3` também não rejeita, a tendência sai e o teste é refeito só com constante (`tau2`, `phi1`).
+No fim, repete-se o teste na diferença para separar I(1) de I(2).
+
+### As duas regressões, para as cinco séries
+
+```{r}
+#| label: tbl-deterministicos
+#| tbl-cap: "ADF em nível com 4 defasagens: com tendência (tau3, phi3) e só com constante (tau2, phi1)."
+# as duas regressões de teste, 4 defasagens
+adf_trend <- sapply(series, function(s) ur.df(pss[, s], type = "trend", lags = 4)@teststat[1, c("tau3", "phi3")])
+adf_drift <- sapply(series, function(s) ur.df(pss[, s], type = "drift", lags = 4)@teststat[1, c("tau2", "phi1")])
+knitr::kable(rbind(adf_trend, adf_drift), digits = 2)
+```
+
+```{r}
+#| label: cval-deterministicos
+cv_trend <- ur.df(pss[, "w"], type = "trend", lags = 4)@cval
+cv_drift <- ur.df(pss[, "w"], type = "drift", lags = 4)@cval
+cv_tau2  <- cv_drift["tau2", "5pct"]
+rbind(cv_trend[c("tau3", "phi3"), ], cv_drift)
+```
+
+Com tendência, a 5% (`tau3` < `r cv_tau3`): rejeitam raiz unitária `r sum(adf_trend["tau3", ] < cv_tau3)` das 5 séries, e `phi3` supera `r cv_trend["phi3", "5pct"]` em `r sum(adf_trend["phi3", ] > cv_trend["phi3", "5pct"])` delas.
+
+Só com constante, a 5% (`tau2` < `r cv_tau2`): rejeitam `r sum(adf_drift["tau2", ] < cv_tau2)` das 5 (`r paste(series[adf_drift["tau2", ] < cv_tau2], collapse = ", ")`).
+
+Para `w` e `Prod`, tirar a tendência leva `tau2` para perto de zero: sem ela, o teste só consegue explicar o crescimento por raiz unitária.
+Para o desemprego, a especificação "taxa natural" (só constante) e a especificação com tendência dão respostas diferentes.
+A escolha fica registrada como decisão D-A1.2.
+
+## Defasagens do ADF {#sec-defasagens}
+
+As defasagens de $\Delta y_t$ limpam a autocorrelação do erro.
+Poucas distorcem o tamanho do teste; demais tiram potência.
+Pfaff lista os caminhos usuais (PFAFF p.74-75): do geral para o específico, critério de informação (AIC ou BIC) ou teste de autocorrelação nos resíduos.
+Ele observa que AIC e geral-para-específico tendem a escolher ordens iguais ou maiores que as do BIC.
+
+### A ordem máxima
+
+Uma regra muito usada é a de Schwert (1989), função do tamanho da amostra.
+
+```{r}
+#| label: kmax
+k_max <- floor(12 * (n / 100)^(1/4))
+k_max
+```
+
+Os scripts de aula usam máximos de 6 e 12 com `selectlags = "BIC"` (RS-EG l.62-78) ou defasagens fixas tiradas de Pfaff (RS-VECM l.30-41).
+
+### A estatística para cada número de defasagens
+
+Antes de escolher uma regra, vale ver o quanto a resposta depende dela.
+
+```{r}
+#| label: tbl-tau-por-k
+#| tbl-cap: "tau3 (ADF com tendência) para k = 0, ..., 12 defasagens."
+tau_por_k <- sapply(series, function(s)
+  sapply(0:k_max, function(k) ur.df(pss[, s], type = "trend", lags = k)@teststat[1]))
+rownames(tau_por_k) <- 0:k_max
+knitr::kable(tau_por_k, digits = 2)
+```
+
+```{r}
+#| label: fig-tau-por-k
+#| fig-cap: "ADF com tendência: a estatística tau3 conforme o número de defasagens. A linha tracejada é o valor crítico de 5%; abaixo dela, rejeita-se raiz unitária."
+matplot(0:k_max, tau_por_k, type = "b", pch = 16, lty = 1, col = 1:5, cex = 0.8,
+        xlab = "defasagens (k)", ylab = "tau3")
+abline(h = cv_tau3, lty = 2, col = tinta)
+legend("bottomleft", legend = series, pch = 16, col = 1:5, lty = 1, bty = "n", text.col = tinta)
+```
+
+Número de valores de k, entre os `r k_max + 1`, em que cada série rejeita raiz unitária a 5%:
+
+```{r}
+#| label: rejeicoes-por-k
+colSums(tau_por_k < cv_tau3)
+```
+
+Salário e produtividade não rejeitam para nenhum k: a conclusão não depende da regra.
+Para a densidade sindical, a estatística vai de `r round(max(tau_por_k[, "Union"]), 2)` a `r round(min(tau_por_k[, "Union"]), 2)`.
+Desemprego e cunha ficam no meio do caminho.
+
+### O que cada regra escolhe
+
+Com `selectlags`, o `ur.df()` estima todas as ordens na mesma amostra (a que sobra depois de reservar `k_max` observações) e fica com a de menor critério.
+O número de defasagens escolhido é o número de linhas `z.diff.lag` da regressão.
+
+```{r}
+#| label: tbl-regras
+#| tbl-cap: "Defasagens escolhidas por cada regra e a estatística correspondente (máximo = 12)."
+adf_aic <- lapply(series, function(s) ur.df(pss[, s], type = "trend", lags = k_max, selectlags = "AIC"))
+adf_bic <- lapply(series, function(s) ur.df(pss[, s], type = "trend", lags = k_max, selectlags = "BIC"))
+
+# do geral para o específico: maior k cuja última defasagem tem |t| > 1,645
+k_gts <- sapply(series, function(s) {
+  for (k in k_max:1) {
+    t_ultima <- ur.df(pss[, s], type = "trend", lags = k)@testreg$coefficients[k + 3, "t value"]
+    if (abs(t_ultima) > 1.645) return(k)
+  }
+  0
+})
+
+regras <- rbind(
+  "k (AIC)"    = sapply(adf_aic, function(m) nrow(m@testreg$coefficients) - 3),
+  "tau3 (AIC)" = sapply(adf_aic, function(m) m@teststat[1]),
+  "k (BIC)"    = sapply(adf_bic, function(m) nrow(m@testreg$coefficients) - 3),
+  "tau3 (BIC)" = sapply(adf_bic, function(m) m@teststat[1]),
+  "k (geral-específico)"    = k_gts,
+  "tau3 (geral-específico)" = sapply(series, function(s) ur.df(pss[, s], type = "trend", lags = k_gts[s])@teststat[1])
+)
+colnames(regras) <- series
+knitr::kable(regras, digits = 2)
+```
+
+Rejeições de raiz unitária a 5% sob cada regra:
+
+```{r}
+#| label: regras-rejeicao
+regras[c("tau3 (AIC)", "tau3 (BIC)", "tau3 (geral-específico)"), ] < cv_tau3
+```
+
+Duas leituras.
+As regras escolhem ordens bem diferentes (para `UR`, de `r regras["k (BIC)", "UR"]` a `r regras["k (geral-específico)", "UR"]` defasagens), então o número reportado depende da regra.
+E o contraste com a @tbl-tau-por-k importa: um k fixo "razoável", como 4, dá para `Union` uma estatística de `r round(tau_por_k["4", "Union"], 2)`, enquanto as regras automáticas dão entre `r round(max(regras[c(2, 4, 6), "Union"]), 2)` e `r round(min(regras[c(2, 4, 6), "Union"]), 2)`.
+
+## Outros testes {#sec-outros}
+
+O ADF tem pouca potência contra alternativas próximas da raiz unitária, que é justamente o caso de séries macroeconômicas persistentes como o desemprego.
+Daí o hábito de cruzá-lo com um teste de hipótese nula invertida.
+O roteiro de aula faz isso (RS-EG l.53-60): uma série é tratada como I(1) quando, em nível, o ADF não rejeita e o KPSS rejeita, e, em diferença, o ADF rejeita e o KPSS não rejeita.
+
+### KPSS
+
+::: {.hipoteses}
+**H0:** estacionária (em torno de tendência, `tau`, ou de média, `mu`). **H1:** raiz unitária. Rejeita H0 se a estatística > valor crítico.
+:::
+
+```{r}
+#| label: kpss-w
+# KPSS em nível, com tendência
+# H0: estacionária em torno de tendência | rejeita se estatística > valor crítico
+kpss_w <- ur.kpss(pss[, "w"], type = "tau", lags = "short")
+summary(kpss_w)
+```
+
+O KPSS também tem uma escolha escondida: a janela da variância de longo prazo.
+`lags = "short"` usa `r kpss_w@lag` defasagens nesta amostra; `lags = "long"` usa `r ur.kpss(pss[, "w"], type = "tau", lags = "long")@lag`.
+
+```{r}
+#| label: tbl-kpss
+#| tbl-cap: "KPSS: estatísticas em nível (com tendência) e na diferença (com média), para as duas janelas."
+kpss <- rbind(
+  "nível, tendência, short" = sapply(series, function(s) ur.kpss(pss[, s], type = "tau", lags = "short")@teststat),
+  "nível, tendência, long"  = sapply(series, function(s) ur.kpss(pss[, s], type = "tau", lags = "long")@teststat),
+  "diferença, média, short" = sapply(series, function(s) ur.kpss(diff(pss[, s]), type = "mu", lags = "short")@teststat),
+  "diferença, média, long"  = sapply(series, function(s) ur.kpss(diff(pss[, s]), type = "mu", lags = "long")@teststat)
+)
+knitr::kable(kpss, digits = 3)
+```
+
+```{r}
+#| label: cval-kpss
+cv_kpss_tau <- ur.kpss(pss[, "w"], type = "tau")@cval[1, "5pct"]
+cv_kpss_mu  <- ur.kpss(pss[, "w"], type = "mu")@cval[1, "5pct"]
+rbind(tau = ur.kpss(pss[, "w"], type = "tau")@cval, mu = ur.kpss(pss[, "w"], type = "mu")@cval)
+```
+
+Em nível, com a janela curta, o KPSS rejeita estacionariedade a 5% em `r sum(kpss[1, ] > cv_kpss_tau)` das 5 séries; com a janela longa, em `r sum(kpss[2, ] > cv_kpss_tau)`.
+A janela muda a resposta, do mesmo jeito que as defasagens mudam a do ADF.
+
+Na diferença, rejeitam estacionariedade a 5%: `r paste(series[kpss[3, ] > cv_kpss_mu], collapse = ", ")` (janela curta) e `r paste(series[kpss[4, ] > cv_kpss_mu], collapse = ", ")` (janela longa).
+É o primeiro sinal de alerta para o item (c).
+
+### Phillips-Perron e DF-GLS
+
+O PP corrige a autocorrelação de forma não paramétrica, sem defasagens de $\Delta y_t$ (PFAFF p.104-107; MAT p.32-34).
+O DF-GLS de Elliott, Rothenberg e Stock remove os termos determinísticos por GLS antes do teste e tem mais potência que o ADF (PFAFF p.108-110; MAT p.35-37).
+
+::: {.hipoteses}
+**H0:** raiz unitária, como no ADF. Rejeita H0 se a estatística < valor crítico.
+:::
+
+```{r}
+#| label: tbl-pp-ers
+#| tbl-cap: "Phillips-Perron (Z-tau) e DF-GLS (4 defasagens)."
+# PP (Z-tau) e DF-GLS, em nível e na diferença
+# H0: raiz unitária | rejeita se estatística < valor crítico
+pp_ers <- rbind(
+  "PP, nível, tendência"         = sapply(series, function(s) ur.pp(pss[, s], type = "Z-tau", model = "trend", lags = "short")@teststat),
+  "PP, diferença, constante"     = sapply(series, function(s) ur.pp(diff(pss[, s]), type = "Z-tau", model = "constant", lags = "short")@teststat),
+  "DF-GLS, nível, tendência"     = sapply(series, function(s) ur.ers(pss[, s], type = "DF-GLS", model = "trend", lag.max = 4)@teststat),
+  "DF-GLS, diferença, constante" = sapply(series, function(s) ur.ers(diff(pss[, s]), type = "DF-GLS", model = "constant", lag.max = 4)@teststat)
+)
+knitr::kable(pp_ers, digits = 2)
+```
+
+```{r}
+#| label: cval-pp-ers
+rbind("PP tendência"     = ur.pp(pss[, "w"], type = "Z-tau", model = "trend")@cval,
+      "PP constante"     = ur.pp(pss[, "w"], type = "Z-tau", model = "constant")@cval,
+      "DF-GLS tendência" = ur.ers(pss[, "w"], type = "DF-GLS", model = "trend", lag.max = 4)@cval,
+      "DF-GLS constante" = ur.ers(pss[, "w"], type = "DF-GLS", model = "constant", lag.max = 4)@cval)
+```
+
+## Dois casos difíceis: desemprego e densidade sindical {#sec-casos}
+
+### `UR`: um degrau em 1972T3
+
+A série é o logaritmo de 100 vezes a taxa de desemprego no conceito da OIT (PSS p.20).
+Para ler em pontos percentuais, basta `exp()`.
+
+```{r}
+#| label: ur-salto
+# taxa de desemprego implícita, em %
+round(exp(window(pss[, "UR"], start = c(1971, 1), end = c(1973, 4))), 1)
+
+d_ur <- diff(pss[, "UR"])
+as.yearqtr(time(d_ur))[which.max(abs(d_ur))]
+c(salto = max(abs(d_ur)), dp_demais = sd(d_ur[-which.max(abs(d_ur))]))
+```
+
+Em um trimestre, a taxa implícita passa de `r round(exp(window(pss[, "UR"], start = c(1972, 2), end = c(1972, 2))), 1)`% para `r round(exp(window(pss[, "UR"], start = c(1972, 3), end = c(1972, 3))), 1)`%.
+Em log, o salto é de `r round(max(abs(d_ur)), 2)`, cerca de `r round(max(abs(d_ur)) / sd(d_ur[-which.max(abs(d_ur))]))` vezes o desvio-padrão das demais variações.
+Nenhum ciclo econômico triplica o desemprego em três meses: o degrau parece emenda de fontes ou mudança de definição da série.
+O banco não documenta isso, então fica como hipótese.
+
+O ponto importa porque um degrau não modelado empurra o ADF para a não rejeição, como mostrou Perron (PFAFF p.116-118).
+Um desemprego estacionário com uma quebra pode se passar por histerese.
+
+Primeira forma de olhar: testar só depois do degrau, com a especificação "taxa natural" (constante, sem tendência).
+
+```{r}
+#| label: ur-pos
+# só depois do degrau: nível com constante, diferença sem termos determinísticos
+# H0: raiz unitária | rejeita se tau < valor crítico
+ur_pos      <- window(pss[, "UR"], start = c(1972, 4))
+adf_ur_pos  <- ur.df(ur_pos, type = "drift", lags = 8, selectlags = "BIC")
+adf_dur_pos <- ur.df(diff(ur_pos), type = "none", lags = 8, selectlags = "BIC")
+summary(adf_ur_pos)
+summary(adf_dur_pos)
+```
+
+Depois do degrau, o ADF em nível dá `r round(adf_ur_pos@teststat[1], 2)` contra um valor crítico de 5% de `r adf_ur_pos@cval["tau2", "5pct"]`, e o da diferença dá `r round(adf_dur_pos@teststat[1], 2)` contra `r adf_dur_pos@cval["tau1", "5pct"]`.
+Compare com as linhas de `UR` nas tabelas anteriores: a leitura da série muda quando o degrau sai da amostra.
+
+Segunda forma: o teste de Zivot e Andrews, que estima a data da quebra (PFAFF p.119-121).
+
+::: {.hipoteses}
+**H0:** raiz unitária sem quebra. **H1:** estacionária em torno de tendência com uma quebra. Rejeita H0 se a estatística < valor crítico.
+:::
+
+```{r}
+#| label: ur-za
+# Zivot-Andrews com quebra em nível e em tendência
+# H0: raiz unitária sem quebra | rejeita se estatística < valor crítico
+za_ur <- ur.za(pss[, "UR"], model = "both", lag = 4)
+summary(za_ur)
+as.yearqtr(time(pss))[za_ur@bpoint]
+```
+
+A estatística (`r round(za_ur@teststat, 2)`) fica acima do valor crítico de 5% (`r za_ur@cval[2]`): o teste não rejeita raiz unitária mesmo permitindo uma quebra, e localiza a quebra no trimestre anterior ao degrau.
+Com a quebra na décima observação, o teste tem muito pouca informação sobre o regime anterior.
+
+### `Union`: constante desde 1981T1
+
+```{r}
+#| label: union
+window(pss[, "Union"], start = c(1979, 1), end = c(1982, 4))
+table("variação igual a zero" = diff(pss[, "Union"]) == 0)
+```
+
+Das `r n - 1` variações trimestrais, `r sum(diff(pss[, "Union"]) == 0)` são exatamente zero.
+No banco, a medida de poder sindical fica congelada a partir de 1981T1.
+Nenhum teste de raiz unitária foi desenhado para uma série que varia em um trecho e é constante no outro.
+A diferença tem variância positiva até 1980 e nula depois, o que ajuda a entender a rejeição do KPSS na diferença e a instabilidade do ADF (@sec-defasagens).
+
+```{r}
+#| label: union-ate-1980
+union_ate80 <- window(pss[, "Union"], end = c(1980, 4))
+summary(ur.df(union_ate80, type = "trend", lags = 4, selectlags = "BIC"))
+```
+
+No trecho em que a série varia há só `r length(union_ate80)` observações, pouco para qualquer conclusão firme.
+
+## Quadro da evidência {#sec-quadro}
+
+Uma linha por teste, uma coluna por série.
+"R" indica rejeição a 5% da hipótese nula daquele teste; a nula do KPSS é a oposta da dos demais.
+Em nível, todas as regressões têm tendência; na diferença, constante.
+O ADF usa o máximo de 12 defasagens.
+
+```{r}
+#| label: tbl-quadro
+#| tbl-cap: "Rejeição a 5% (R) por teste e por série, com todo o banco."
+adf_d_aic <- sapply(series, function(s) ur.df(diff(pss[, s]), type = "drift", lags = k_max, selectlags = "AIC")@teststat[1])
+adf_d_bic <- sapply(series, function(s) ur.df(diff(pss[, s]), type = "drift", lags = k_max, selectlags = "BIC")@teststat[1])
+cv_pp_t   <- ur.pp(pss[, "w"], type = "Z-tau", model = "trend")@cval[1, "5pct"]
+cv_pp_c   <- ur.pp(pss[, "w"], type = "Z-tau", model = "constant")@cval[1, "5pct"]
+cv_ers_t  <- ur.ers(pss[, "w"], type = "DF-GLS", model = "trend", lag.max = 4)@cval[1, "5pct"]
+cv_ers_c  <- ur.ers(pss[, "w"], type = "DF-GLS", model = "constant", lag.max = 4)@cval[1, "5pct"]
+
+rejeita <- rbind(
+  "Nível: ADF (AIC), H0 raiz unitária"     = regras["tau3 (AIC)", ] < cv_tau3,
+  "Nível: ADF (BIC), H0 raiz unitária"     = regras["tau3 (BIC)", ] < cv_tau3,
+  "Nível: PP, H0 raiz unitária"            = pp_ers[1, ] < cv_pp_t,
+  "Nível: DF-GLS, H0 raiz unitária"        = pp_ers[3, ] < cv_ers_t,
+  "Nível: KPSS short, H0 estacionária"     = kpss[1, ] > cv_kpss_tau,
+  "Nível: KPSS long, H0 estacionária"      = kpss[2, ] > cv_kpss_tau,
+  "Diferença: ADF (AIC), H0 raiz unitária" = adf_d_aic < cv_tau2,
+  "Diferença: ADF (BIC), H0 raiz unitária" = adf_d_bic < cv_tau2,
+  "Diferença: PP, H0 raiz unitária"        = pp_ers[2, ] < cv_pp_c,
+  "Diferença: DF-GLS, H0 raiz unitária"    = pp_ers[4, ] < cv_ers_c,
+  "Diferença: KPSS short, H0 estacionária" = kpss[3, ] > cv_kpss_mu,
+  "Diferença: KPSS long, H0 estacionária"  = kpss[4, ] > cv_kpss_mu
+)
+knitr::kable(ifelse(rejeita, "R", "·"), align = "c")
+```
+
+O padrão de livro-texto de uma série I(1) é: em nível, "·" nas quatro primeiras linhas e "R" nas duas de KPSS; na diferença, "R" nas quatro primeiras e "·" nas duas últimas.
+
+```{r}
+#| label: padrao
+# quantos dos 12 testes concordam com o padrão I(1)
+padrao_I1 <- c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE)
+colSums(rejeita == padrao_I1)
+```
+
+Nenhuma série fecha os 12.
+Em `w`, destoam o KPSS de janela longa em nível e o DF-GLS na diferença (com 4 defasagens fixas), embora ADF e PP rejeitem raiz unitária na diferença com folga.
+Um teste isolado em desacordo não derruba uma classificação, mas mostra por que a bateria (D-A1.4) e a regra para lidar com desacordos (D-A1.7) precisam ser escolhidas antes de olhar o resultado.
+
+PSS relatam que os ADF deles favorecem raiz unitária apenas para salário real e produtividade (PSS p.21).
+É coerente com a leitura macroeconômica: as duas séries com tendência de crescimento são as únicas claramente I(1), e as variáveis de mercado de trabalho e de instituição ficam na zona cinzenta.
+
+::: {.resposta .pendente}
+**Item (b).** A tabela final e a classificação de cada série dependem de D-A1.1 a D-A1.7.
+O que já é firme, sob qualquer combinação examinada: salário real e produtividade têm raiz unitária em nível e diferença estacionária.
+Para desemprego, cunha e densidade sindical, a classificação muda com a amostra, com os termos determinísticos e com as defasagens.
+:::
+
+## Em aberto
+
+**D-A1.1, amostra.** Todo o banco aproveita oito observações a mais; 1972T1 em diante alinha os testes com a amostra em que o ARDL será estimado. Com 4 defasagens, a conclusão sobre `Union` muda de uma amostra para a outra (@tbl-amostra).
+
+**D-A1.2, termos determinísticos.** Tendência para todas é o mais simples e é o roteiro de RS-EG. Decidir série a série segue Pfaff e RS-VECM e conversa melhor com a teoria (taxa natural para o desemprego), mas pede uma justificativa para `UR`, `Wedge` e `Union` (@sec-deterministicos).
+
+**D-A1.3, defasagens.** Para `w` e `Prod`, tanto faz. Para as outras três, o número de defasagens muda a estatística a ponto de inverter a conclusão em alguns valores de k (@sec-defasagens). BIC é o que os scripts de aula usam; AIC e geral-para-específico protegem mais contra autocorrelação residual, ao custo de potência. Uma saída é reportar a sensibilidade em vez de um único número.
+
+**D-A1.4, bateria.** ADF + KPSS reproduz o critério ensinado em aula. PP e DF-GLS acrescentam robustez, e também mais linhas em desacordo para explicar.
+
+**D-A1.5, desemprego.** Ignorar o degrau é o que um teste padrão faz. Cortar a amostra em 1972T4 é transparente e fácil de justificar. Zivot-Andrews é o tratamento formal, mas a quebra está na borda da amostra.
+
+**D-A1.6, densidade sindical.** Tratá-la como as demais gera estatísticas instáveis. Declará-la caso à parte é mais honesto, e a pergunta relevante deixa de ser "I(0) ou I(1)?" e passa a ser "há risco de I(2)?".
+
+**D-A1.7, séries ambíguas.** Forçar uma classificação dá uma tabela limpa. Reportar "indefinida entre I(0) e I(1)" é compatível com a lógica do *bounds test*, que existe para esse caso; aí só precisa ficar demonstrada a ausência de I(2).
+
+O que estas escolhas alteram adiante: a tendência no ARDL (D-A2.3), o caso do *bounds test* (D-A3.1) e a leitura das zonas inconclusivas em A.3.
+
+## Item (c): por que não I(2)
+
+A primeira parte deste item não depende das escolhas acima.
+
+::: {.resposta}
+**Item (c), primeira parte.** O *bounds test* compara a estatística F (ou t) com dois limites.
+O inferior é o valor crítico quando todos os regressores são I(0); o superior, quando todos são I(1).
+Qualquer mistura de I(0), I(1) e regressores cointegrados entre si cai entre os dois, e é isso que permite concluir sem classificar as séries (PSS p.10-11).
+Os limites foram obtidos sob um modelo em que as variáveis são no máximo I(1) (PSS p.3).
+
+Com um regressor I(2), três coisas deixam de valer:
+
+1. A distribuição da estatística sob a hipótese nula sai do intervalo entre os dois limites tabelados, e a comparação perde o significado.
+2. O UECM fica desbalanceado. A variável dependente $\Delta y_t$ é no máximo I(0), mas a diferença de um regressor I(2) é I(1) e o seu nível defasado é I(2). Nenhuma combinação com $y_{t-1}$, que é no máximo I(1), cancela uma tendência estocástica de ordem 2.
+3. A relação de nível $y_t = \theta' q_t$ entre um $y$ I(1) e um $q$ I(2) não pode ter erro estacionário, e o multiplicador de longo prazo perde o sentido.
+
+Em termos econômicos: um salário real I(1) não pode estar ancorado, no longo prazo, em uma variável cuja *taxa de variação* vaga sem rumo.
+Por isso o pré-teste exigido é mais fraco que o usual. Não é preciso saber se cada série é I(0) ou I(1); basta descartar I(2), e o teste relevante é o da **diferença**.
+:::
+
+::: {.resposta .pendente}
+**Item (c), segunda parte.** O quadro (@tbl-quadro) aponta onde olhar: as linhas "Diferença" de `UR` e `Union`.
+Se o que aparece ali é I(2) de fato ou efeito do degrau de 1972T3 e do trecho constante depois de 1981 depende de D-A1.5 e D-A1.6.
+:::

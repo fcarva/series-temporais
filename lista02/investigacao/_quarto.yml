@@ -1,0 +1,33 @@
+project:
+  type: default
+  render:
+    - "*.qmd"
+    - "!_modelo.qmd"
+
+lang: pt-BR
+
+format:
+  html:
+    theme: [default, kepano.scss]
+    highlight-style: github
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    toc-title: "Neste caderno"
+    number-sections: true
+    code-line-numbers: false
+    code-overflow: wrap
+    fig-align: center
+    fig-width: 8
+    fig-height: 4.8
+    fig-dpi: 144
+    df-print: kable
+
+execute:
+  echo: true
+  warning: false
+  message: false
+
+knitr:
+  opts_chunk:
+    comment: ""

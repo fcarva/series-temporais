@@ -14,9 +14,9 @@ A referência são os scripts de aula (RS-EG, RS-VAR, RS-VECM, RS-SVAR) e os *R 
 3. **Argumentos à vista.** Toda escolha econométrica aparece como argumento nomeado na chamada (`type = "trend"`, `lags = 4`, `ecdet = "trend"`, `K = 3`, `case = 3`). Nada de padrão implícito para aquilo que a lista manda justificar.
 4. **Objetos de série temporal.** `ts` com `start` e `frequency`; recortes com `window()`; diferenças com `diff()`; defasagens em regressão com `dynlm` (`L()`, `d()`).
 5. **Saída do próprio pacote.** Primeiro o `summary()` do objeto, impresso como ele é. Tabela formatada só para comparar várias séries ou várias especificações, e montada a partir dos slots do objeto (`@teststat`, `@cval`), nunca digitada.
-6. **Hipótese antes do teste.** Acima de cada teste, um comentário curto com H0, H1 e a regra de decisão. A leitura do resultado vai no texto do Rmd, não em `cat()`.
+6. **Hipótese antes do teste.** Acima de cada teste, um comentário curto com H0, H1 e a regra de decisão. A leitura do resultado vai no texto do caderno, não em `cat()`.
 7. **Nomes do domínio.** Objetos com o nome do que são: `pss`, `canada`, `adf_w`, `ardl_bic`, `uecm`, `vecm`, `var3`, `svar`. Variáveis com o nome do banco (`w`, `Prod`, `rw`).
-8. **Gráficos base.** `plot()` de `ts`, `plot()` dos objetos `urca`/`vars`, `matplot()` quando for preciso sobrepor. Sem tema próprio.
+8. **Gráficos base.** `plot()` de `ts`, `plot()` dos objetos `urca`/`vars`, `matplot()` quando for preciso sobrepor. As cores vêm de `_tema.R` (paleta pastel sobre fundo de papel), carregado no chunk `setup`: no código, basta `col = 1`, `col = 2`.
 9. **Aleatoriedade declarada.** `set.seed()` imediatamente antes de qualquer bootstrap, com o número de replicações na chamada.
 
 ## O que sai em relação à primeira passada
@@ -24,8 +24,8 @@ A referência são os scripts de aula (RS-EG, RS-VAR, RS-VECM, RS-SVAR) e os *R 
 | Primeira passada | Estilo novo |
 |---|---|
 | `00_configuracao.R` com `adf()`, `pp()`, `kpss()`, `bateria_raiz()` | chamadas `ur.*()` diretas no caderno |
-| resultados gravados em `.rds` e lidos pelo relatório | o Rmd estima e mostra no mesmo lugar |
-| `figura()` com tema e gravação em PNG | `plot()` no chunk |
+| resultados gravados em `.rds` e lidos pelo relatório | o `.qmd` estima e mostra no mesmo lugar |
+| `figura()` com tema e gravação em PNG | `plot()` no chunk; cores por `_tema.R` |
 | `f()`, `fp()` para formatar cada número | `round()` e `knitr::kable(digits = )` |
 | grade própria com `.lm.fit` | `auto_ardl(grid = TRUE)` com `cache = TRUE` no chunk |
 | `stopifnot()` de conferência espalhados | uma seção "Conferência" no fim, se necessária |
@@ -48,10 +48,11 @@ adf_w <- ur.df(pss[, "w"], type = "trend", lags = 4)
 summary(adf_w)
 ```
 
-## No R Markdown
+## No Quarto
 
-- Um chunk faz uma coisa e tem nome (`a1-adf-nivel`).
-- Texto antes do chunk diz o que vai ser feito e por quê; texto depois lê o resultado.
+- Um chunk faz uma coisa e tem `#| label:`; figuras e tabelas levam `fig-`/`tbl-` no rótulo e legenda em `#| fig-cap:`/`#| tbl-cap:`.
+- H0, H1 e a regra de decisão vão em um bloco `::: {.hipoteses}` antes do chunk; dentro do chunk, comentários curtos dizem o que cada linha estima.
+- Texto antes do chunk diz o que vai ser feito e por quê; texto depois lê o resultado, em termos estatísticos e econômicos.
 - Números no texto vêm de R em linha (`` `r round(x, 2)` ``); nada digitado.
-- `echo = TRUE` sempre: o código faz parte da resposta.
+- `echo: true` sempre: o código faz parte da entrega.
 - Convenções de notação do repositório (`CONVENCOES.md`): `\widehat`, `E(·)`, português.

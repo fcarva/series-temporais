@@ -1,6 +1,6 @@
 ---
 name: estilo-r-series
-description: Escreve ou revisa código R de econometria de séries temporais (raiz unitária, ARDL, VAR, VECM, SVAR, GARCH) no estilo limpo e canônico dos scripts de aula e de Pfaff (2008), com chamadas diretas a urca, vars, ARDL e dynlm. Use ao criar ou simplificar scripts e chunks de R Markdown neste repositório, ou quando o usuário pedir código "mais limpo", "canônico" ou "como o do professor".
+description: Escreve ou revisa código R de econometria de séries temporais (raiz unitária, ARDL, VAR, VECM, SVAR, GARCH) no estilo limpo e canônico dos scripts de aula e de Pfaff (2008), com chamadas diretas a urca, vars, ARDL e dynlm. Use ao criar ou simplificar scripts e chunks de Quarto neste repositório, ou quando o usuário pedir código "mais limpo", "canônico" ou "como o do professor".
 ---
 
 # estilo-r-series
@@ -10,7 +10,7 @@ Siga `lista02/investigacao/ESTILO_R.md`. Em resumo:
 - script linear; chamada direta do pacote; toda escolha econométrica como argumento nomeado;
 - `ts`, `window()`, `diff()`, `dynlm`; `summary()` do pacote antes de qualquer tabela;
 - H0, H1 e regra de decisão em comentário acima do teste;
-- sem embrulhos, sem `.rds` intermediário, sem tema gráfico próprio;
+- sem embrulhos, sem `.rds` intermediário; cores dos gráficos só por `lista02/investigacao/_tema.R` (pastel);
 - `set.seed()` junto de todo bootstrap.
 
 Antes de escrever um bloco, veja como a mesma coisa é feita na referência:

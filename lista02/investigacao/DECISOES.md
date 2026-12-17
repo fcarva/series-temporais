@@ -13,13 +13,13 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 
 | ID | Decisão | Opções | 1ª passada | Evidência | Estado |
 |---|---|---|---|---|---|
-| D-A1.1 | Amostra dos testes de raiz unitária | 1970T1-1997T4; 1972T1-1997T4 (a da estimação) | completa | `A1_ordem_integracao` §4 | aberta |
-| D-A1.2 | Termos determinísticos por série | tendência para todas; por série, seguindo a sequência de PFAFF p.75-77; o que o gráfico sugere | por série | §5 | aberta |
-| D-A1.3 | Defasagens do ADF | k máximo (Schwert ou outro) + AIC; + BIC; geral para específico; k fixo | Schwert + BIC | §6 | aberta |
-| D-A1.4 | Bateria de testes | ADF; ADF + KPSS (roteiro RS-EG); + PP; + DF-GLS | ADF + PP + KPSS | §7 | aberta |
-| D-A1.5 | `UR`: salto de 1972T3 | ignorar; testar só de 1972T4 em diante; Zivot-Andrews | completa, com ressalva | §8 | aberta |
-| D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | §8 | aberta |
-| D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | §9 | aberta |
+| D-A1.1 | Amostra dos testes de raiz unitária | 1970T1-1997T4; 1972T1-1997T4 (a da estimação) | completa | `A1_ordem_integracao`, "Dados, gráficos e amostra" | aberta |
+| D-A1.2 | Termos determinísticos por série | tendência para todas; por série, seguindo a sequência de PFAFF p.75-77; o que o gráfico sugere | por série | "Termos determinísticos" | aberta |
+| D-A1.3 | Defasagens do ADF | k máximo (Schwert ou outro) + AIC; + BIC; geral para específico; k fixo | Schwert + BIC | "Defasagens do ADF" | aberta |
+| D-A1.4 | Bateria de testes | ADF; ADF + KPSS (roteiro RS-EG); + PP; + DF-GLS | ADF + PP + KPSS | "Outros testes" | aberta |
+| D-A1.5 | `UR`: salto de 1972T3 | ignorar; testar só de 1972T4 em diante; Zivot-Andrews | completa, com ressalva | "Dois casos difíceis" | aberta |
+| D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | "Dois casos difíceis" | aberta |
+| D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | "Quadro da evidência" | aberta |
 | D-A2.1 | Critério de informação | AIC; BIC | BIC | a investigar | aberta |
 | D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | a investigar | aberta |
 | D-A2.3 | Tendência no ARDL | sem; com | sem | a investigar | aberta |

@@ -1,0 +1,103 @@
+// Pele no espírito do tema Minimal, de kepano, com a paleta Flexoki (também dele):
+// fundo de papel, tinta suave, acentos pastel. Só tipografia e cor; nenhum conteúdo.
+
+/*-- scss:defaults --*/
+
+// Flexoki: base
+$papel:    #FFFCF0;
+$base-50:  #F2F0E5;
+$base-100: #E6E4D9;
+$base-150: #DAD8CE;
+$base-200: #CECDC3;
+$base-300: #B7B5AC;
+$base-500: #878580;
+$base-600: #6F6E69;
+$base-800: #403E3C;
+$tinta:    #100F0F;
+
+// Flexoki: acentos (400 para traço e texto, 100/200 para fundos pastel)
+$azul:     #4385BE;  $azul-claro:     #C6DDE8;
+$ciano:    #3AA99F;  $ciano-claro:    #BFE8D9;
+$verde:    #879A39;  $verde-claro:    #DDE2B2;
+$amarelo:  #D0A215;  $amarelo-claro:  #F6E2A0;
+$laranja:  #DA702C;  $laranja-claro:  #FED3AF;
+$vermelho: #D14D41;  $vermelho-claro: #FFCABB;
+$roxo:     #8B7EC8;  $roxo-claro:     #E2D9E9;
+$magenta:  #CE5D97;  $magenta-claro:  #FCCFDA;
+
+$body-bg: $papel;
+$body-color: $base-800;
+$link-color: #205EA6;
+$font-family-sans-serif: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+$font-family-monospace: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+$font-size-root: 17px;
+$line-height-base: 1.65;
+$headings-color: $tinta;
+$headings-font-weight: 600;
+$code-bg: $base-50;
+$code-color: $base-800;
+$border-color: $base-150;
+$table-border-color: $base-150;
+$toc-color: $base-600;
+
+/*-- scss:rules --*/
+
+body { -webkit-font-smoothing: antialiased; }
+
+main.content { max-width: 46rem; }
+
+h1.title { font-weight: 700; letter-spacing: -0.02em; }
+.subtitle { color: $base-600; font-weight: 400; }
+.quarto-title-meta { color: $base-600; }
+
+h1, h2, h3 { letter-spacing: -0.01em; }
+h2 { margin-top: 2.6rem; padding-bottom: 0.35rem; border-bottom: 1px solid $base-150; font-size: 1.45rem; }
+h3 { margin-top: 1.8rem; font-size: 1.15rem; }
+.header-section-number { color: $base-300; font-weight: 400; margin-right: 0.35em; }
+
+a { text-decoration-color: $azul-claro; text-underline-offset: 3px; }
+strong { color: $tinta; }
+hr { border-color: $base-150; opacity: 1; }
+
+// Código: bloco de papel mais escuro, sem moldura pesada
+code { border-radius: 4px; padding: 0.1em 0.3em; font-size: 0.86em; }
+div.sourceCode { background: $base-50; border: 1px solid $base-100; border-radius: 8px; }
+pre.sourceCode { padding: 0.2rem 0.3rem; }
+pre code { font-size: 0.82rem; line-height: 1.55; }
+code, pre { font-variant-ligatures: none; }
+div.cell-output pre { background: transparent; color: $base-600; border-left: 3px solid $base-150;
+  border-radius: 0; padding: 0.2rem 0 0.2rem 0.9rem; font-size: 0.8rem; }
+
+// Tabelas: só linhas horizontais finas
+table { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.table > thead { border-bottom: 1.5px solid $base-300; color: $tinta; }
+.table > :not(caption) > * > * { border-bottom-color: $base-100; padding: 0.35rem 0.6rem; background: transparent; }
+.table > tbody > tr:hover > * { background: $base-50; }
+caption, .figure-caption, figcaption { color: $base-600; font-size: 0.86rem; text-align: left; }
+
+// Sumário lateral
+#TOC, nav#TOC { font-size: 0.86rem; }
+.sidebar nav[role="doc-toc"] ul > li > a.active { color: $tinta; border-left-color: $laranja; }
+.sidebar nav[role="doc-toc"] > ul { border-left: 1px solid $base-150; }
+
+// Chamadas (callouts) em pastel, sem ícone gritante
+div.callout { border: none; border-left: 4px solid $base-300; border-radius: 6px; background: $base-50; box-shadow: none; }
+div.callout .callout-header, div.callout.callout-style-default > .callout-header { background: transparent !important; font-weight: 600; color: $tinta; }
+div.callout .callout-icon-container { display: none; }
+div.callout .callout-icon::before { display: none; }
+div.callout .callout-body-container { color: $base-800; }
+div.callout-note      { border-left-color: $azul;     background: mix($azul-claro, $papel, 45%); }
+div.callout-tip       { border-left-color: $verde;    background: mix($verde-claro, $papel, 50%); }
+div.callout-important { border-left-color: $laranja;  background: mix($laranja-claro, $papel, 45%); }
+div.callout-warning   { border-left-color: $amarelo;  background: mix($amarelo-claro, $papel, 50%); }
+div.callout-caution   { border-left-color: $vermelho; background: mix($vermelho-claro, $papel, 45%); }
+
+// Blocos próprios da lista
+.resposta { border-left: 4px solid $roxo; background: mix($roxo-claro, $papel, 55%); border-radius: 6px;
+  padding: 0.9rem 1.1rem 0.2rem; margin: 1.4rem 0; }
+.resposta::before { content: "Resposta discursiva"; display: block; font-weight: 600; color: $tinta;
+  font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.4rem; }
+.pendente { border-left-color: $base-300; background: $base-50; }
+.pendente::before { content: "Resposta discursiva (pendente das decisões)"; }
+.hipoteses { border-left: 4px solid $ciano; background: mix($ciano-claro, $papel, 45%); border-radius: 6px;
+  padding: 0.7rem 1.1rem 0.1rem; margin: 1.2rem 0; font-size: 0.94rem; }

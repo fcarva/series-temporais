@@ -1,0 +1,92 @@
+---
+title: "Questão X.n: assunto"
+subtitle: "Lista 02, Parte X · contexto econômico em poucas palavras · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+Este caderno mostra o que muda no resultado quando cada escolha muda.
+As escolhas estão em `DECISOES.md` (D-Xn.1 a D-Xn.k) e continuam abertas.
+:::
+
+```{r}
+#| label: pacotes
+library(urca)
+```
+
+## O que a questão pede
+
+Os itens, com as suas palavras.
+
+## A economia por trás
+
+Que mecanismo macroeconômico está sendo estimado e o que cada resultado possível significaria.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| | | |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-Xn.1 | | |
+
+## Dados e gráficos {#sec-dados}
+
+```{r}
+#| label: dados
+```
+
+## Nome da primeira decisão {#sec-decisao-1}
+
+O que está em jogo, em termos econométricos e econômicos.
+
+::: {.hipoteses}
+**H0:** ... **H1:** ... Rejeita H0 se ...
+:::
+
+```{r}
+#| label: um-caso
+# a chamada canônica para um caso, com o summary() do pacote
+```
+
+::: {.callout-tip title="Como ler esta saída"}
+O que olhar em cada linha.
+:::
+
+```{r}
+#| label: tbl-alternativas
+#| tbl-cap: "As alternativas lado a lado."
+```
+
+O que muda e o que não muda.
+
+## Quadro da evidência {#sec-quadro}
+
+```{r}
+#| label: tbl-quadro
+#| tbl-cap: "Resumo."
+```
+
+::: {.resposta .pendente}
+**Item (x).** O que já é firme e o que depende de quais decisões.
+:::
+
+## Em aberto
+
+**D-Xn.1, nome.** Opções, o que pesa a favor de cada uma, o que ela altera adiante.
+
+## Itens conceituais
+
+::: {.resposta}
+**Item (y).** Resposta que não depende de escolha, fundamentada nas fontes.
+:::

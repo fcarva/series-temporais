@@ -10,7 +10,7 @@ A pasta `lista02/` tem duas camadas:
 | Camada | Onde | Papel |
 |---|---|---|
 | Primeira passada | `lista02/parte_*.R`, `relatorio_lista02.Rmd` | Resolução completa já feita. É **provisória**: as escolhas dela ainda não foram confirmadas. |
-| Investigação | `lista02/investigacao/` | Um caderno R Markdown por questão, que põe as alternativas lado a lado **sem decidir**. |
+| Investigação | `lista02/investigacao/` | Um caderno Quarto (`.qmd`, motor knitr) por questão, que põe as alternativas lado a lado **sem decidir**. |
 
 A resolução final só será reescrita depois que as decisões de `DECISOES.md` forem fechadas.
 
@@ -26,7 +26,7 @@ materiais/<tipo>/<nome canônico>  +  materiais/_txt/<ID>.txt
 FONTES.md        questão -> fonte (ID, página do PDF)
    │
    ▼
-<questão>.Rmd    caderno de investigação (texto + chunks), a partir de _modelo.Rmd
+<questão>.qmd    caderno Quarto (texto + chunks de R), a partir de _modelo.qmd
    │
    ▼
 DECISOES.md      opções, evidência e estado de cada decisão (aberta -> fechada por você)
@@ -42,8 +42,11 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `FONTES.md` | Onde cada questão é tratada no material (ID e página do PDF). |
 | `DECISOES.md` | Registro das decisões. Todas começam **abertas**. |
 | `ESTILO_R.md` | Como o código R deve parecer: linear, direto, no padrão dos scripts de aula e do Pfaff. |
-| `_modelo.Rmd` | Esqueleto de um caderno de investigação. |
-| `A1_ordem_integracao.Rmd` | Piloto: Questão A.1. |
+| `_quarto.yml` | Configuração comum dos cadernos (HTML autocontido, pt-BR, sumário). |
+| `kepano.scss` | Pele: fundo de papel, tipografia limpa e acentos pastel (paleta Flexoki, no espírito do tema Minimal de kepano). |
+| `_tema.R` | As mesmas cores nos gráficos do R. |
+| `_modelo.qmd` | Esqueleto de um caderno de investigação. |
+| `A1_ordem_integracao.qmd` | Piloto: Questão A.1. |
 
 ## Comandos
 
@@ -60,8 +63,28 @@ Rscript scripts/buscar_material.R --pagina PFAFF 75
 ```
 
 ```bash
-Rscript -e 'rmarkdown::render("lista02/investigacao/A1_ordem_integracao.Rmd")'
+quarto render lista02/investigacao/A1_ordem_integracao.qmd
 ```
+
+## O que o professor pede e como o caderno entrega
+
+A lista pede **código comentado** e **um texto com as respostas discursivas** (LST02 p.1). Cada caderno já separa as duas coisas:
+
+| Pedido | No caderno | Como extrair |
+|---|---|---|
+| Código comentado | os chunks de R, com H0, H1 e regra de decisão antes de cada teste | `Rscript -e 'knitr::purl("<arquivo>.qmd", documentation = 1)'` gera o `.R` |
+| Respostas discursivas | os blocos `::: {.resposta}` (roxos); os que dependem de decisão aberta levam `.pendente` (cinza) | ficam no HTML renderizado |
+
+Quando as decisões forem fechadas, os blocos pendentes viram respostas e a entrega é o HTML (ou PDF) mais o `.R` extraído.
+
+## Boas práticas de escrita nos `.qmd`
+
+- Um título `##` por seção, em frase curta; identificador `{#sec-...}` quando a seção for citada.
+- Uma frase por linha no fonte: facilita o diff e a revisão.
+- Figuras e tabelas com rótulo (`fig-`, `tbl-`) e legenda nas opções do chunk (`#| fig-cap:`, `#| tbl-cap:`); no texto, referência cruzada com `@fig-...` e `@tbl-...`.
+- Opções de chunk no formato `#| chave: valor`, com `label` em todo chunk.
+- Blocos semânticos em vez de negrito solto: `.hipoteses` para H0/H1, `callout-tip` para "como ler", `callout-important` para avisos, `.resposta` para o texto da entrega.
+- Tom: cada resultado estatístico é lido também como afirmação macroeconômica (tendência comum, taxa natural contra histerese, choques permanentes).
 
 ## Skills (`.claude/skills/`)
 
