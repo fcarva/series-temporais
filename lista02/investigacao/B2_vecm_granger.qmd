@@ -359,7 +359,10 @@ A ligação com a Parte A: é a mesma pergunta da A.5, em que o ARDL de uma equa
 ::: {.resposta .pendente}
 **Item (d), interpretação econômica.** Depende das mesmas decisões dos itens anteriores.
 No ramo de referência: reagem ao desequilíbrio, pelo teste *t*, `r paste(corrigem_t, collapse = ", ")`; as demais se comportam como fracamente exógenas.
-Para os pares do enunciado, a leitura de cada resultado da @tbl-granger é: emprego e desemprego se antecipam no curto prazo se as defasagens forem significativas (a dinâmica de Okun); produtividade antecipa salário no longo prazo se o salário corrige o desvio, e o inverso se a produtividade corrige.
+Para os pares do enunciado, sempre no ramo de referência e com a variância de MQO (@tbl-granger):
+
+- **Emprego e desemprego.** No curto prazo, a antecipação vai do emprego para o desemprego, e não no sentido contrário: as variações passadas do emprego ajudam a prever o desemprego (F = `r round(causalidade[1, 2], 1)`), e as do desemprego não ajudam a prever o emprego (F = `r round(causalidade[2, 2], 1)`). É a leitura de que as decisões de contratação das firmas vêm primeiro e o desemprego as acompanha. No longo prazo, o emprego reage ao desequilíbrio com *t* = `r round(causalidade[2, 5], 2)`, resultado que está no limite dos 5% e não se mantém com a variância robusta.
+- **Produtividade e salário real.** No curto prazo, nenhum dos dois antecipa o outro a 5%. No longo prazo, o salário reage ao desequilíbrio (*t* = `r round(causalidade[3, 5], 2)`) e a produtividade não (*t* = `r round(causalidade[4, 5], 2)`): a produtividade se comporta como fracamente exógena e o salário se ajusta a ela. É a produtividade que puxa o salário, e não o contrário.
 :::
 
 ## Em aberto

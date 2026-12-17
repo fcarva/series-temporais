@@ -255,9 +255,12 @@ A escolha da forma reduzida é, na prática, uma escolha sobre haver ou não his
 ::: {.resposta .pendente}
 **Item (a), respostas.** Depende de D-B1.2, D-B1.6, D-B3.1, D-B4.1 e D-B4.2.
 No ramo de referência, as dezesseis respostas estão na @fig-irf, com intervalo percentil de 95% obtido por *bootstrap* dos resíduos com 1000 replicações.
+:::
 
-**Item (b).** Mesmas dependências.
-O que é comum a todos os ramos examinados: um choque positivo de emprego reduz o desemprego já no trimestre (`r round(picos["e", "no impacto"], 2)` ponto percentual), o efeito máximo ocorre no trimestre `r picos["e", "trimestre do pico"]` e a resposta é estatisticamente distinta de zero, a 95%, até o trimestre `r picos["e", "último h significativo"]`; um choque de produtividade não move o desemprego no impacto e a resposta posterior é `r if (picos["prod", "pico"] < 0) "negativa" else "positiva"`, estimada com menos precisão.
+::: {.resposta .pendente}
+**Item (b).** Depende de D-B1.2, D-B1.6, D-B3.1 e D-B4.2.
+O que é comum ao VAR em nível e ao VECM: um choque positivo de emprego reduz o desemprego já no trimestre (cerca de `r round(picos["e", "no impacto"], 2)` ponto percentual) e o efeito aumenta nos trimestres seguintes; um choque de produtividade não move o desemprego no impacto e a resposta posterior é `r if (picos["prod", "pico"] < 0) "negativa" else "positiva"`, estimada com menos precisão.
+No ramo de referência, o efeito máximo do choque de emprego ocorre no trimestre `r picos["e", "trimestre do pico"]` (`r round(picos["e", "pico"], 2)`) e a resposta é distinta de zero, a 95%, até o trimestre `r picos["e", "último h significativo"]`; o do choque de produtividade ocorre no trimestre `r picos["prod", "trimestre do pico"]` (`r round(picos["prod", "pico"], 2)`).
 O que depende do ramo: se esses efeitos se dissipam, com reversão de sinal no caso do choque de emprego (VAR em nível), ou são permanentes (VECM), e por quantos trimestres a resposta ao choque de produtividade se distingue de zero (@tbl-niveis).
 :::
 

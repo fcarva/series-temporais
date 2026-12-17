@@ -249,11 +249,14 @@ O mesmo vale para o choque de salário, que vem por último em ambas.
 ::: {.resposta .pendente}
 **Item (b).** Depende de D-B1.2, D-B1.6, D-B3.1 e da ordenação.
 No ramo de referência e na ordenação da lista, em 40 trimestres a variância do erro de previsão do desemprego se divide em: produtividade `r round(U40[["prod"]])`%, emprego `r round(U40[["e"]])`%, desemprego `r round(U40[["U"]])`%, salário real `r round(U40[["rw"]])`%.
-O que é robusto às ordenações examinadas: no curto prazo, quase toda a variância vem do bloco emprego-desemprego; no longo prazo, produtividade e salário real respondem, cada um, por algo entre um quinto e um terço.
+O que é robusto às ordenações examinadas: no curto prazo, quase toda a variância vem do bloco emprego-desemprego; no longo prazo, produtividade e salário real respondem, cada um, por algo entre `r round(min(fevd_U[c(3, 6, 9), c("prod", "rw")]))`% e `r round(max(fevd_U[c(3, 6, 9), c("prod", "rw")]))`%.
 O que não é robusto à forma reduzida: no VECM, o choque de emprego domina também no longo prazo e o salário real quase desaparece (@tbl-vecm).
 A leitura: o desemprego é dominado, no ciclo, por choques do lado das quantidades do mercado de trabalho; o peso de tecnologia e salários no longo prazo depende de se impor ou não a cointegração.
 
-**Item (c).** Mesmas dependências, mais D-B5.2.
+:::
+
+::: {.resposta .pendente}
+**Item (c).** Depende de D-B1.2, D-B1.6, D-B3.1 e D-B5.2.
 Trocar emprego e desemprego muda a divisão **dentro** do bloco (@tbl-ordenacao-U): a parcela que a lista atribui ao choque de emprego passa em boa parte ao choque de desemprego.
 As respostas a choques de produtividade e de salário e as parcelas desses choques ficam iguais.
 A conclusão que depende da ordenação é qual dos dois, emprego ou desemprego, é a fonte primária das flutuações de curto prazo; a que não depende é o tamanho do bloco e o papel de tecnologia e salário.

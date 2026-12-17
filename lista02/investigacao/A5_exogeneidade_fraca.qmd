@@ -236,7 +236,7 @@ knitr::kable(quadro, row.names = FALSE)
 
 ::: {.resposta .pendente}
 **Itens (b) e (c).** Dependem de D-A2.1, D-A5.1 e D-A5.2.
-O que a evidência mostra sem depender delas está no chunk `robustos`: regressores que rejeitam em todas as 20 combinações: `r if (length(sempre)) paste(sempre, collapse = ", ") else "nenhum"`; que não rejeitam em nenhuma: `r if (length(nunca)) paste(nunca, collapse = ", ") else "nenhum"`.
+O que a evidência mostra sem depender delas está na listagem do chunk `robustos`, acima: regressores que rejeitam em todas as 20 combinações: `r if (length(sempre)) paste(sempre, collapse = ", ") else "nenhum"`; que não rejeitam em nenhuma: `r if (length(nunca)) paste(nunca, collapse = ", ") else "nenhum"`.
 Para os demais, a conclusão muda com $k$, com o candidato ou com o erro-padrão (@tbl-sensibilidade).
 :::
 
