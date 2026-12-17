@@ -23,6 +23,7 @@ aliases:
 
 Todas as escolhas que a lista manda justificar ficam no bloco `Escolhas`, no topo do arquivo. Os valores atuais são os do artigo e do material (AIC, ordem máxima 6, caso III; K = 3, tendência restrita, r = 1) e servem de ponto de partida: as decisões continuam abertas em [investigacao/DECISOES.md](investigacao/DECISOES.md). Com `BUSCA_COMPLETA <- TRUE` a grade do `auto_ardl()` leva cerca de dez minutos; com `FALSE`, o script roda em menos de um minuto.
 
+O contexto do problema, para ler antes de estimar, está em [investigacao/00_contexto_do_problema.qmd](investigacao/00_contexto_do_problema.qmd).
 A leitura econômica que sustenta as escolhas está em [investigacao/A0_economia_do_artigo.qmd](investigacao/A0_economia_do_artigo.qmd).
 
 ## Primeira passada

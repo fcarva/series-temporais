@@ -46,6 +46,7 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `kepano.scss` | Pele: fundo de papel, tipografia limpa e acentos pastel (paleta Flexoki, no espírito do tema Minimal de kepano). |
 | `_tema.R` | As mesmas cores nos gráficos do R. |
 | `_modelo.qmd` | Esqueleto de um caderno de investigação. |
+| `00_contexto_do_problema.qmd` | Contexto antes de estimar: de onde parte a literatura, a equação de salários, o Reino Unido de 1970 a 1997, a ponte das aulas (exogeneidade, ARDL, ECM, cointegração), os autores, a Parte B e o que cada questão pergunta. Ler primeiro. |
 | `A0_economia_do_artigo.qmd` | Leitura econômica de PSS: a barganha, a cunha, a cadeia do choque ao equilíbrio e o que a economia diz sobre cada decisão. Ler antes dos demais. |
 | `A1_ordem_integracao.qmd` | Questão A.1: ordem de integração. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |

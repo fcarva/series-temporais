@@ -9,6 +9,16 @@ As páginas são as do **arquivo PDF** (as que o leitor de PDF mostra), não as 
 
 IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT (Mattos, tendências e raízes unitárias), AU06 (aula 06), RS-EG, RS-VAR, RS-VECM, RS-SVAR (scripts de aula). NT2022 é referência bibliográfica, não ingerida: Natsiopoulos e Tzeremes (2022), *Journal of Applied Econometrics* 37(5), 1079-1090, a replicação de PSS em R com o pacote `ARDL`.
 
+## Contexto (caderno 00)
+
+| Assunto | Fontes |
+|---|---|
+| Graus de exogeneidade, defasagens distribuídas, hipóteses e propriedades do ARDL, multiplicadores, ECM, causalidade de Granger | AU06 p.4-56 (ECM com séries I(1): p.49) |
+| Motivação do artigo, hipótese de variáveis forçantes de longo prazo, aplicação e roteiro dos autores | PSS p.1-2, p.5, p.19-26 |
+| Modelo de Jacobson, Vredin e Warne para o mercado de trabalho, dados do Canadá, restrições do SVEC | PFAFF p.152-161 |
+| Roteiro de Engle-Granger em duas etapas e passagem ao ARDL | RS-EG l.86-150 |
+| Literatura econômica e econométrica fora do material ingerido | lista de referências do próprio caderno, conferidas por registro de editora ou repositório |
+
 ## Parte A
 
 | Questão | Assunto | Fontes |

@@ -1,0 +1,744 @@
+---
+title: "O contexto do problema"
+subtitle: "Lista 02 · de onde vem a literatura, como ela equaciona o salário e o desemprego, e o que cada questão está de fato perguntando · leitura anterior a qualquer estimação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+Este é o caderno zero.
+Não estima nada da lista e não fecha decisão nenhuma.
+Ele responde a quatro perguntas, nesta ordem: **o que está sendo perguntado**, **de onde vem a literatura que pergunta isso**, **como os autores pensam e trabalham** e **como o conteúdo das aulas se encaixa**.
+A seção final traduz cada questão da lista para a pergunta econômica que está por trás dela.
+
+É uma revisão narrativa: as fontes foram escolhidas para contar a história do problema, não para cobrir toda a literatura.
+A @sec-como diz o que foi lido de fato, o que só foi conferido por ficha bibliográfica e o que ficou de fora.
+:::
+
+```{r}
+#| label: pacotes
+library(ARDL)  # PSS2001
+library(vars)  # Canada
+library(zoo)   # coredata()
+```
+
+## A pergunta, em uma frase {#sec-pergunta}
+
+As duas partes da lista olham para o mesmo objeto: **o mercado de trabalho agregado**.
+
+- **Parte A** (Reino Unido, 1970-1997): existe um salário real de equilíbrio, determinado por produtividade, desemprego, impostos e força sindical, para o qual o salário observado volta?
+- **Parte B** (Canadá, 1980-2000): quando o mercado de trabalho leva um choque, por onde ele se propaga e quanto tempo dura?
+
+A primeira é uma pergunta de **equilíbrio**: há uma relação de nível e com que velocidade os desvios são corrigidos.
+A segunda é uma pergunta de **dinâmica**: dado um sistema de variáveis que se movem juntas, quem responde a quem.
+
+O que une as duas é uma equação que aparece em ambas, a **equação de salários**.
+Na Parte A ela é estimada sozinha, em uma única equação.
+Na Parte B ela reaparece como o vetor de cointegração do sistema, que o livro-texto da disciplina interpreta como uma relação estacionária de fixação de salários (PFAFF p.160).
+A lista inteira é, no fundo, o mesmo problema econômico atacado com duas ferramentas: a equação única e o sistema.
+
+### Para que serve saber isso
+
+Uma equação de salários não é um fim em si.
+Ela é metade do modelo que os macroeconomistas usam para explicar o **desemprego de equilíbrio**.
+Se os trabalhadores conseguem repassar um aumento de imposto para o salário bruto, o custo do trabalho sobe e o desemprego de equilíbrio sobe junto.
+Se não conseguem, o imposto reduz o salário líquido e o desemprego não muda.
+A diferença entre os dois mundos é um coeficiente de longo prazo, e é isso que as questões A.3 e A.4 medem.
+
+Do mesmo modo, saber se um choque de demanda por trabalho some em dois anos ou deixa marca permanente no desemprego (a pergunta por trás da Parte B) decide se uma recessão é um custo passageiro ou duradouro.
+A econometria da lista existe para responder a esse tipo de pergunta com dados que têm tendência, e esse é o motivo de quase toda a dificuldade técnica.
+
+## De onde parte a literatura {#sec-linha}
+
+A história tem dois fios que se cruzam: o **econômico** (como o salário é determinado) e o **econométrico** (como estimar relações entre séries com tendência).
+O ponto curioso é que os dois fios nasceram juntos, e no mesmo lugar: o estudo de salários no Reino Unido.
+
+### O fio econômico: da curva de Phillips à barganha
+
+**Phillips (1958)** relacionou a taxa de variação dos salários nominais ao desemprego, com quase um século de dados britânicos.
+A relação é entre o desemprego e a **variação** do salário.
+Nada nela prende o **nível** do salário real a coisa alguma: salários e preços podem se afastar indefinidamente.
+
+**Sargan (1964)** mudou isso.
+Em um trabalho sobre salários e preços no Reino Unido, argumentou que os agentes se importam com o nível do salário real, e escreveu uma equação em que a variação do salário responde ao **desvio** do salário real em relação a um alvo que depende de produtividade e desemprego.
+É a primeira formulação do que hoje se chama mecanismo de correção de erros.
+O próprio PSS registra essa linhagem ao justificar a escolha da aplicação: a econometria de salários teve papel central no desenvolvimento da econometria de séries temporais britânica, e Sargan articulou o ECM sem ter como testar se a relação de nível existia (PSS p.2).
+
+Nos anos 1980, a escola da London School of Economics deu ao alvo de Sargan uma teoria.
+**Nickell e Andrews (1983)** e **Layard e Nickell (1986)** modelaram o salário como resultado de **barganha** entre firmas e sindicatos e estimaram o modelo para a Grã-Bretanha.
+**Layard, Nickell e Jackman (1991)** consolidaram a abordagem em um livro que se tornou a referência do campo: o desemprego de equilíbrio é o que torna compatíveis o salário que os trabalhadores conseguem negociar e o salário que as firmas aceitam pagar.
+É dessa teoria que saem as variáveis do banco `PSS2001` (PSS p.2).
+
+**Blanchard e Summers (1986)** acrescentaram a ideia de **histerese**: se quem negocia são os empregados (*insiders*), um choque que eleva o desemprego pode elevar também o desemprego de equilíbrio.
+PSS citam essa literatura para justificar a presença da variação do desemprego na equação do Tesouro (PSS p.19).
+Ela volta com força na Parte B.
+
+### O fio econométrico: do ECM ao *bounds test*
+
+**Davidson, Hendry, Srba e Yeo (1978)** popularizaram o ECM na função consumo britânica.
+**Granger (1981)** e **Engle e Granger (1987)** deram o fundamento: se séries I(1) têm uma combinação linear estacionária, elas são cointegradas, e cointegração e correção de erros são duas faces do mesmo fato (o teorema de representação).
+Engle e Granger propuseram o teste em dois passos, baseado nos resíduos de uma regressão estática.
+
+**Johansen (1988, 1991)** levou o problema para o sistema: estimar por máxima verossimilhança quantas relações de cointegração há em um VAR.
+**Banerjee, Dolado e Mestre (1998)** voltaram à equação única com um teste baseado na estatística $t$ do nível defasado da variável dependente em um ECM.
+
+Todos esses métodos pressupõem que as variáveis são I(1).
+Isso obriga a testar raiz unitária antes, e o resultado do pré-teste contamina tudo o que vem depois (PSS p.1).
+**Pesaran e Shin (1999)** mostraram que o ARDL tradicional continua válido para estimar a relação de longo prazo com regressores I(1), e **Pesaran, Shin e Smith (2001)** fecharam o argumento: um teste para a existência da relação de nível que dispensa saber se os regressores são I(0), I(1) ou mutuamente cointegrados.
+
+Depois de PSS, três desdobramentos importam para a lista.
+**Kripfganz e Schneider (2020)** recalcularam os valores críticos por superfície de resposta e mostraram que os assintóticos podem levar a rejeição excessiva em amostras pequenas.
+**McNown, Sam e Goh (2018)** propuseram uma versão *bootstrap* do teste.
+**Natsiopoulos e Tzeremes (2022)** replicaram PSS em R, com o pacote `ARDL` que a lista usa, e estenderam os dados até 2019.
+
+```{r}
+#| label: tbl-linha
+#| tbl-cap: "Os dois fios da literatura. A última coluna diz onde cada passo aparece na lista."
+#| echo: false
+linha <- data.frame(
+  Ano = c(1958, 1964, 1978, 1983, 1986, 1986, 1987, "1988-91", 1991, 1993, 1998, 1999, 2001, 2004, 2020, 2022),
+  Trabalho = c("Phillips", "Sargan", "Davidson, Hendry, Srba e Yeo", "Nickell e Andrews; Engle, Hendry e Richard",
+               "Layard e Nickell", "Blanchard e Summers", "Engle e Granger", "Johansen",
+               "Layard, Nickell e Jackman", "Manning; Darby e Wren-Lewis", "Banerjee, Dolado e Mestre",
+               "Pesaran e Shin", "Pesaran, Shin e Smith", "Breitung, Brüggemann e Lütkepohl",
+               "Kripfganz e Schneider", "Natsiopoulos e Tzeremes"),
+  Contribuição = c("Desemprego contra a variação do salário nominal",
+                   "Salário responde ao desvio do salário real: o primeiro ECM",
+                   "ECM na função consumo; do geral para o específico",
+                   "Barganha para a Grã-Bretanha; definição de exogeneidade fraca",
+                   "Fixação de salários e de preços determinam o desemprego",
+                   "Histerese: choques transitórios com efeito duradouro",
+                   "Cointegração, teorema de representação, teste em dois passos",
+                   "Cointegração no sistema: posto, traço e autovalor máximo",
+                   "A síntese do modelo de barganha",
+                   "Identificação da equação de salários; cointegração nos salários britânicos",
+                   "Teste t no ECM de equação única",
+                   "ARDL vale com regressores I(1)",
+                   "Bounds test; aplicação à equação de salários do Tesouro",
+                   "SVAR e SVEC; o banco Canada",
+                   "Valores críticos de amostra finita para o bounds test",
+                   "Replicação de PSS em R; pacote ARDL"),
+  `Na lista` = c("pano de fundo", "A.3, A.4(c)", "A.2, A.3", "A.0, A.5", "A.0, A.4", "B.4, B.5",
+                 "B.1, B.2", "B.1, B.2", "A.4(a)(b)", "A.5, A.1", "A.3 (teste t)", "A.2, A.4",
+                 "Parte A inteira", "Parte B inteira", "A.3", "Parte A inteira"),
+  check.names = FALSE)
+knitr::kable(linha, align = "llll")
+```
+
+## Como a economia equaciona o problema {#sec-equaciona}
+
+### Duas curvas e um desemprego de equilíbrio
+
+O modelo de Layard, Nickell e Jackman cabe em duas equações, em logaritmos.
+
+A **fixação de preços** diz quanto as firmas aceitam pagar.
+Com concorrência imperfeita, o preço é um *markup* $\mu$ sobre o custo unitário do trabalho, de modo que o salário real que as firmas admitem é
+
+$$
+w^{PS} = prod - \mu .
+$$
+
+A **fixação de salários** diz quanto os trabalhadores conseguem obter na barganha.
+O poder de barganha cai quando o desemprego sobe, porque perder o emprego custa mais, e sobe com tudo o que fortalece o lado do trabalhador, resumido em $z$ (força sindical, seguro-desemprego, impostos que o trabalhador tenta repassar):
+
+$$
+w^{WS} = prod - \gamma\, u + z .
+$$
+
+As duas só são compatíveis em um nível de desemprego:
+
+$$
+u^{*} = \frac{z + \mu}{\gamma} .
+$$
+
+```{r}
+#| label: fig-wsps
+#| fig-cap: "O modelo de fixação de salários (WS) e de preços (PS). Um aumento em z, por exemplo um imposto que os trabalhadores conseguem repassar, desloca a WS para cima e eleva o desemprego de equilíbrio. Parâmetros ilustrativos."
+#| fig-height: 4.6
+#| echo: false
+u <- seq(2, 14, length.out = 100)
+ps <- rep(0, 100); ws1 <- 0.9 - 0.15 * u; ws2 <- 1.35 - 0.15 * u
+plot(u, ws1, type = "l", col = 1, lwd = 2.4, ylim = c(-1.2, 1.2), xlab = "Desemprego (%)",
+     ylab = "Salário real, desvio em relação a prod - markup", yaxt = "n")
+axis(2, at = 0, labels = "0")
+lines(u, ws2, col = 2, lwd = 2.4, lty = 2)
+abline(h = 0, col = 3, lwd = 2.4)
+points(c(6, 9), c(0, 0), pch = 19, col = tinta, cex = 1.2)
+segments(c(6, 9), -1.3, c(6, 9), 0, lty = 3, col = "#878580")
+text(13.6, 0.1, "PS", col = 3, font = 2)
+text(3.2, 0.72, "WS", col = 1, font = 2)
+text(4.6, 1.0, "WS com z maior", col = 2, font = 2)
+text(6, -1.1, "u*", col = tinta, pos = 4); text(9, -1.1, "u* novo", col = tinta, pos = 4)
+arrows(6.2, 0.12, 8.8, 0.12, length = 0.08, col = tinta)
+```
+
+Três leituras da @fig-wsps organizam a Parte A inteira.
+
+1. **A equação de salários é a curva WS.**
+   O que PSS estimam é a relação entre o salário real e $(prod, u, z)$, com $z$ medido pela cunha e pela densidade sindical (PSS p.19, equação 29).
+   Os sinais esperados saem direto da curva: positivo para a produtividade, negativo para o desemprego, positivo para a força sindical.
+
+2. **A elasticidade unitária da produtividade não é um detalhe.**
+   Se o coeficiente de $prod$ é 1 nas duas curvas, a produtividade se cancela e $u^{*}$ não depende dela.
+   Se fosse diferente de 1 na WS, o desemprego de equilíbrio teria tendência enquanto a produtividade crescesse.
+   É o argumento usual para esperar, ou impor, o valor 1.
+   É por isso que a questão A.4(b) testa $\theta_{Prod} = 1$, e que o Tesouro impunha esse valor (PSS p.25).
+
+3. **O coeficiente da cunha diz quem paga o imposto.**
+   Se os trabalhadores absorvem o imposto, $z$ não se mexe e $u^{*}$ fica onde está.
+   Se resistem, a WS sobe e o desemprego de equilíbrio sobe.
+   O caderno A0 desenvolve essa leitura e a convenção de sinal da variável `Wedge`.
+
+### Nível ou variação: a pergunta de Blanchard e Katz
+
+Há uma tensão antiga entre teoria e evidência.
+A teoria de barganha prevê uma relação entre o desemprego e o **nível** do salário real.
+A curva de Phillips, que descreve bem os dados dos Estados Unidos, relaciona o desemprego à **variação** do salário.
+
+**Blanchard e Katz (1999)** mostram que as duas são casos de uma mesma equação,
+
+$$
+\Delta w_t = a - b\, u_t - \lambda\,(w_{t-1} - prod_{t-1}) + \dots ,
+$$
+
+e que a diferença está em $\lambda$.
+Com $\lambda = 0$ tem-se a curva de Phillips; com $\lambda > 0$, um termo de correção de erros.
+Eles observam que esse termo aparece nas equações de salários da maioria das economias europeias e não aparece nas dos Estados Unidos.
+
+Este é o ponto em que a economia e a lista se tocam mais de perto.
+O $\lambda$ de Blanchard e Katz é o $-\pi_y$ do UECM da questão A.3.
+Testar se existe relação de nível é perguntar se o Reino Unido está no mundo de Sargan, em que o salário real tem para onde voltar, ou no mundo de Phillips, em que não tem.
+E a velocidade de ajuste da questão A.4(c) mede quão forte é essa âncora.
+
+### Identificação: quem garante que é uma equação de salários?
+
+Uma relação entre salário, produtividade e desemprego pode ser a curva WS, mas também pode ser uma curva de demanda por trabalho ou uma mistura das duas.
+**Manning (1993)** discute esse problema e sustenta que as equações de salários agregadas, tal como costumavam ser estimadas, sofrem de falta de identificação.
+
+PSS resolvem a questão com uma hipótese explícita: o **nível** do desemprego entra na equação de salários, mas o nível do salário não entra nas equações das outras variáveis (PSS p.2 e p.20).
+Isso separa a teoria de barganha da teoria de **salário-eficiência**, na qual a produtividade depende do nível do salário.
+Os próprios autores avisam que, no arcabouço deles, as duas teorias não podem valer ao mesmo tempo no longo prazo (PSS p.20).
+
+Essa hipótese econômica tem nome econométrico: é a hipótese 3 do artigo, que as $x$ são *long-run forcing* para $y$ (PSS p.5).
+É exatamente o que a questão A.5 manda testar.
+A questão não é um apêndice técnico: ela verifica se a leitura da equação como curva de salários se sustenta.
+
+## O Reino Unido de 1970 a 1997 {#sec-uk}
+
+A amostra cobre o período mais turbulento do mercado de trabalho britânico no pós-guerra.
+Conhecer os episódios ajuda a ler os gráficos da questão A.1 e a entender por que há *dummies* no modelo.
+
+```{r}
+#| label: fig-uk
+#| fig-cap: "Reino Unido, 1970T1-1997T4, a partir do banco PSS2001. As faixas marcam os períodos em que as dummies D7475 e D7579 valem 1; as linhas verticais, a mudança de governo de 1979 e o pico do desemprego."
+#| fig-height: 7.5
+uk <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+faixas <- function() {
+  lim <- par("usr")
+  rect(1974, lim[3], 1976, lim[4], col = "#DA702C22", border = NA)       # D7475: 1974T1-1975T4
+  rect(1975, lim[3], 1980, lim[4], col = "#4385BE18", border = NA)       # D7579: 1975T1-1979T4
+  abline(v = c(1979.25, 1984.25), lty = 3, col = "#878580")
+}
+par(mfrow = c(3, 1), mar = c(2.5, 4.5, 2.2, 1))
+plot(uk[, "w"] - uk[, "Prod"], col = 1, ylab = "log", main = "Salário real menos produtividade (w - Prod)", xlab = ""); faixas()
+plot(exp(uk[, "UR"]), col = 2, ylab = "%", main = "Taxa de desemprego", xlab = ""); faixas()
+plot(100 * exp(uk[, "Union"]), col = 3, ylab = "%", main = "Densidade sindical", xlab = ""); faixas()
+```
+
+```{r}
+#| label: uk-numeros
+#| include: false
+ur <- exp(uk[, "UR"]); un <- 100 * exp(uk[, "Union"])
+quando <- function(x, f) { t <- time(x)[f(x)]; paste0(floor(t), "T", round(4 * (t - floor(t))) + 1) }
+```
+
+Na série do banco, o desemprego vai de `r formatC(min(ur), format = "f", digits = 1)`% (`r quando(ur, which.min)`) a `r round(max(ur), 1)`% (`r quando(ur, which.max)`).
+A densidade sindical sobe de `r round(un[1], 0)`% no início da amostra para `r round(max(un), 0)`% e fica constante a partir de 1980T4, por construção da série (PSS p.20, nota 22).
+
+| Período | O que aconteceu | Onde aparece nos dados | Fonte |
+|---|---|---|---|
+| 1972-1974 | Governo Heath impõe política de rendas por lei, em três estágios: congelamento, depois tetos para os reajustes | compressão do salário real antes de 1974 | Boston (1983) |
+| 1974-1975 | Fim dos controles, greve dos mineiros, inflação acima de 20% ao ano e salários nominais crescendo mais ainda | `D7475` | Boston (1983); PSS p.19 |
+| 1975-1979 | Contrato Social: o governo trabalhista troca concessões por moderação salarial dos sindicatos | `D7579` | Boston (1983); PSS p.19 |
+| 1978-1979 | O acordo se rompe em uma onda de greves, o Inverno do Descontentamento | fim de `D7579` | Boston (1983) |
+| 1979-1990 | Governo Thatcher: desinflação, recessão e leis que restringem a ação sindical | desemprego sobe; sindicalização cai | House of Commons Library (2017); House of Lords Library (2024) |
+| 1984 | Pico do desemprego, 11,9% | máximo de `UR` | ONS (2015) |
+| 1990-1993 | Nova recessão; segundo pico do desemprego, 10,7% | segundo máximo de `UR` | ONS (2015) |
+
+: Os episódios da amostra {#tbl-uk}
+
+Quatro consequências para a estimação saem daqui.
+
+**As *dummies* têm conteúdo.**
+Elas não estão no modelo para melhorar o ajuste: marcam períodos em que o salário foi determinado em parte por decreto ou por acordo político, fora da barganha que a teoria descreve.
+PSS as herdam do modelo do Tesouro e observam que a teoria assintótica do teste não é afetada desde que a fração de períodos com *dummy* ativa seja pequena (PSS p.19, nota 17).
+
+**A variável de força sindical é fraca justamente onde mais importaria.**
+A sindicalização britânica atingiu o máximo em 1979, pouco acima de metade dos empregados, e caiu sem parar depois: 37,5% em 1989 segundo a House of Lords Library (2024), menos de 30% no fim dos anos 1990 segundo Machin (2000).
+A série do banco não registra essa queda, porque foi mantida constante a partir de 1980T4.
+O coeficiente de `Union` é identificado quase só pela subida dos anos 1970.
+Natsiopoulos e Tzeremes (2022) trocam essa medida por outra ao estender a amostra, o que confirma que o problema é conhecido.
+
+**O desemprego tem cara de série com mudança de patamar.**
+Ele sai de um nível baixo, sobe em dois degraus e só recua parcialmente.
+É difícil dizer se isso é uma raiz unitária ou uma média que mudou, e os testes dão resultados mistos (PSS p.21).
+Essa ambiguidade é o motivo de existir do *bounds test*.
+
+**Há razões históricas para desconfiar da estabilidade dos parâmetros.**
+O regime de 1997 não é o de 1972.
+PSS notam que os testes CUSUM não acusam instabilidade, mas lembram que eles têm pouco poder (PSS p.26).
+A questão A.2(c) pede esses mesmos testes, e a leitura deve carregar a mesma ressalva.
+
+### A cunha, em uma página
+
+O caderno A0 trata a cunha em detalhe; aqui fica só o que a literatura diz.
+
+A cunha é a distância entre o que o trabalho custa à firma e o que o trabalhador leva para casa em poder de compra.
+Ela tem uma parte de impostos e outra de preços relativos, porque a firma deflaciona pelo preço do que vende e o trabalhador pelo preço do que consome (PSS p.19, nota 15).
+
+Sobre o efeito de longo prazo, a literatura não chegou a consenso, e o próprio PSS diz que os argumentos teóricos são mistos e que a questão é empírica (PSS p.19).
+
+- Tyrväinen (1995), em estudo de cointegração para dez países da OCDE, encontra sinais de resistência salarial em todos, com intensidade muito diferente entre eles.
+  O mesmo trabalho relata que Layard, Nickell e Jackman interpretam os efeitos permanentes encontrados por outros autores como ajustes temporários muito lentos, difíceis de separar em séries curtas.
+- Daveri e Tabellini (2000) atribuem à alta dos impostos sobre o trabalho boa parte da alta do desemprego na Europa continental, onde os sindicatos conseguem repassar o imposto ao salário; leituras posteriores do trabalho registram que o resultado não vale para os Estados Unidos nem para o Reino Unido.
+- Nickell (2004) resume estimativas de vários estudos e conclui por um efeito moderado: uma alta de dez pontos na cunha reduz o emprego em algo como 1% a 3% da população em idade ativa.
+- Melguizo e González-Páramo (2013), em meta-análise de 52 estudos, estimam que os trabalhadores arcam com cerca de dois terços dos impostos no longo prazo nas economias anglo-saxãs e continentais, e com quase tudo nas nórdicas.
+
+Para a lista, a lição é dupla.
+O coeficiente de `Wedge` é o resultado da Parte A com mais conteúdo econômico em disputa.
+E a dificuldade de separar efeito permanente de ajuste lento é a mesma que aparece, em outra roupa, na escolha de defasagens da questão A.2: PSS obtêm para a cunha um coeficiente quase duas vezes maior que o do Tesouro (PSS p.25), e os cadernos A.4 e C1 mostram que esse coeficiente muda bastante com a ordem do ARDL.
+
+## Como as aulas montam a ponte {#sec-aulas}
+
+Os slides da Aula 06 constroem, com séries estacionárias, as peças que a lista usa com séries integradas.
+Vale refazer o caminho, porque cada passo dele vira uma questão.
+
+### Passo 1: o que significa exógeno em séries temporais
+
+Em corte transversal, exogeneidade é uma relação entre o regressor e o erro da mesma observação.
+Em séries temporais, é preciso dizer **de quais datas** (AU06 p.4).
+A aula distingue três graus (AU06 p.5-8 e p.17).
+
+| Conceito | O erro de hoje não se correlaciona com | O que permite |
+|---|---|---|
+| Exogeneidade contemporânea | $x$ de hoje | consistência do MQO |
+| Predeterminação | $x$ de hoje e do passado | consistência; $x$ futuro pode reagir ao choque |
+| Exogeneidade estrita | $x$ de qualquer data | MQO não viesado em amostra finita |
+
+: Três graus de exogeneidade (AU06 p.17-18) {#tbl-exo}
+
+A diferença entre predeterminação e exogeneidade estrita é o ***feedback***: um choque em $y$ hoje que altera $x$ amanhã (AU06 p.6).
+Os exemplos da aula (policiais e homicídios, blitz e acidentes, publicidade e vendas) têm todos essa estrutura (AU06 p.7-16).
+
+A equação de salários tem a mesma estrutura.
+Um choque que eleva o salário hoje pode elevar o desemprego nos trimestres seguintes, porque o trabalho ficou mais caro.
+O desemprego é, na melhor das hipóteses, predeterminado.
+A aula mostra que isso não é um problema para a consistência do MQO: o que não pode ser violado é a exogeneidade contemporânea (AU06 p.18).
+
+### Passo 2: do DL ao ARDL
+
+Efeitos econômicos demoram, e o modelo de defasagens distribuídas existe para medir como o efeito se distribui no tempo (AU06 p.20-22).
+O ARDL junta a essa dinâmica a persistência da própria variável dependente (AU06 p.31-32).
+
+Dois resultados da aula são usados diretamente na lista.
+
+- No ARDL, a exogeneidade estrita falha **por construção**, porque $y_t$ contém o choque de hoje e é regressor amanhã (AU06 p.34).
+  O MQO é viesado em amostra finita e consistente, desde que os erros não sejam autocorrelacionados (AU06 p.36).
+  Daí a insistência de PSS em escolher defasagens suficientes para limpar a autocorrelação (PSS p.20 e p.23), e daí a questão A.2(c).
+- O efeito de longo prazo de uma mudança permanente em $x$ é a soma dos coeficientes de $x$ dividida por um menos a soma dos coeficientes de $y$ defasado (AU06 p.43-44).
+  É o $\theta$ da questão A.4(a).
+
+### Passo 3: do ARDL ao ECM, e o aviso sobre séries I(1)
+
+Reescrevendo o ARDL em diferenças, obtém-se o modelo de correção de erros: a variação de $y$ responde à variação de $x$ e ao desvio do período anterior em relação ao equilíbrio (AU06 p.48-49).
+É uma identidade algébrica, sem hipótese nova.
+
+O slide termina com um aviso que é a porta de entrada da lista: com séries estacionárias, o ECM é só outra forma de escrever o ARDL; com séries I(1), ele passa a representar uma relação de cointegração (AU06 p.49).
+
+A simulação abaixo mostra por que essa passagem não é inocente.
+
+```{r}
+#| label: simulacao
+set.seed(2026)
+n <- 112                                    # o tamanho da amostra de PSS2001
+x  <- cumsum(rnorm(n))                      # passeio aleatório
+y1 <- cumsum(rnorm(n))                      # outro passeio aleatório, independente de x
+y2 <- 1 + x + arima.sim(list(ar = 0.6), n)  # cointegrada com x: o desvio é estacionário
+
+espuria <- lm(y1 ~ x)
+coint   <- lm(y2 ~ x)
+
+# quantas vezes uma regressão entre passeios aleatórios independentes "acha" relação?
+t_espurio <- replicate(2000, {
+  a <- cumsum(rnorm(n)); b <- cumsum(rnorm(n))
+  summary(lm(a ~ b))$coefficients[2, 3]
+})
+rejeita <- mean(abs(t_espurio) > 1.96)
+
+# o ECM da série cointegrada
+ecm <- lm(diff(y2) ~ diff(x) + head(resid(coint), -1))
+```
+
+```{r}
+#| label: fig-espuria
+#| fig-cap: "Regressão espúria contra cointegração. À esquerda, duas séries I(1) independentes: o resíduo da regressão vagueia. À direita, duas séries cointegradas: o resíduo volta para zero. Só no segundo caso o desvio pode ser chamado de erro de equilíbrio."
+#| fig-height: 5.5
+#| echo: false
+par(mfrow = c(2, 2), mar = c(2.5, 4, 2.2, 1))
+ts.plot(cbind(y1, x), col = 1:2, ylab = "nível", main = "Independentes"); legend("topleft", c("y", "x"), col = 1:2, lty = 1, bty = "n")
+ts.plot(cbind(y2, x), col = 1:2, ylab = "nível", main = "Cointegradas")
+plot.ts(resid(espuria), col = 3, ylab = "resíduo", main = ""); abline(h = 0, lty = 3)
+plot.ts(resid(coint), col = 3, ylab = "resíduo", main = ""); abline(h = 0, lty = 3)
+```
+
+Na regressão entre as duas séries independentes, a estatística $t$ do coeficiente de $x$ é `r round(summary(espuria)$coefficients[2, 3], 1)` e o $R^2$ é `r round(summary(espuria)$r.squared, 2)`.
+Não há relação nenhuma entre elas.
+Repetindo o experimento 2000 vezes, o teste $t$ usual rejeita a ausência de relação em `r round(100 * rejeita)`% dos casos, quando deveria rejeitar em 5%.
+
+Na série cointegrada, o coeficiente estimado é `r round(coef(coint)[2], 2)` (o verdadeiro é 1) e o coeficiente do desvio defasado no ECM é `r round(coef(ecm)[3], 2)`: cerca de `r round(-100 * coef(ecm)[3])`% do desequilíbrio é corrigido a cada período.
+
+A consequência é o roteiro inteiro da Parte A.
+Com séries com tendência, uma regressão em nível sempre "funciona", e por isso não prova nada.
+O que distingue os dois painéis da @fig-espuria é o comportamento do desvio, e todo teste de cointegração é uma forma de perguntar se o desvio volta.
+Engle e Granger perguntam olhando o resíduo; Banerjee, Dolado e Mestre e PSS perguntam olhando o coeficiente do nível defasado no ECM; Johansen pergunta no sistema.
+
+### Passo 4: causalidade de Granger e o *feedback*
+
+A aula fecha ligando as pontas: o *feedback* que separa predeterminação de exogeneidade estrita pode ser investigado nos dados, perguntando se o passado de $y$ ajuda a prever $x$ (AU06 p.51 e p.54).
+Com duas ressalvas que a lista cobra: não causalidade de Granger não garante exogeneidade, porque o teste só olha para o passado, e causalidade de Granger é precedência temporal, não causa (AU06 p.56).
+
+Com séries I(1), a aula avisa que a estatística $F$ usual pode não ter distribuição padrão (AU06 p.55).
+A questão B.2 parte daí: em um sistema cointegrado, uma variável pode antecipar outra por dois canais, as defasagens das diferenças e o termo de correção de erros.
+
+### Do predeterminado ao fracamente exógeno
+
+A lista usa um quarto conceito que os slides da Aula 06 não nomeiam: **exogeneidade fraca**.
+Ele vem de Engle, Hendry e Richard (1983) e muda o foco.
+Os três conceitos da @tbl-exo falam da correlação entre regressor e erro.
+A exogeneidade fraca fala de **informação**: um regressor é fracamente exógeno para um parâmetro se o processo que gera esse regressor não contém informação sobre o parâmetro, de modo que se pode estimar a equação de $y$ condicional a $x$ sem modelar $x$.
+
+Em um sistema cointegrado, isso tem tradução simples.
+Johansen (1992) mostra que a análise de uma equação só é equivalente à do sistema quando as variáveis condicionantes não reagem ao desequilíbrio, isto é, quando o coeficiente de ajuste nas equações delas é zero.
+
+| | Predeterminação | Exogeneidade fraca |
+|---|---|---|
+| De onde vem | AU06 p.6 | Engle, Hendry e Richard (1983); Johansen (1992) |
+| Fala de | correlação entre $x$ e o erro | o que a equação de $x$ sabe sobre o parâmetro de interesse |
+| Na equação de salários | o desemprego de hoje não depende do choque salarial de hoje | o desemprego não reage ao **desvio** do salário em relação ao equilíbrio |
+| Se falha | MQO inconsistente | equação única perde informação; o teste e a inferência sobre $\theta$ ficam comprometidos |
+| Na lista | hipótese de fundo do ARDL (A.2) | A.5 e B.2(c)(d) |
+
+: Dois conceitos que não devem ser confundidos {#tbl-fraca}
+
+Um regressor pode ser predeterminado sem ser fracamente exógeno.
+O desemprego pode não responder ao choque salarial do trimestre e, ainda assim, subir aos poucos enquanto o salário estiver acima do equilíbrio.
+Nesse caso o MQO continua consistente, mas a relação de longo prazo deixa de pertencer só à equação de salários: parte do ajuste acontece no desemprego, e a equação única não vê isso.
+É por isso que a questão A.5(d) pergunta que abordagem seria mais adequada, e a resposta aponta para a Parte B.
+
+O script de aula sobre a função consumo faz exatamente esse percurso com outros dados: Engle-Granger, ECM, equações marginais para ver quem corrige o desequilíbrio, ARDL, e termina perguntando se uma equação basta ou é preciso um sistema (RS-EG l.1-18 e l.129-150).
+A lista repete o roteiro com a equação de salários.
+
+## Por que Engle-Granger não bastava {#sec-eg}
+
+O procedimento de Engle e Granger é o ponto de partida natural e tem quatro limitações que explicam o resto da literatura.
+
+1. **Exige saber que tudo é I(1).**
+   Na equação de salários britânica isso é justamente o que não se sabe (PSS p.2 e p.21).
+2. **A regressão do primeiro passo é estática.**
+   Os coeficientes são superconsistentes, mas os erros-padrão e os testes $t$ dessa regressão não valem (RS-EG l.86-91).
+   Não se pode testar $\theta_{Prod} = 1$ nela.
+3. **Os valores críticos não são os de Dickey-Fuller**, porque o resíduo vem de uma regressão que o torna artificialmente bem-comportado (RS-EG l.105-111).
+4. **O resultado depende de escolhas pequenas.**
+   No exemplo de aula, a conclusão muda com o número de defasagens do teste e com a variável escolhida para o lado esquerdo (RS-EG l.116-126).
+
+Johansen resolve a segunda e a quarta, permite mais de uma relação e trata todas as variáveis como endógenas.
+Mas mantém a primeira limitação e pede a estimação de um sistema inteiro, o que consome graus de liberdade.
+
+PSS ficam na equação única e atacam a primeira limitação de frente.
+O teste é feito no ECM irrestrito, sobre os coeficientes dos níveis defasados.
+Sob a hipótese nula de que não há relação de nível, a distribuição da estatística depende de os regressores serem I(0) ou I(1); em vez de exigir que se saiba, o artigo tabula os dois casos extremos e usa-os como limites (PSS p.1-2).
+O preço é uma zona de indecisão entre os limites, e a hipótese de que os regressores não reagem ao nível de $y$ (PSS p.5).
+
+Nada disso torna o pré-teste da questão A.1 inútil.
+Ele continua necessário por duas razões: para excluir séries I(2), caso em que os limites deixam de valer, e para saber o que fazer se a estatística cair na zona de indecisão.
+
+## Os autores e como eles trabalham {#sec-autores}
+
+### A tradição
+
+PSS escrevem dentro de uma tradição reconhecível, a da econometria britânica de séries temporais associada à London School of Economics, a Sargan e a Hendry.
+Três hábitos dessa tradição aparecem no artigo e ajudam a entender as escolhas que a lista deixa em aberto.
+
+- **Do geral para o específico.**
+  Começa-se por um modelo dinâmico amplo, com muitas defasagens, e só depois se simplifica.
+  PSS dizem explicitamente que simplificar o modelo estaria além do objetivo da seção: primeiro testar a existência da relação em uma especificação irrestrita, e só depois buscar parcimônia (PSS p.25, nota 33).
+- **A teoria dá o longo prazo; os dados dão a dinâmica.**
+  A barganha diz quais variáveis entram em nível e com que sinal.
+  Não diz nada sobre defasagens, que são escolhidas por critério de informação e diagnóstico.
+- **O modelo tem de passar por testes de especificação antes de ser lido.**
+  Autocorrelação, forma funcional, normalidade, heterocedasticidade, estabilidade (PSS p.25-26).
+
+### O roteiro de PSS na aplicação
+
+O que o artigo faz, passo a passo, é o que a lista pede.
+
+1. Parte da teoria para definir a relação de nível e as variáveis (PSS p.19).
+2. Olha os gráficos e constata que salário e produtividade têm tendência, com o salário crescendo mais depressa; os testes de raiz unitária dão resultado misto para as outras três (PSS p.21).
+3. Estima o ECM condicional com 1 a 7 defasagens, com e sem tendência, sempre na mesma amostra, e compara AIC, SBC e testes de autocorrelação (PSS p.22-23).
+4. Diante de critérios que discordam, privilegia a ausência de autocorrelação, porque a validade do teste depende dela, e fica com 5 ou 6 defasagens; reporta também 4, por completude (PSS p.23).
+5. Faz o teste $F$ e o teste $t$ sob três tratamentos dos termos determinísticos e discute qual é o apropriado (PSS p.23-24).
+6. Só então seleciona, por AIC e busca completa, a ordem de cada variável, e estima a relação de nível e o ECM (PSS p.25).
+7. Lê os coeficientes contra a teoria e contra as estimativas do Tesouro, e reporta os diagnósticos, inclusive o que falha (PSS p.25-26).
+
+Dois traços de estilo merecem registro, porque são bons modelos para o texto discursivo da lista.
+
+**Os autores reportam a sensibilidade.**
+O resultado do teste depende da ordem de defasagens, e o artigo mostra isso em uma tabela em vez de esconder (PSS p.23-24).
+Os nossos cadernos fazem o mesmo ao carregar dois candidatos lado a lado.
+
+**Os autores não dão crédito indevido ao próprio modelo.**
+Ao notar que o modelo passa no teste de autocorrelação, lembram que ele foi especificado justamente para isso e que, portanto, o resultado não conta a favor (PSS p.26, nota 37).
+E registram que o teste de forma funcional falha a 5%, sugerindo não linearidades que o modelo não capta (PSS p.26).
+
+### O Tesouro e o seu modelo
+
+A equação reexaminada vem do modelo macroeconométrico do Tesouro britânico, descrito em um documento de trabalho de Chan, Savage e Whittaker, de 1995, que PSS citam como fonte dos dados e da especificação (PSS p.20, nota 21).
+A base teórica segue Darby e Wren-Lewis (1993) (PSS p.19).
+
+É um modelo feito para previsão e simulação de política, não um exercício acadêmico.
+Isso explica três coisas.
+
+- A razão de reposição do seguro-desemprego, que a teoria manda incluir, ficou de fora porque o Tesouro não conseguiu identificar efeito significativo, e PSS a omitem para manter a comparação (PSS p.19).
+- A elasticidade da produtividade era imposta igual a um, e PSS apresentam a sua estimativa como apoio empírico a essa restrição (PSS p.25).
+- A dinâmica do Tesouro era mais curta, com no máximo quatro defasagens (PSS p.23, nota 24).
+
+### A replicação em R
+
+Natsiopoulos e Tzeremes (2022) fazem duas coisas.
+No sentido estrito, reproduzem os resultados de PSS com o pacote `ARDL`, o que valida a ferramenta que a lista manda usar.
+No sentido amplo, estendem os dados de 1997 até 2019, trocam a medida de força sindical e reexaminam a equação, encontrando de novo evidência de relação de longo prazo.
+
+Para quem resolve a lista, isso significa que os números de PSS são um gabarito: se a especificação do artigo for reproduzida, os resultados têm de bater.
+O script de entrega da pasta faz essa conferência.
+
+## A Parte B: o Canadá e os sistemas {#sec-canada}
+
+### De onde vem o VAR
+
+**Sims (1980)** criticou os modelos macroeconométricos de grande porte por dependerem de restrições de identificação em que ninguém acreditava de fato, e propôs tratar todas as variáveis como endógenas em um vetor autorregressivo.
+O VAR resolve a estimação e cria outro problema: os erros da forma reduzida são correlacionados entre si e não têm interpretação econômica.
+Para falar em choque de produtividade ou choque de demanda por trabalho é preciso impor alguma estrutura.
+
+Há duas famílias de restrições.
+As de **curto prazo** dizem quem não reage a quem dentro do trimestre; a ordenação recursiva, que a lista adota na questão B.3, é o caso mais simples.
+As de **longo prazo**, introduzidas por **Blanchard e Quah (1989)**, dizem quais choques não têm efeito permanente sobre quais variáveis.
+
+### O que os autores originais fizeram com esses dados
+
+O banco `Canada` foi montado por **Breitung, Brüggemann e Lütkepohl (2004)** para ilustrar o capítulo sobre VAR estrutural de um livro de econometria aplicada.
+Eles usam um modelo econômico proposto por **Jacobson, Vredin e Warne (1997)** para estudar a histerese do desemprego nos países escandinavos.
+
+O modelo tem quatro equações (PFAFF p.152-153).
+
+- Uma **função de produção**: o produto depende do emprego e de uma tecnologia que segue um passeio aleatório.
+- Uma **demanda por trabalho**: o emprego depende do produto e do salário real.
+- Uma **oferta de trabalho**: a força de trabalho depende do salário real e de uma tendência estocástica.
+- Uma **relação de fixação de salários**: o salário real depende da produtividade e do desemprego.
+
+A quarta equação é a curva WS da @sec-equaciona.
+A Parte B é a Parte A com as outras três equações do mercado de trabalho acrescentadas.
+
+Os autores encontram uma relação de cointegração e a interpretam como a relação de fixação de salários (PFAFF p.160).
+Com quatro variáveis e uma relação, sobram três tendências comuns: três choques têm efeito permanente e um, o de salários, é transitório.
+A identificação que eles usam mistura restrições de longo e de curto prazo, entre elas a de que só o choque tecnológico afeta a produtividade no longo prazo (PFAFF p.160-161).
+
+A pergunta deles é a de Jacobson, Vredin e Warne: **de onde vem a persistência do desemprego?**
+Se choques transitórios de demanda por trabalho deixam marca permanente no desemprego, há histerese no sentido de Blanchard e Summers.
+Para a Escandinávia, o trabalho original conclui que a fonte comum de histerese são os choques na fixação de salários e que os choques transitórios de demanda não são importantes.
+
+::: {.callout-note title="O que a lista pede é mais simples do que o que os autores fizeram"}
+A lista adota a identificação **recursiva**, por ordenação, e não o modelo estrutural com restrições de longo prazo dos autores originais.
+Isso tem duas consequências para a leitura dos resultados.
+A ordenação é uma hipótese sobre o que acontece **dentro do trimestre**, e não diz nada sobre o longo prazo.
+E as funções impulso-resposta da questão B.4 não são comparáveis às do capítulo original, que respondem a choques definidos de outro modo.
+A questão B.5(c), ao pedir outra ordenação, é o modo de a lista fazer o aluno ver o quanto os resultados dependem dessa hipótese.
+:::
+
+### O Canadá de 1980 a 2000
+
+```{r}
+#| label: fig-canada
+#| fig-cap: "Canadá, 1980T1-2000T4, banco Canada. As faixas marcam as duas recessões da amostra, datadas pelo pico e pelo vale do emprego (julho de 1981 a novembro de 1982; julho de 1990 a agosto de 1992)."
+#| fig-height: 6.5
+data(Canada)
+recessoes <- function() {
+  lim <- par("usr")
+  rect(1981.5, lim[3], 1982.92, lim[4], col = "#DA702C22", border = NA)
+  rect(1990.5, lim[3], 1992.67, lim[4], col = "#DA702C22", border = NA)
+}
+par(mfrow = c(2, 2), mar = c(2.5, 4, 2.2, 1))
+plot(Canada[, "U"], col = 2, ylab = "%", main = "Desemprego (U)", xlab = ""); recessoes()
+plot(Canada[, "e"], col = 1, ylab = "100 x log", main = "Emprego (e)", xlab = ""); recessoes()
+plot(Canada[, "prod"], col = 3, ylab = "100 x log", main = "Produtividade (prod)", xlab = ""); recessoes()
+plot(Canada[, "rw"], col = 4, ylab = "100 x log", main = "Salário real (rw)", xlab = ""); recessoes()
+```
+
+```{r}
+#| label: canada-numeros
+#| include: false
+U <- Canada[, "U"]
+media <- function(a) round(mean(window(U, start = c(a, 1), end = c(a, 4))), 1)
+```
+
+A amostra contém duas recessões profundas e as duas recuperações que se seguiram.
+Na série do banco, o desemprego médio anual vai de `r media(1981)`% em 1981 a `r media(1983)`% em 1983, recua a `r media(1989)`% em 1989, volta a `r media(1993)`% em 1993 e termina em `r media(2000)`% em 2000.
+O máximo trimestral é `r round(max(U), 1)`%, em `r quando(U, which.max)`.
+Os números praticamente coincidem com os da pesquisa de força de trabalho do Statistics Canada (2010).
+
+Um estudo do próprio órgão estatístico compara as duas recessões e conclui que a de 1990-92 foi menos profunda no vale e mais longa, com perda acumulada de emprego maior e mais demissões permanentes (Statistics Canada, 1993).
+A lentidão da recuperação dos anos 1990 é visível na @fig-canada: o desemprego levou quase a década inteira para voltar ao nível de 1989.
+
+Esse é o fato que dá sentido à Parte B.
+Um desemprego que sobe depressa e desce devagar pode ser uma série estacionária muito persistente ou uma série com raiz unitária.
+Em 21 anos de dados, as duas descrições são difíceis de separar, e é por isso que a questão B.1 pede atenção aos testes e que a escolha entre VAR em nível e VECM não é óbvia.
+Economicamente, a segunda descrição é a da histerese: o desemprego não tem um nível para o qual volta.
+
+Um detalhe do material: o livro-texto diz que os dados vão até o último trimestre de 2004 (PFAFF p.153), mas o banco distribuído com o pacote termina em 2000T4, como a lista informa.
+
+## O que cada questão está de fato perguntando {#sec-traducao}
+
+A tabela traduz cada questão.
+A coluna do meio é a pergunta econômica; a da direita, o que as respostas possíveis significariam.
+
+| Questão | A pergunta por trás | O que as respostas significam |
+|---|---|---|
+| A.1 | As séries têm um nível para o qual voltam, ou acumulam choques para sempre? | Salário e produtividade com tendência estocástica pedem uma âncora comum. Se alguma for I(2), o método não se aplica. A ambiguidade das outras três é o motivo de se usar o *bounds test*. |
+| A.2 | Quanto tempo o salário leva para reagir a cada determinante? | Poucas defasagens: ajuste rápido e modelo enxuto, com risco de autocorrelação. Muitas: dinâmica rica, com risco de sobreparametrizar. A escolha muda o coeficiente da cunha. |
+| A.3 | O salário real britânico tem âncora? Mundo de Sargan ou mundo de Phillips? | Rejeitar: há uma curva WS e os desvios são corrigidos. Não rejeitar: os determinantes só afetam a variação do salário. Zona de indecisão: a resposta depende da ordem de integração dos regressores. |
+| A.4(a) | Qual é a curva WS estimada? | Os sinais conferem com a barganha? A magnitude do efeito do desemprego diz quão flexível é o salário real. |
+| A.4(b) | O desemprego de equilíbrio independe da produtividade? | $\theta_{Prod} = 1$: os ganhos de produtividade vão integralmente para o salário e não afetam o desemprego no longo prazo. |
+| A.4(c) | Com que força a âncora puxa? | A meia-vida diz em quantos trimestres metade de um desvio desaparece. Âncora fraca aproxima o modelo de uma curva de Phillips. |
+| A.5 | A equação estimada é mesmo a curva de salários? As outras variáveis reagem ao desequilíbrio? | Se nenhuma reage, a equação única basta. Se alguma reage, parte do ajuste está fora da equação e o problema pede um sistema. |
+| B.1 | As quatro variáveis compartilham tendências? Quantas relações de equilíbrio há? | Uma relação, três tendências comuns: três tipos de choque têm efeito permanente. O desemprego ser I(1) é a versão estatística da histerese. |
+| B.2 | Qual é a relação de equilíbrio e quem se ajusta a ela? | Se o salário é quem corrige, a relação é uma equação de salários. Se outras variáveis corrigem, o equilíbrio é do sistema. A causalidade de longo prazo é o teste de exogeneidade fraca da A.5, agora no sistema. |
+| B.3 | Que hipótese sobre o trimestre transforma correlações em choques? | A ordenação afirma que a produtividade não reage a nada no trimestre e que o salário reage a tudo. É uma hipótese, não um resultado. |
+| B.4 | Como o desemprego responde a um choque de produtividade e a um de emprego, e por quanto tempo? | Resposta que some: choque transitório. Resposta que não some: persistência, a marca da histerese. |
+| B.5 | Que choques explicam a incerteza sobre o desemprego? A resposta resiste a outra ordenação? | Se os choques do próprio desemprego dominam, há algo no desemprego que o sistema não explica. Se a decomposição muda com a ordenação, a conclusão é da hipótese e não dos dados. |
+
+: Tradução das questões {#tbl-traducao}
+
+## O que a literatura não resolve {#sec-aberto}
+
+Seis pontos em que há discordância ou incerteza, e que convém ter em mente ao escrever as respostas.
+
+1. **Quem paga a cunha no longo prazo.**
+   As estimativas vão de repasse nulo a repasse integral (@sec-uk).
+   Séries de trinta anos têm dificuldade de separar efeito permanente de ajuste lento.
+2. **Se a equação em nível é identificada.**
+   Manning (1993) argumenta que não, na forma usual; PSS adotam uma hipótese que a identifica e que pode ser testada (A.5).
+3. **Nível ou variação.**
+   Blanchard e Katz (1999) mostram que os dois mundos são casos de uma mesma equação e que os dados europeus favorecem o termo de correção de erros, sem que isso seja universal.
+4. **Os valores críticos em amostra pequena.**
+   Os limites de PSS são assintóticos.
+   Kripfganz e Schneider (2020) mostram que usá-los com amostras curtas pode levar a rejeitar demais.
+   Com cerca de cem observações e muitas defasagens, isso é relevante para a A.3.
+5. **A qualidade de algumas variáveis.**
+   A densidade sindical é constante em dois terços da amostra, e a razão de reposição foi omitida (@sec-uk; PSS p.19-20).
+6. **A estabilidade.**
+   O período inclui mudanças de regime profundas.
+   Os testes de estabilidade não as acusam, mas têm pouco poder (PSS p.26).
+
+Nenhum desses pontos é resolvido pela lista.
+Eles são o motivo de a lista pedir justificativas em vez de respostas únicas.
+
+## Como este material foi feito {#sec-como}
+
+**Forma da revisão.**
+Narrativa: as fontes foram escolhidas para reconstruir a história e a lógica do problema.
+Não é uma revisão sistemática e não pretende cobrir toda a literatura sobre equações de salários ou sobre VAR estrutural.
+
+**O que foi lido de fato.**
+O artigo de PSS, o livro de Pfaff, os slides da Aula 06 e os scripts de aula, todos ingeridos em `materiais/`.
+As afirmações sobre eles trazem a página do PDF ou a linha do script.
+
+**O que foi conferido por ficha bibliográfica e resumo.**
+Os demais trabalhos da @sec-refs.
+Para cada um foi verificada a existência, a autoria e a referência completa em registro do editor, de repositório ou de base bibliográfica, e a descrição do conteúdo foi tirada do resumo ou de uma fonte que o relata.
+Onde a descrição vem de terceiros, o texto diz de quem: é o caso de Sargan (1964), descrito a partir de PSS e de textos sobre a história do ECM, e de Jacobson, Vredin e Warne (1997), descrito a partir do resumo e de Pfaff.
+
+**Lacunas de material.**
+
+- Os slides de aula sobre cointegração, VAR, VECM e SVAR não estão ingeridos; só os scripts correspondentes.
+  A @sec-aulas cobre a Aula 06 e usa os scripts e Pfaff para o resto.
+  Se esses slides existirem, vale ingeri-los e refazer as seções 6 e 9 com as páginas certas.
+- O documento do Tesouro (Chan, Savage e Whittaker, 1995) e o artigo de Darby e Wren-Lewis (1993) não foram lidos; o que se diz deles vem de PSS.
+  O primeiro não entra na lista de referências porque a ficha não pôde ser conferida de forma independente.
+- O livro de Layard, Nickell e Jackman (1991) não foi lido; o modelo da @sec-equaciona é a versão de manual, e a forma exata das equações é uma simplificação minha, não uma transcrição.
+- O capítulo de Breitung, Brüggemann e Lütkepohl (2004) não foi lido; o que se diz dele vem de Pfaff, que o replica.
+
+**Buscas.**
+Feitas em 17 de dezembro de 2026, por autor, título e ano, em registros de editoras (Wiley, Oxford, Elsevier, Cambridge, Springer, Econometric Society, AEA), NBER, RePEc, repositórios universitários e órgãos oficiais (ONS, Statistics Canada, bibliotecas do Parlamento britânico, OCDE, Banco da Finlândia).
+
+**Uso de IA.**
+A busca, a triagem e a redação foram feitas com assistência de um modelo de linguagem.
+As interpretações econômicas são leitura minha das fontes e devem ser conferidas antes de irem para o texto de entrega.
+
+## Referências {#sec-refs}
+
+**Materiais do curso (ingeridos).**
+AU06: aula 06, regressão com séries temporais.
+PSS: Pesaran, Shin e Smith (2001).
+PFAFF: Pfaff (2008).
+RS-EG: script de aula sobre Engle-Granger, ECM e ARDL.
+
+**Econometria.**
+
+- Banerjee, A., Dolado, J. e Mestre, R. (1998). Error-correction mechanism tests for cointegration in a single-equation framework. *Journal of Time Series Analysis*, 19(3), 267-283. <https://doi.org/10.1111/1467-9892.00091>
+- Blanchard, O. J. e Quah, D. (1989). The dynamic effects of aggregate demand and supply disturbances. *American Economic Review*, 79(4), 655-673.
+- Breitung, J., Brüggemann, R. e Lütkepohl, H. (2004). Structural vector autoregressive modeling and impulse responses. Em H. Lütkepohl e M. Krätzig (org.), *Applied Time Series Econometrics* (cap. 4, p. 159-196). Cambridge University Press. <https://doi.org/10.1017/CBO9780511606885>
+- Davidson, J. E. H., Hendry, D. F., Srba, F. e Yeo, S. (1978). Econometric modelling of the aggregate time-series relationship between consumers' expenditure and income in the United Kingdom. *Economic Journal*, 88(352), 661-692. <https://doi.org/10.2307/2231972>
+- Engle, R. F. e Granger, C. W. J. (1987). Co-integration and error correction: representation, estimation, and testing. *Econometrica*, 55(2), 251-276. <https://doi.org/10.2307/1913236>
+- Engle, R. F., Hendry, D. F. e Richard, J.-F. (1983). Exogeneity. *Econometrica*, 51(2), 277-304. <https://doi.org/10.2307/1911990>
+- Granger, C. W. J. (1981). Some properties of time series data and their use in econometric model specification. *Journal of Econometrics*, 16(1), 121-130.
+- Johansen, S. (1988). Statistical analysis of cointegration vectors. *Journal of Economic Dynamics and Control*, 12, 231-254.
+- Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. *Econometrica*, 59(6), 1551-1580.
+- Johansen, S. (1992). Cointegration in partial systems and the efficiency of single-equation analysis. *Journal of Econometrics*, 52(3), 389-402. <https://doi.org/10.1016/0304-4076(92)90019-N>
+- Kripfganz, S. e Schneider, D. C. (2020). Response surface regressions for critical value bounds and approximate p-values in equilibrium correction models. *Oxford Bulletin of Economics and Statistics*, 82(6), 1456-1481. <https://doi.org/10.1111/obes.12377>
+- McNown, R., Sam, C. Y. e Goh, S. K. (2018). Bootstrapping the autoregressive distributed lag test for cointegration. *Applied Economics*, 50(13), 1509-1521.
+- Natsiopoulos, K. e Tzeremes, N. G. (2022). ARDL bounds test for cointegration: replicating the Pesaran et al. (2001) results for the UK earnings equation using R. *Journal of Applied Econometrics*, 37(5), 1079-1090. <https://doi.org/10.1002/jae.2919>
+- Pesaran, M. H. e Shin, Y. (1999). An autoregressive distributed-lag modelling approach to cointegration analysis. Em S. Strøm (org.), *Econometrics and Economic Theory in the 20th Century: The Ragnar Frisch Centennial Symposium* (p. 371-413). Cambridge University Press.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326. <https://doi.org/10.1002/jae.616>
+- Pfaff, B. (2008). *Analysis of Integrated and Cointegrated Time Series with R* (2ª ed.). Springer.
+- Sargan, J. D. (1964). Wages and prices in the United Kingdom: a study in econometric methodology. Em P. E. Hart, G. Mills e J. K. Whitaker (org.), *Econometric Analysis for National Economic Planning* (Colston Papers, v. 16, p. 25-63). Butterworths.
+- Sims, C. A. (1980). Macroeconomics and reality. *Econometrica*, 48(1), 1-48. <https://doi.org/10.2307/1912017>
+
+**Economia do trabalho e macroeconomia.**
+
+- Blanchard, O. J. e Katz, L. F. (1999). Wage dynamics: reconciling theory and evidence. *American Economic Review*, 89(2), 69-74. <https://doi.org/10.1257/aer.89.2.69>
+- Blanchard, O. J. e Summers, L. H. (1986). Hysteresis and the European unemployment problem. *NBER Macroeconomics Annual*, 1, 15-78. <https://doi.org/10.1086/654013>
+- Darby, J. e Wren-Lewis, S. (1993). Is there a cointegrating vector for UK wages? *Journal of Economic Studies*, 20(1/2). <https://doi.org/10.1108/01443589310038524>
+- Daveri, F. e Tabellini, G. (2000). Unemployment, growth and taxation in industrial countries. *Economic Policy*, 15(30), 48-104. <https://doi.org/10.1111/1468-0327.00057>
+- Jacobson, T., Vredin, A. e Warne, A. (1997). Common trends and hysteresis in Scandinavian unemployment. *European Economic Review*, 41(9), 1781-1816. <https://doi.org/10.1016/S0014-2921(96)00027-X>
+- Layard, R. e Nickell, S. (1986). Unemployment in Britain. *Economica*, 53(210), S121-S169.
+- Layard, R., Nickell, S. e Jackman, R. (1991). *Unemployment: Macroeconomic Performance and the Labour Market*. Oxford University Press.
+- Manning, A. (1993). Wage bargaining and the Phillips curve: the identification and specification of aggregate wage equations. *Economic Journal*, 103(416), 98-118.
+- Melguizo, Á. e González-Páramo, J. M. (2013). Who bears labour taxes and social contributions? A meta-analysis approach. *SERIEs*, 4(3), 247-271. <https://doi.org/10.1007/s13209-012-0091-x>
+- Nickell, S. (2004). *Employment and taxes*. CEP Discussion Paper 634, London School of Economics. <https://cep.lse.ac.uk/pubs/download/dp0634.pdf>
+- Nickell, S. J. e Andrews, M. (1983). Unions, real wages and employment in Britain 1951-79. *Oxford Economic Papers*, 35 (suplemento), 183-206. <https://doi.org/10.1093/oxfordjournals.oep.a041610>
+- Phillips, A. W. (1958). The relation between unemployment and the rate of change of money wage rates in the United Kingdom, 1861-1957. *Economica*, 25(100), 283-299. <https://doi.org/10.1111/j.1468-0335.1958.tb00003.x>
+- Tyrväinen, T. (1995). *Wage determination in the long run, real wage resistance and unemployment: multivariate analysis of cointegrating relations in 10 OECD economies*. Bank of Finland Discussion Papers 12/95.
+
+**História e dados.**
+
+- Boston, J. G. (1983). *The theory and practice of voluntary incomes policies with particular reference to the British Labour Government's Social Contract 1974-79*. Tese de doutorado, Universidade de Oxford. <https://ora.ox.ac.uk/objects/uuid:eb3e28de-50a7-4e2c-89b3-963ba6181111>
+- House of Commons Library (2017). *Trade union legislation 1979-2010*. Briefing Paper CBP-7882.
+- House of Lords Library (2024). *The UK economy in the 1980s*. <https://lordslibrary.parliament.uk/the-uk-economy-in-the-1980s>
+- Machin, S. (2000). Union decline in Britain. *British Journal of Industrial Relations*, 38(4), 631-645.
+- Office for National Statistics (2015). *An overview of the UK labour market*. <https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/articles/anoverviewoftheuklabourmarket/2015-02-27>
+- Statistics Canada (1993). *Employment, unemployment, hirings and layoffs during the 1981-82 and 1990-92 recessions*. <https://publications.gc.ca/collections/collection_2016/statcan/CS71-N0003-1993-eng.pdf>
+- Statistics Canada (2010). *Canadian Economic Observer: Historical Statistical Supplement*, tabela 2.1-4. <https://www150.statcan.gc.ca/n1/pub/11-210-x/2010000/t085-eng.htm>
