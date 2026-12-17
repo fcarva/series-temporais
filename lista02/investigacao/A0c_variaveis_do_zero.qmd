@@ -1,0 +1,433 @@
+---
+title: "Todas as variáveis, do zero: a economia da padaria"
+subtitle: "Lista 02 · salário real, produtividade, desemprego, sindicatos, cunha e emprego, cada um com uma história, uma conta e um diagrama"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo); library(vars); library(urca)
+
+v  <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+rs <- function(x) paste0("R$ ", formatC(round(x), format = "d", big.mark = "."))
+
+# Parte A: a especificação de PSS, como nos cadernos A.2 a A.4
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+ardl_pss <- ardl(w ~ Prod + UR + Wedge + Union | D7475 + D7579, data = pss,
+                 order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+longo_prazo <- multipliers(ardl_pss)
+th <- setNames(longo_prazo$Estimate, c("const", "Prod", "UR", "Wedge", "Union"))
+ecm <- coef(summary(recm(ardl_pss, case = 3)))
+ajuste <- ecm["ect", "Estimate"]
+dummies <- ecm[c("D7475", "D7579"), "Estimate"]
+
+# Parte B: o roteiro dos scripts de aula, como nos cadernos B.1 a B.3
+data(Canada)
+Canada <- Canada[, c("prod", "e", "U", "rw")]
+mod <- VAR(Canada, p = 3, type = "both")
+P <- t(chol(crossprod(resid(mod)) / df.residual(mod$varresult[[1]])))    # impacto recursivo, na ordem da lista
+dimnames(P) <- list(colnames(Canada), colnames(Canada))
+U_por_e <- P["U", "e"] / P["e", "e"]                                     # pontos de desemprego por 1% de emprego
+
+jo_rw   <- ca.jo(Canada[, c("rw", "prod", "e", "U")], type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+vecm_rw <- cajorls(jo_rw, r = 1)
+beta_U  <- -vecm_rw$beta["U.l1", 1]
+alfa_rw <- coef(summary(vecm_rw$rlm)[[1]])["ect1", "Estimate"]
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+O caderno da cunha montou uma economia com uma padaria, Ana e o governo.
+Este usa a mesma economia para enxergar **todas** as variáveis da lista, uma de cada vez.
+
+Cada seção tem a mesma forma: a história na padaria, a conta, o diagrama e, no fim, o número que a lista estima e o que ele quer dizer.
+Os valores em reais são inventados; os coeficientes são os estimados nos outros cadernos, na especificação de referência de cada parte.
+Nada aqui fecha decisão.
+:::
+
+## O elenco {#sec-elenco}
+
+```{r}
+#| label: base
+pao     <- 1      # preço do pão
+faz     <- 120    # pães que Ana produz por dia
+salario <- 100    # o que a padaria paga a Ana por dia
+```
+
+Uma cidade pequena, com padarias.
+O pão custa `r rs(pao)`.
+Ana trabalha em uma delas, faz `r faz` pães por dia e recebe `r rs(salario)`.
+
+Cada variável da lista é a medida de um personagem ou de uma situação dessa cidade.
+
+```{r}
+#| label: fig-elenco
+#| results: asis
+mermaid('flowchart TB
+  P("<b>O forno e o trabalho de Ana</b><br>quantos pães por dia<br><i>produtividade</i>"):::numero --> S
+  F("<b>A fila na porta</b><br>quanta gente procura vaga<br><i>desemprego</i>"):::numero --> S
+  G("<b>O governo e os importados</b><br>quanto some entre a firma e o bolso<br><i>cunha</i>"):::numero --> S
+  U("<b>O sindicato</b><br>quantos negociam juntos<br><i>densidade sindical</i>"):::numero --> S
+  S("<b>O salário de Ana, em pães</b><br><i>salário real</i>"):::gatilho')
+```
+
+| Na cidade | Na lista (Reino Unido) | Na lista (Canadá) |
+|---|---|---|
+| quantos pães o salário paga | `w` | `rw` |
+| pães por trabalhador | `Prod` | `prod` |
+| a fila na porta | `UR` | `U` |
+| quantos estão trabalhando | (não entra) | `e` |
+| o que some entre a firma e o bolso | `Wedge` | (não há) |
+| quantos negociam juntos | `Union` | (não há) |
+
+## Salário real: contar em pães {#sec-salario}
+
+```{r}
+#| label: salario
+inflacao <- 0.10
+```
+
+**A história.**
+Ana recebe `r rs(salario)` e o pão custa `r rs(pao)`: o salário dela vale `r salario / pao` pães.
+No ano seguinte o salário sobe para `r rs(salario * (1 + inflacao))` e o pão para R$ `r v(pao * (1 + inflacao))`.
+Ana continua levando `r salario / pao` pães.
+Nada mudou.
+
+```{r}
+#| label: fig-salario
+#| results: asis
+mermaid('flowchart LR
+  a("Salário em reais<br>sobe {{v(100 * inflacao, 0)}}%"):::gatilho --> c("Salário real:<br>salário ÷ preço")
+  b("Preço do pão<br>sobe {{v(100 * inflacao, 0)}}%"):::gatilho --> c
+  c --> d("Continua valendo<br>{{salario / pao}} pães"):::bom')
+```
+
+**O que guardar.**
+Salário real é o salário dividido por um preço.
+É a única medida que interessa a alguém: a padaria quer saber quantos pães o funcionário custa, Ana quer saber quantos pães o salário compra.
+Tudo o que a lista estima é sobre o salário **real**; inflação pura, com tudo subindo junto, não aparece.
+
+**Na lista.**
+`w` (Reino Unido) e `rw` (Canadá) são o logaritmo do salário real.
+Por estarem em logaritmo, uma variação de 0,01 é uma variação de 1%.
+
+## Produtividade: o tamanho do bolo {#sec-prod}
+
+```{r}
+#| label: prod
+ganho      <- 0.10
+faz_novo   <- faz * (1 + ganho)
+sal_igual  <- salario * (1 + ganho)                   # o salário acompanha um para um
+sal_estim  <- salario * (1 + ganho)^th[["Prod"]]      # pelo coeficiente estimado
+```
+
+**A história.**
+Ana faz `r faz` pães e recebe o equivalente a `r salario`.
+Os outros `r faz - salario` pagam o forno, o aluguel e o lucro do dono.
+A parcela de Ana no que ela produz é `r v(100 * salario / faz, 0)`%.
+
+A padaria compra um forno melhor, e Ana passa a fazer `r faz_novo` pães, `r v(100 * ganho, 0)`% a mais.
+O salário sobe?
+
+```{r}
+#| label: fig-prod
+#| results: asis
+mermaid('flowchart TB
+  a("Forno novo: Ana faz {{faz_novo}} pães<br>em vez de {{faz}}"):::gatilho --> q("O salário acompanha?"):::neutro
+  q -->|"não"| n1("Ana custa {{salario}} pães<br>e rende {{faz_novo}}") --> n2("Outra padaria oferece mais<br>para tirá-la de lá") --> s1
+  q -->|"sim"| s1("Salário sobe {{v(100 * ganho, 0)}}%:<br>{{sal_igual}} pães"):::numero --> s2("Parcela de Ana continua<br>em {{v(100 * salario / faz, 0)}}%"):::bom')
+```
+
+Se o salário não acompanhasse, Ana ficaria barata demais: custaria `r salario` pães e renderia `r faz_novo`.
+Qualquer padaria concorrente ganharia dinheiro oferecendo um pouco mais para contratá-la.
+A disputa empurra o salário para cima até a parcela voltar ao que era.
+O caminho do "não" desemboca no do "sim"; só demora mais.
+
+**O que guardar.**
+No longo prazo, o salário real cresce no ritmo da produtividade.
+É a única fonte de aumento permanente de salário para todo mundo ao mesmo tempo: só dá para repartir mais pão se houver mais pão.
+
+**Na lista.**
+O coeficiente de `Prod` diz quantos por cento o salário real sobe quando a produtividade sobe 1%.
+A teoria espera 1.
+O estimado é `r v(th[["Prod"]])`: com `r v(100 * ganho, 0)`% a mais de pães, o salário de Ana iria para `r v(sal_estim, 0)` pães, praticamente os `r sal_igual` do caso um para um.
+
+## Desemprego: a fila na porta {#sec-desemprego}
+
+```{r}
+#| label: desemprego
+sal_fila <- salario * 2^th[["UR"]]      # desemprego dobra: de 5% para 10%
+```
+
+**A história.**
+Ana pede aumento.
+A resposta da padaria depende do que há do lado de fora.
+
+- **Ninguém na fila.** Se Ana sair, a padaria fica sem funcionária. A padaria cede.
+- **Três pessoas na fila**, dispostas a trabalhar pelo salário atual. A padaria diz não, e Ana, que sabe da fila, nem insiste.
+
+O desemprego é a fila.
+Quanto maior, menos poder tem quem está empregado para pedir mais.
+
+A parte menos óbvia é que a fila não é só uma causa: ela é também o **resultado** de salário alto demais.
+É um circuito.
+
+```{r}
+#| label: fig-desemprego
+#| results: asis
+mermaid('flowchart LR
+  a("Salário pedido acima<br>do que o trabalho rende"):::gatilho --> b("Padarias contratam<br>menos") --> c("A fila na<br>porta cresce"):::ruim --> d("Quem está empregado<br>modera os pedidos") --> e("O salário real<br>para de subir"):::bom
+  e -.->|"a fila para de crescer"| c')
+```
+
+O desemprego cresce até ficar grande o bastante para conter os pedidos de salário.
+Nesse ponto a economia se acomoda.
+A fila que sobra é o **desemprego de equilíbrio**: não é a economia quebrada, é o tamanho de fila necessário para que o que os trabalhadores pedem caiba no que as firmas conseguem pagar.
+
+**O que guardar.**
+O desemprego é o freio do salário.
+E tudo o que faz os trabalhadores pedirem mais (cunha maior, sindicato mais forte) precisa de uma fila maior para ser contido.
+É por isso que as outras variáveis da equação importam para o emprego.
+
+**Na lista.**
+O coeficiente de `UR` diz quantos por cento o salário de equilíbrio cai quando a taxa de desemprego sobe 1% (1% da taxa, e não 1 ponto).
+O estimado é `r v(th[["UR"]])`.
+Se o desemprego dobra, de 5% para 10%, o salário de equilíbrio de Ana cai de `r salario` para `r v(sal_fila, 0)` pães.
+É um freio fraco: foi preciso dobrar a fila para tirar `r v(salario - sal_fila, 0)` pães.
+Freio fraco quer dizer que, para conter uma pressão salarial, a economia precisa de muito desemprego, por muito tempo.
+
+## Sindicatos: negociar junto {#sec-sindicato}
+
+```{r}
+#| label: sindicato
+funcionarios <- 5
+alta_union   <- 0.05
+sal_union    <- salario * (1 + alta_union)^th[["Union"]]
+rende_bia    <- 105
+```
+
+**A história.**
+A padaria agora tem `r funcionarios` funcionários, cada um fazendo `r faz` pães e recebendo `r salario`.
+
+- **Ana negocia sozinha.** Se ela parar, a padaria perde um quinto da produção por alguns dias e contrata outra pessoa. A ameaça é pequena.
+- **Os cinco negociam juntos.** Se pararem, a padaria não vende um pão. A ameaça é total.
+
+Em cada funcionário há `r faz - salario` pães de sobra entre o que ele rende e o que custa.
+Negociando juntos, os trabalhadores conseguem ficar com uma parte maior dessa sobra.
+
+```{r}
+#| label: fig-sindicato
+#| results: asis
+mermaid('flowchart TB
+  a("Mais gente negocia junto"):::gatilho --> b("A ameaça de parar<br>pesa mais") --> c("Salário de quem está dentro sobe:<br>de {{salario}} para {{v(sal_union, 0)}} pães"):::numero
+  c --> d("Quem tem emprego<br>ganha mais"):::bom
+  c --> e("A vaga que renderia {{rende_bia}} pães<br>deixa de valer a pena"):::ruim --> f("Bia fica na fila"):::teoria')
+```
+
+Há um custo, e ele cai sobre quem está de fora.
+A padaria abriria uma vaga para Bia que renderia `r rende_bia` pães.
+Com salário de `r salario`, valia a pena.
+Com o salário negociado, de `r v(sal_union, 0)`, não vale mais.
+O sindicato protege quem está dentro; a conta aparece na fila.
+
+**O que guardar.**
+Sindicato é poder de barganha: desloca para cima o salário que os trabalhadores conseguem para um mesmo tamanho de fila.
+Como a produtividade não mudou, o salário mais alto se paga com menos vagas.
+
+**Na lista.**
+`Union` é a proporção de trabalhadores sindicalizados, em logaritmo.
+O coeficiente estimado é `r v(th[["Union"]])`: uma alta de `r v(100 * alta_union, 0)`% na sindicalização leva o salário de equilíbrio de `r salario` para `r v(sal_union, 0)` pães.
+É o coeficiente menos firme dos quatro: muda bastante com o número de defasagens, e a amostra termina antes de registrar por inteiro o declínio dos sindicatos britânicos (caderno A.4).
+
+## Cunha: o que some no caminho {#sec-cunha}
+
+```{r}
+#| label: cunha
+aliquota      <- 0.30
+aliquota_nova <- 0.40
+recebe <- salario * (1 - aliquota)
+pede   <- recebe / (1 - aliquota_nova)
+```
+
+O caderno [da cunha](A0b_cunha_do_zero.html) conta essa história por inteiro; aqui fica o resumo, para o elenco ficar completo.
+
+**A história.**
+O governo fica com `r v(100 * aliquota, 0)`% do que a padaria paga.
+A padaria desembolsa `r rs(salario)`, Ana leva `r rs(recebe)`.
+A cunha são os `r rs(salario - recebe)` do meio.
+O mesmo acontece, sem imposto nenhum, quando a farinha importada ou a gasolina encarecem: o salário de Ana compra menos sem ter ficado mais barato para a padaria.
+
+```{r}
+#| label: fig-cunha
+#| results: asis
+mermaid('flowchart LR
+  a("Alíquota sobe de {{v(100 * aliquota, 0)}}%<br>para {{v(100 * aliquota_nova, 0)}}%"):::gatilho --> q("Ana consegue<br>aumento?"):::neutro
+  q -->|"não"| n("Ana leva menos.<br>Emprego igual"):::bom
+  q -->|"sim"| s("Ana exige {{rs(pede)}}.<br>Trabalho mais caro"):::ruim --> t("Menos vagas<br>ou pão mais caro"):::teoria')
+```
+
+**Na lista.**
+O coeficiente de `Wedge` é `r v(th[["Wedge"]])`.
+Zero seria o caminho do "não"; $-1$, o do "sim".
+O Reino Unido ficou quase todo no "sim".
+
+## O governo de novo: políticas de rendas {#sec-rendas}
+
+**A história.**
+Com a inflação alta, o governo chama padarias e sindicatos e impõe, ou combina, um limite para os reajustes durante alguns anos.
+Por um tempo, o salário não é fixado pela barganha de sempre.
+
+**Na lista.**
+Isso aconteceu no Reino Unido dos anos 1970, e a equação marca os dois períodos com variáveis que valem 1 enquanto a política dura e 0 fora dela: `D7475` e `D7579` (PSS p.19).
+Os coeficientes, `r v(dummies[["D7475"]], 3)` e `r v(dummies[["D7579"]], 3)`, dizem quanto o crescimento trimestral do salário real ficou fora do que as outras variáveis explicariam naqueles anos.
+Elas estão ali para que esses períodos atípicos não contaminem a medida dos quatro coeficientes principais.
+O caderno da leitura dos resultados discute o sinal delas.
+
+## Tudo junto: a equação como uma frase {#sec-junto}
+
+As quatro forças empurram ao mesmo tempo.
+
+```{r}
+#| label: fig-junto
+#| results: asis
+mermaid('flowchart TB
+  P("Produtividade +1%<br>mais pão para repartir"):::gatilho -->|"<b>+{{v(th[["Prod"]])}}%</b>"| S
+  F("Desemprego +1%<br>fila maior"):::gatilho -->|"<b>{{v(th[["UR"]])}}%</b>"| S
+  G("Wedge −1%<br>mordida maior"):::gatilho -->|"<b>+{{v(-th[["Wedge"]])}}%</b>"| S
+  U("Sindicalização +1%<br>mais barganha"):::gatilho -->|"<b>+{{v(th[["Union"]])}}%</b>"| S
+  S("<b>Salário real de equilíbrio</b>"):::numero --> O("O salário de hoje corre atrás:<br>fecha <b>{{v(-100 * ajuste, 0)}}%</b> da distância<br>a cada trimestre"):::neutro')
+```
+
+Em uma frase: **o salário real que a economia sustenta é o que a produtividade permite, menos o que a fila contém, mais o que a cunha e os sindicatos conseguem empurrar para a firma.**
+
+| Variável | Na padaria | Coeficiente | Leitura |
+|---|---|---|---|
+| `Prod` | pães por trabalhador | `r v(th[["Prod"]])` | o salário acompanha a produtividade, um para um |
+| `UR` | a fila na porta | `r v(th[["UR"]])` | a fila contém o salário, mas pouco |
+| `Wedge` | o que some entre a firma e o bolso | `r v(th[["Wedge"]])` | quem paga a mordida é a firma |
+| `Union` | quantos negociam juntos | `r v(th[["Union"]])` | barganha coletiva eleva o salário |
+
+### O salário não pula: ele corre atrás
+
+```{r}
+#| label: ajuste
+desvio0 <- 4
+trimestres <- 0:6
+desvios <- desvio0 * (1 + ajuste)^trimestres
+```
+
+Contratos têm prazo e negociações têm data.
+Se o equilíbrio de Ana é `r salario` pães e ela está ganhando `r salario + desvio0`, o salário não cai de uma vez.
+A cada trimestre fecha-se `r v(-100 * ajuste, 0)`% da distância que resta.
+
+```{r}
+#| label: tbl-ajuste
+#| tbl-cap: "Quantos pães o salário de Ana está acima do equilíbrio, trimestre a trimestre."
+knitr::kable(t(setNames(v(desvios, 1), paste0("t+", trimestres))), align = "c")
+```
+
+Esse `r v(ajuste)` é o coeficiente de correção de erros.
+Se fosse zero, o salário não voltaria nunca, e não haveria "salário de equilíbrio" de que falar: é exatamente isso que o teste de limites da questão A.3 verifica.
+
+## O Canadá: a mesma cidade, todos se mexendo {#sec-canada}
+
+Na Parte A, uma variável é explicada (o salário) e as outras quatro explicam.
+Na Parte B não há essa hierarquia: produtividade, emprego, desemprego e salário real formam um sistema, e cada um pode reagir aos outros.
+Sai a pergunta "o que determina o salário" e entra "quando algo muda, quem se mexe, quanto e por quanto tempo".
+
+### Emprego e desemprego não são a mesma coisa ao contrário {#sec-emprego}
+
+```{r}
+#| label: emprego
+querem <- 100; empregados <- 92
+```
+
+Há uma variável nova, o **emprego** (`e`): quantas pessoas estão trabalhando.
+Parece o espelho do desemprego, e não é.
+
+Na cidade, `r querem` pessoas querem trabalhar e `r empregados` têm emprego.
+A taxa de desemprego é `r querem - empregados`%.
+As padarias contratam mais uma pessoa, cerca de 1% a mais de emprego.
+De onde ela vem?
+
+```{r}
+#| label: fig-emprego
+#| results: asis
+mermaid('flowchart LR
+  a("Padarias contratam<br>1% a mais"):::gatilho --> q("De onde vem<br>o contratado?"):::neutro
+  q -->|"da fila"| f("Desemprego cai<br>cerca de 1 ponto")
+  q -->|"de casa: não<br>procurava emprego"| c("Desemprego<br>não muda")
+  f --> r("Nos dados: cai<br><b>{{v(-U_por_e)}}</b> ponto"):::numero
+  c --> r')
+```
+
+Se todo contratado saísse da fila, 1% a mais de emprego derrubaria o desemprego em cerca de 1 ponto.
+Nos dados canadenses, a queda no mesmo trimestre é de `r v(-U_por_e)` ponto: uma parte das vagas é ocupada por gente que nem estava procurando.
+
+### Quem reage a quem dentro do trimestre {#sec-ordem}
+
+Com tudo se mexendo junto, é preciso alguma hipótese para separar causa de efeito.
+A lista usa uma ordem: cada variável pode afetar, no mesmo trimestre, só as que vêm depois dela.
+
+```{r}
+#| label: fig-ordem
+#| results: asis
+mermaid('flowchart LR
+  p("<b>Produtividade</b><br>o forno e a técnica"):::gatilho --> e("<b>Emprego</b><br>a padaria contrata"):::numero --> u("<b>Desemprego</b><br>a fila encurta"):::numero --> w("<b>Salário real</b><br>a barganha reage"):::numero')
+```
+
+A história por trás da ordem é a da padaria.
+A técnica muda por conta própria, sem esperar o mercado de trabalho.
+Dada a técnica, a padaria decide quantos contratar.
+As contratações mudam a fila.
+E o salário, que depende de negociação, vem por último, olhando para tudo o que já aconteceu.
+
+É uma hipótese, e a questão B.5 mostra o que muda quando se troca emprego e desemprego de lugar.
+
+### A relação de longo prazo: de novo a fila e o salário {#sec-longo-canada}
+
+No Canadá aparece a mesma relação da @sec-desemprego: desemprego maior, salário real de equilíbrio menor.
+
+```{r}
+#| label: fig-longo-canada
+#| results: asis
+mermaid('flowchart LR
+  a("Desemprego sobe<br>1 ponto"):::gatilho --> b("Salário real de equilíbrio<br>cai <b>{{v(-beta_U, 1)}}%</b>"):::numero --> c("O salário de hoje<br>fica acima do equilíbrio") --> d("Ele cai <b>{{v(-100 * alfa_rw, 1)}}%</b> do desvio<br>por trimestre"):::numero')
+```
+
+Um ponto a mais de desemprego reduz o salário real de equilíbrio em `r v(-beta_U, 1)`%.
+E quem faz o ajuste é o próprio salário, devagar: `r v(-100 * alfa_rw, 1)`% do desvio a cada trimestre, contra `r v(-100 * ajuste, 0)`% no Reino Unido.
+
+## Para conferir o entendimento {#sec-conferir}
+
+::: {.callout-tip title="1. A produtividade sobe 10% e o salário real também. Os trabalhadores ficaram com uma fatia maior do que produzem?" collapse="true" icon=false}
+Não.
+Ficaram com a mesma fatia de um bolo maior.
+É o que o coeficiente 1 de `Prod` quer dizer.
+:::
+
+::: {.callout-tip title="2. Por que um sindicato mais forte pode aumentar o desemprego?" collapse="true" icon=false}
+Porque eleva o salário sem elevar o que o trabalho rende.
+As vagas que rendiam pouco mais que o salário antigo deixam de valer a pena.
+A fila cresce até que o desemprego, que é o freio, contenha os pedidos.
+:::
+
+::: {.callout-tip title="3. O coeficiente do desemprego é pequeno. Isso é boa ou má notícia?" collapse="true" icon=false}
+Má, para quem quer desinflacionar ou absorver um choque.
+Freio fraco significa que é preciso muita fila, por muito tempo, para segurar o salário.
+É a leitura do desemprego britânico alto e persistente dos anos 1980.
+:::
+
+::: {.callout-tip title="4. O emprego sobe 1% e o desemprego cai só 0,6 ponto. Para onde foi o resto?" collapse="true" icon=false}
+Para ninguém: parte dos contratados não estava na fila.
+Eram pessoas fora da força de trabalho, que passaram a trabalhar sem nunca terem contado como desempregadas.
+:::
+
+## Referências {#sec-refs}
+
+- Layard, R., Nickell, S. e Jackman, R. (1991). *Unemployment: Macroeconomic Performance and the Labour Market*. Oxford University Press. A barganha salarial e o desemprego de equilíbrio.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326. As variáveis (p.19-20) e a equação estimada (p.25).
+- Pfaff, B. (2008). *Analysis of Integrated and Cointegrated Time Series with R*. 2ª ed. Springer. O banco `Canada` e a leitura do sistema.
