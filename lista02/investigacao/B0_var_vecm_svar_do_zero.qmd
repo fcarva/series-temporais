@@ -1,0 +1,403 @@
+---
+title: "VAR, VECM e SVAR, do zero"
+subtitle: "Lista 02 · Parte B · três jeitos de escrever o mesmo sistema, o que cada um responde e o que cada um supõe"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(vars); library(urca)
+
+v  <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+vs <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",", flag = "+")
+legenda <- function(...) legend(..., bty = "n", cex = 0.85, text.col = "#403E3C")
+nomes <- c(prod = "produtividade", e = "emprego", U = "desemprego", rw = "salário real")
+
+# o roteiro dos scripts de aula, como nos cadernos B.1 a B.5
+data(Canada)
+Canada <- Canada[, c("prod", "e", "U", "rw")]
+sel <- VARselect(Canada, lag.max = 8, type = "both")$selection
+mod <- VAR(Canada, p = 3, type = "both")
+raizes <- roots(mod)
+n_coef <- length(coef(mod$varresult[[1]]))
+
+jo_trace <- ca.jo(Canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+traco <- cbind(estatistica = jo_trace@teststat, critico = jo_trace@cval[, "5pct"])
+var_vecm <- vec2var(jo_trace, r = 1)
+
+jo_rw   <- ca.jo(Canada[, c("rw", "prod", "e", "U")], type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+vecm_rw <- cajorls(jo_rw, r = 1)
+beta    <- -vecm_rw$beta[-1, 1]; names(beta) <- c("prod", "e", "U", "trend")     # com o salário real à esquerda
+alfa    <- t(sapply(summary(vecm_rw$rlm), function(eq) coef(eq)["ect1", ]))
+rownames(alfa) <- c("rw", "prod", "e", "U")
+
+correl  <- cor(resid(mod))
+impacto <- t(chol(crossprod(resid(mod)) / df.residual(mod$varresult[[1]])))      # ordenação da lista
+dimnames(impacto) <- list(colnames(Canada), colnames(Canada))
+por_unidade <- sweep(impacto, 2, diag(impacto), "/")
+
+horizonte <- 40
+resp_var  <- irf(mod,      impulse = "e", response = "U", n.ahead = horizonte, boot = FALSE)$irf$e[, "U"]
+resp_vecm <- irf(var_vecm, impulse = "e", response = "U", n.ahead = horizonte, boot = FALSE)$irf$e[, "U"]
+
+mod_troca <- VAR(Canada[, c("prod", "U", "e", "rw")], p = 3, type = "both")      # emprego e desemprego trocados
+fevd_lista <- 100 * fevd(mod, n.ahead = 1)$U
+fevd_troca <- 100 * fevd(mod_troca, n.ahead = 1)$U
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+O caderno dos testes e modelos apresentou cada ferramenta em uma página.
+Este se detém nas três que sustentam a Parte B, e na relação entre elas, que é o que mais confunde: VAR, VECM e SVAR não são três modelos concorrentes.
+São três jeitos de olhar para o mesmo sistema, e cada um responde a uma pergunta diferente.
+
+Cada seção tem a história na padaria, o diagrama, o que o modelo entregou na lista e uma lista de pontos pouco óbvios.
+Os números são os do roteiro dos scripts de aula (três defasagens, tendência na relação de longo prazo, uma relação de cointegração); os cadernos B.1 a B.5 mostram as alternativas.
+Nada aqui fecha decisão.
+:::
+
+## A ideia que organiza tudo {#sec-ideia}
+
+A cidade das padarias tem quatro números que se mexem juntos: produtividade, emprego, desemprego e salário real.
+A Parte B faz três perguntas sobre eles, e cada pergunta pede um jeito de escrever o sistema.
+
+```{r}
+#| label: fig-ideia
+#| results: asis
+mermaid('flowchart TB
+  var("<b>VAR</b><br>cada variável depende<br>do passado de todas"):::gatilho
+  var -->|"reescrito para mostrar<br>o equilíbrio"| vecm("<b>VECM</b><br>para onde o sistema volta,<br>e quem faz a volta"):::numero
+  var -->|"mais uma hipótese<br>sobre o mesmo trimestre"| svar("<b>SVAR</b><br>que choque causou<br>o quê"):::numero
+  vecm --> r1("Relação de longo prazo<br>e velocidades de ajuste"):::bom
+  svar --> r2("Respostas a choques e<br>decomposição da variância"):::bom')
+```
+
+| Modelo | A pergunta | O que acrescenta ao VAR |
+|---|---|---|
+| VAR | como o sistema se move, e o que dá para prever? | nada: é o ponto de partida |
+| VECM | existe um equilíbrio, e quem se ajusta a ele? | uma **restrição** sobre o longo prazo |
+| SVAR | quando algo surpreende, quem causou? | uma **hipótese** sobre o mesmo trimestre |
+
+O VECM tira liberdade do VAR; o SVAR acrescenta uma história a ele.
+São operações diferentes, e por isso a lista faz as duas.
+
+## VAR: a máquina de prever {#sec-var}
+
+**A história.**
+O dono da padaria quer prever o trimestre que vem.
+Ele sabe que tudo depende de tudo: contratar muda a fila, a fila muda o salário, o salário muda as contratações.
+Em vez de decidir quem causa quem, ele escreve uma equação para cada número, e põe em todas o passado de todos.
+
+```{r}
+#| label: fig-var
+#| results: asis
+mermaid('flowchart LR
+  p("<b>Os últimos três trimestres</b><br>de produtividade, emprego,<br>desemprego e salário real"):::gatilho
+  p --> p1("produtividade<br>neste trimestre"):::numero
+  p --> e1("emprego<br>neste trimestre"):::numero
+  p --> u1("desemprego<br>neste trimestre"):::numero
+  p --> w1("salário real<br>neste trimestre"):::numero
+  u1 --> s("O que a equação não previu:<br>a <b>surpresa</b> do trimestre"):::neutro')
+```
+
+O que sobra de cada equação é a **surpresa**: a parte do trimestre que o passado não previa.
+Guarde essa palavra; o SVAR é uma teoria sobre as surpresas.
+
+### O que deu na lista
+
+O VAR da lista tem três defasagens.
+Cada equação tem `r n_coef` coeficientes: três trimestres de quatro variáveis, mais a constante e a tendência.
+O sistema inteiro tem `r 4 * n_coef`.
+
+### Pontos pouco óbvios
+
+**Ninguém lê os coeficientes de um VAR.**
+São `r 4 * n_coef` números, muito correlacionados entre si, e nenhum tem leitura isolada.
+O coeficiente do emprego de dois trimestres atrás na equação do salário não é "o efeito do emprego sobre o salário": esse efeito passa por todas as outras equações.
+O VAR se lê pelo que sai dele: previsões, testes de Granger, respostas a choques.
+
+**O número de defasagens se decide pelos resíduos, e não só pelo critério.**
+Os critérios discordam: `r sel[["SC(n)"]]`, `r sel[["HQ(n)"]]` ou `r sel[["AIC(n)"]]` defasagens.
+A regra prática é escolher o menor número que deixa as surpresas sem padrão; com uma ou duas, sobra autocorrelação (caderno B.1).
+
+**O VAR diz, sozinho, se o sistema volta.**
+Há um número que resume a memória do sistema: o maior módulo das raízes.
+Abaixo de 1, os choques se dissipam; em 1, ficam para sempre.
+Aqui ele é `r v(max(raizes), 3)`.
+O sistema volta, e muito devagar: um choque perde `r v(100 * (1 - max(raizes)), 0)`% do que resta a cada trimestre pelo seu componente mais persistente.
+Estar tão perto de 1 é o sinal, dentro do próprio VAR, de que há tendências comuns, e é o que leva ao VECM.
+
+**Estimar o VAR em nível com séries que vagam não é um erro.**
+Os coeficientes continuam bem estimados, e a regressão espúria não aparece, porque cada equação tem o próprio passado da variável.
+O custo está em outro lugar: as respostas de longo prazo ficam imprecisas, e o modelo não diz qual é o equilíbrio.
+É uma escolha com preço, e não um engano.
+
+## VECM: o mesmo VAR, mostrando o equilíbrio {#sec-vecm}
+
+**A história.**
+Um VAR diz que o salário deste trimestre depende do salário do trimestre passado.
+Tirando o salário passado dos dois lados, a mesma equação passa a dizer outra coisa: a **variação** do salário depende do **nível** em que o sistema estava.
+
+Com uma variável só e números redondos:
+
+$$
+w_t = 0{,}9\, w_{t-1} \qquad \Longleftrightarrow \qquad \Delta w_t = -0{,}1\, w_{t-1} .
+$$
+
+As duas equações são a mesma.
+A da direita mostra o que a da esquerda escondia: quando o salário está alto, ele cai.
+
+O VECM faz essa reescrita no sistema inteiro.
+Os níveis do trimestre anterior passam a aparecer juntos, em um bloco.
+Tudo depende do que há nesse bloco.
+
+```{r}
+#| label: fig-posto
+#| results: asis
+mermaid('flowchart TB
+  a("O bloco dos níveis, depois<br>de reescrever o VAR"):::gatilho --> q("Quantas combinações dos níveis<br>puxam o sistema de volta?"):::neutro
+  q -->|"nenhuma"| z("Não há equilíbrio.<br>Cada série vaga sozinha:<br>VAR nas variações"):::ruim
+  q -->|"algumas: de 1 a 3"| m("<b>Há elásticos</b>.<br>As séries vagam presas<br>umas às outras: VECM"):::bom
+  q -->|"todas as 4"| f("Todas as séries voltam<br>à própria média:<br>VAR em nível, sem mais"):::numero')
+```
+
+Esse "quantas" é o **posto de cointegração**, e é o que o teste de Johansen conta.
+
+### O que deu na lista
+
+O teste rejeita "nenhuma" (`r v(traco["r = 0  |", "estatistica"], 1)` contra `r v(traco["r = 0  |", "critico"], 1)`) e não rejeita "no máximo uma" (`r v(traco["r <= 1 |", "estatistica"], 1)` contra `r v(traco["r <= 1 |", "critico"], 1)`).
+Há um elástico.
+
+O bloco dos níveis se parte em dois pedaços, e a lista pede os dois.
+
+```{r}
+#| label: fig-alfa-beta
+#| results: asis
+mermaid('flowchart LR
+  b("<b>Beta: o elástico</b><br>salário real = {{v(beta[["prod"]])}} × produtividade<br>{{v(beta[["U"]])}} × desemprego + tendência"):::numero --> d("<b>O desvio</b><br>quanto o salário está<br>fora dessa relação"):::gatilho
+  d -->|"alfa = {{v(alfa["rw", "Estimate"], 3)}}"| w("<b>Salário real</b><br>corrige"):::bom
+  d -->|"alfa = {{v(alfa["e", "Estimate"], 3)}}"| e("<b>Emprego</b><br>corrige um pouco"):::bom
+  d -->|"alfa perto de zero"| u("<b>Desemprego e produtividade</b><br>não reagem"):::neutro')
+```
+
+- **Beta** é a relação de equilíbrio. Um ponto a mais de desemprego reduz o salário real de equilíbrio em `r v(-beta[["U"]], 1)`%. É a curva de salários.
+- **Alfa** é quem reage quando o sistema está fora do equilíbrio. O salário real desfaz `r v(-100 * alfa["rw", "Estimate"], 1)`% do desvio por trimestre.
+
+```{r}
+#| label: tbl-alfa
+#| tbl-cap: "Velocidades de ajuste: quem reage ao desvio do equilíbrio."
+knitr::kable(data.frame(Variável = nomes[rownames(alfa)], Alfa = v(alfa[, "Estimate"], 3), t = v(alfa[, "t value"]),
+                        Reage = ifelse(abs(alfa[, "t value"]) > 1.96, "sim", "não")), row.names = FALSE, align = "lrrl")
+```
+
+### Pontos pouco óbvios
+
+**O VECM não é um modelo novo.**
+É o VAR com uma restrição: a de que só uma combinação dos níveis puxa o sistema.
+Tanto que se pode voltar dele para um VAR em nível, que é o que a lista faz para calcular respostas a choques com a cointegração imposta.
+
+**Um VAR com três defasagens vira um VECM com duas.**
+Uma defasagem é "gasta" na reescrita em variações.
+A dinâmica é a mesma; muda a contagem.
+
+**O elástico não tem um tamanho, só uma direção.**
+Multiplicar todos os coeficientes de beta pelo mesmo número dá o mesmo equilíbrio.
+É preciso escolher uma variável para ter coeficiente 1, e a escolha muda a leitura, e não o modelo.
+
+| Normalizado em | Lê-se como | Coeficiente da outra |
+|---|---|---|
+| salário real | curva de salários: o salário responde à fila | desemprego: `r v(beta[["U"]])` |
+| desemprego | o desemprego de equilíbrio, dado o salário | salário real: `r v(1 / beta[["U"]])` |
+
+A segunda linha é a mesma relação, virada.
+A primeira é a que tem leitura econômica, e os alfas a confirmam: quem se ajusta é o salário, e não o desemprego.
+
+**Um elástico entre quatro variáveis deixa três tendências soltas.**
+Com quatro séries que vagam e uma relação que as prende, restam três fontes de movimento permanente.
+A consequência prática é a mais importante do caderno: **no VECM, a maioria dos choques não some.**
+
+```{r}
+#| label: fig-var-vecm
+#| fig-cap: "A resposta do desemprego ao mesmo choque de emprego, calculada de dois jeitos. No VAR em nível o efeito se desfaz. No VECM, que impõe a cointegração, parte dele é permanente."
+#| fig-height: 3.8
+plot(0:horizonte, resp_vecm, type = "l", col = 2, ylim = range(resp_var, resp_vecm),
+     xlab = "trimestres depois do choque", ylab = "pontos percentuais")
+lines(0:horizonte, resp_var, col = 1)
+abline(h = 0, lty = 3)
+legenda("bottomright", lty = 1, col = 1:2, legend = c("VAR em nível", "VECM"))
+```
+
+Dez anos depois do choque, a resposta do desemprego é `r v(resp_var[horizonte + 1])` ponto no VAR em nível e `r v(resp_vecm[horizonte + 1])` ponto no VECM.
+Os dois partem dos mesmos dados.
+A diferença é a pergunta da histerese: no primeiro mundo uma onda de contratações é passageira; no segundo, deixa o desemprego mais baixo para sempre.
+Os dados canadenses, com oitenta e poucos trimestres, não decidem entre os dois com folga, e é por isso que a lista pede para olhar os dois.
+
+**A tendência dentro do elástico é uma decisão econômica.**
+Incluir uma tendência na relação de longo prazo é dizer que o salário de equilíbrio cresce por conta própria, além do que a produtividade explica.
+Aqui ela disputa com a produtividade, que por isso sai com sinal contrário ao esperado (`r v(beta[["prod"]])`).
+É uma das decisões abertas da B.1.
+
+## SVAR: dar nome às surpresas {#sec-svar}
+
+**O problema.**
+O VAR produz quatro surpresas por trimestre, uma por equação.
+Elas vêm misturadas.
+
+```{r}
+#| label: tbl-correl
+#| tbl-cap: "Correlação entre as surpresas das quatro equações do VAR."
+tabela <- correl; dimnames(tabela) <- list(nomes[rownames(correl)], nomes[colnames(correl)])
+knitr::kable(apply(tabela, 2, v), align = "r")
+```
+
+Quando o emprego surpreende para cima, o desemprego surpreende para baixo: correlação de `r v(correl["e", "U"])`.
+"O que acontece se o emprego subir e nada mais mudar?" é uma pergunta sem resposta nos dados, porque isso nunca aconteceu.
+
+**A história.**
+No mesmo trimestre, a padaria contratou e a fila encurtou.
+Há duas histórias possíveis, e os dados são idênticos nas duas.
+
+```{r}
+#| label: fig-duas-historias
+#| results: asis
+mermaid('flowchart TB
+  d("<b>O que os dados mostram</b><br>emprego acima do previsto e desemprego<br>abaixo do previsto, no mesmo trimestre"):::gatilho
+  d --> h1("<b>História 1</b><br>as firmas resolveram contratar,<br>e por isso a fila encurtou"):::numero
+  d --> h2("<b>História 2</b><br>a fila encurtou por outro motivo,<br>e por isso o emprego subiu"):::numero
+  h1 --> q("Só uma hipótese<br>vinda da teoria decide"):::neutro
+  h2 --> q')
+```
+
+O SVAR é o VAR mais a hipótese que escolhe a história.
+A lista usa a mais simples: uma **ordem**.
+No mesmo trimestre, cada variável afeta só as que vêm depois dela.
+
+```{r}
+#| label: fig-ordem
+#| results: asis
+mermaid('flowchart LR
+  p("<b>Produtividade</b><br>não reage a ninguém"):::gatilho --> e("<b>Emprego</b><br>reage à produtividade"):::numero --> u("<b>Desemprego</b><br>reage às duas"):::numero --> w("<b>Salário real</b><br>reage a todas"):::numero')
+```
+
+### O que deu na lista
+
+A tabela mostra o que acontece **no mesmo trimestre** quando cada variável leva um choque de uma unidade.
+Lê-se por coluna: cada coluna é um choque.
+
+```{r}
+#| label: tbl-impacto
+#| tbl-cap: "Efeito no mesmo trimestre de um choque de uma unidade em cada variável (colunas) sobre cada variável (linhas), na ordenação da lista."
+tabela <- por_unidade; dimnames(tabela) <- list(nomes[rownames(tabela)], paste("choque de", nomes[colnames(tabela)]))
+knitr::kable(apply(tabela, 2, v), align = "r")
+```
+
+O número que importa está na coluna do emprego: 1% a mais de emprego derruba o desemprego em `r v(-por_unidade["U", "e"])` ponto no mesmo trimestre.
+Os zeros acima da diagonal não foram estimados; são a hipótese.
+
+### Pontos pouco óbvios
+
+**A ordem não pode ser testada.**
+Qualquer ordem se ajusta aos dados exatamente tão bem quanto qualquer outra.
+Trocar emprego e desemprego de lugar não muda uma previsão sequer; muda só a quem se atribui o movimento conjunto.
+
+| | Ordem da lista: emprego antes | Ordem trocada: desemprego antes |
+|---|---|---|
+| parte do erro de previsão do desemprego, um trimestre à frente, atribuída ao emprego | `r v(fevd_lista[1, "e"], 0)`% | `r v(fevd_troca[1, "e"], 0)`% |
+| atribuída ao próprio desemprego | `r v(fevd_lista[1, "U"], 0)`% | `r v(fevd_troca[1, "U"], 0)`% |
+
+Mesmos dados, mesma qualidade de ajuste, conclusões opostas sobre o curto prazo.
+A escolha entre as duas colunas é econômica: as firmas decidem contratar e a fila reflete isso, ou o contrário?
+A questão B.5 pede exatamente essa comparação.
+
+**São precisas seis hipóteses, nem mais nem menos.**
+Com quatro variáveis, os dados informam dez números sobre as surpresas (quatro variâncias e seis correlações), e a história completa tem dezesseis (quem afeta quem).
+Faltam seis.
+A ordem fornece exatamente seis zeros.
+Com menos, não há resposta única; com mais, a hipótese passa a ser testável.
+
+**A hipótese vale só para o trimestre do choque.**
+Os zeros dizem que o salário não afeta o emprego **no mesmo trimestre**.
+A partir do seguinte, tudo afeta tudo, pela dinâmica do VAR.
+É uma hipótese sobre a velocidade de reação, e não sobre quem importa.
+
+**Os nomes dos choques são interpretação.**
+O modelo entrega "a surpresa do emprego que a produtividade não explica".
+Chamá-la de "choque de demanda por trabalho" é uma leitura econômica razoável, e não um resultado.
+O mesmo vale para "choque de tecnologia".
+
+**Um choque "típico" não é de 1%.**
+As respostas ao impulso costumam ser desenhadas para um choque de um desvio-padrão: `r v(impacto["e", "e"])`% no emprego, `r v(impacto["prod", "prod"])`% na produtividade.
+Antes de comparar duas respostas, confira o tamanho do choque de cada uma.
+
+## Como as três peças se encaixam na lista {#sec-encaixe}
+
+```{r}
+#| label: fig-encaixe
+#| results: asis
+mermaid('flowchart TB
+  b1("<b>B.1</b> · VAR em nível<br>quantas defasagens? quantos elásticos?"):::gatilho --> b2("<b>B.2</b> · VECM<br>beta, alfa e Granger"):::numero
+  b1 --> b3("<b>B.3</b> · SVAR<br>a ordem que nomeia os choques"):::numero
+  b3 --> b4("<b>B.4</b> · Resposta ao impulso<br>o filme de cada choque"):::bom
+  b3 --> b5("<b>B.5</b> · Decomposição da variância<br>de quem vem a incerteza, e a troca de ordem"):::bom
+  b2 -.->|"o mesmo filme, com<br>a cointegração imposta"| b4')
+```
+
+A sequência tem uma lógica.
+Primeiro se descreve o sistema sem teoria (VAR).
+Depois se pergunta pelo longo prazo (VECM) e pelo trimestre do choque (SVAR), que são as duas pontas onde a teoria entra.
+As duas últimas questões são leituras do SVAR, e a seta tracejada é a comparação da @fig-var-vecm: a mesma resposta, em um mundo onde os choques ficam.
+
+## O quadro {#sec-quadro}
+
+| | VAR | VECM | SVAR |
+|---|---|---|---|
+| pergunta | como o sistema se move? | para onde volta, e quem volta? | que choque causou o quê? |
+| o que entrega | previsões, Granger | beta e alfa | respostas a choques, decomposição |
+| o que supõe | número de defasagens | número de elásticos e a tendência | a ordem dentro do trimestre |
+| dá para testar? | sim, pelos resíduos | sim, por Johansen | não: precisa de teoria |
+| horizonte em que a teoria entra | nenhum | longo prazo | o trimestre do choque |
+| na lista | 3 defasagens | 1 elástico: a curva de salários | produtividade, emprego, desemprego, salário |
+
+## Para conferir o entendimento {#sec-conferir}
+
+::: {.callout-tip title="1. VAR e VECM dão respostas diferentes ao mesmo choque. Qual dos dois está errado?" collapse="true" icon=false}
+Nenhum, necessariamente.
+O VECM é o VAR com uma restrição a mais.
+Se a restrição for verdadeira, o VECM é mais preciso; se não for, ele impõe uma permanência que não existe.
+A diferença entre os dois é a pergunta sobre os choques sumirem ou ficarem.
+:::
+
+::: {.callout-tip title="2. O alfa do desemprego é perto de zero. O desemprego não importa para o equilíbrio?" collapse="true" icon=false}
+Importa, e muito: ele está no beta, com coeficiente grande.
+Alfa zero quer dizer que o desemprego não se **ajusta** ao desvio.
+Ele ajuda a definir o equilíbrio e deixa a correção para o salário.
+:::
+
+::: {.callout-tip title="3. Dá para escolher a ordem do SVAR pelo ajuste aos dados?" collapse="true" icon=false}
+Não.
+Todas as ordens se ajustam igualmente bem.
+A escolha vem de um argumento econômico sobre quem reage mais depressa, e por isso se reporta o resultado junto com a ordem usada.
+:::
+
+::: {.callout-tip title="4. Na ordem da lista, o salário real não afeta o emprego. Então salário alto não reduz contratações?" collapse="true" icon=false}
+Não afeta **no mesmo trimestre**.
+A partir do seguinte, afeta, pela dinâmica do sistema.
+A hipótese é que as firmas não refazem o quadro de pessoal no trimestre em que o salário muda.
+:::
+
+::: {.callout-tip title="5. O maior módulo das raízes do VAR é 0,96. O que isso diz?" collapse="true" icon=false}
+Que o sistema é estável por pouco: os choques se dissipam muito devagar.
+Tão perto de 1, os dados não distinguem bem "volta devagar" de "não volta".
+É o que justifica testar cointegração e comparar VAR em nível com VECM.
+:::
+
+## Referências {#sec-refs}
+
+- Breitung, J., Brüggemann, R. e Lütkepohl, H. (2004). Structural vector autoregressive modeling and impulse responses. Em H. Lütkepohl e M. Krätzig (orgs.), *Applied Time Series Econometrics*. Cambridge University Press. A análise original do sistema canadense.
+- Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. *Econometrica*, 59(6), 1551-1580.
+- Pfaff, B. (2008). *Analysis of Integrated and Cointegrated Time Series with R*. 2ª ed. Springer. O banco `Canada` e o roteiro de estimação.
+- Sims, C. A. (1980). Macroeconomics and reality. *Econometrica*, 48(1), 1-48. O VAR e a identificação recursiva.
+- Sims, C. A., Stock, J. H. e Watson, M. W. (1990). Inference in linear time series models with some unit roots. *Econometrica*, 58(1), 113-144. O VAR em nível com séries que vagam.
