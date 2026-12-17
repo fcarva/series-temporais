@@ -1,0 +1,263 @@
+---
+title: "Questão A.3: bounds test"
+subtitle: "Lista 02, Parte A · existe uma equação de salários de longo prazo? · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+O critério da A.2 continua aberto, então tudo aqui é feito para os **dois candidatos**: o do BIC, ARDL(4, 0, 0, 4, 2), e o do AIC, ARDL(6, 0, 5, 4, 5).
+As decisões desta questão são D-A3.1 e D-A3.2.
+:::
+
+```{r}
+#| label: pacotes
+library(ARDL)    # ardl(), uecm(), bounds_f_test(), bounds_t_test()
+library(zoo)     # coredata()
+```
+
+## O que a questão pede
+
+a. Escrever o modelo de correção de erros irrestrito (UECM) do ARDL escolhido, com as defasagens de cada variável, e dizer quais são as hipóteses nulas dos testes F e t.
+b. Fazer o *bounds test* na forma adequada quanto aos termos determinísticos, apresentar F e t com os limites I(0) e I(1) e concluir.
+
+## A economia por trás
+
+O UECM reescreve o ARDL separando duas coisas:
+
+$$
+\Delta w_t = \phi_0 + \underbrace{\pi_y\, w_{t-1} + \pi_q'\, q_{t-1}}_{\text{níveis: a âncora}} + \underbrace{\sum_{i=1}^{p-1} \psi_i\, \Delta w_{t-i} + \sum_{j=1}^{4}\sum_{l=0}^{q_j-1} \omega_{jl}\, \Delta q_{j,t-l}}_{\text{variações: a dinâmica de curto prazo}} + \delta' D_t + u_t .
+$$
+
+Se os níveis defasados não entram ($\pi_y = 0$ e $\pi_q = 0$), o salário real é só uma soma de reajustes: não há nada que o puxe de volta quando ele se descola da produtividade ou do desemprego.
+Se entram, existe uma **relação de nível**: um salário de equilíbrio determinado pela produtividade e pelas condições de barganha, e o salário efetivo corrige os desvios em relação a ele.
+
+O teste F pergunta se a âncora existe.
+O teste t pergunta se é o próprio salário que se move para corrigir o desvio ($\pi_y < 0$).
+Para a teoria de barganha, as duas respostas precisam ser "sim".
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| PSS | 3-8 | VAR subjacente, ECM condicional e os cinco casos de termos determinísticos |
+| PSS | 8-11 | Estatísticas F e t e a lógica dos dois limites |
+| PSS | 12-13, 15-16 | Tabelas de limites críticos: CI (F) e CII (t) |
+| PSS | 23-24 | Resultado para a equação de salários (tabela II) e a discussão dos casos IV e V |
+| RS-EG | l.206-229 | `bounds_f_test()`, `bounds_t_test()` e a regra de decisão |
+| AU06 | 48-49 | Do ARDL ao ECM |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-A3.1 | Caso dos termos determinísticos | III (constante irrestrita); IV (tendência restrita); V (tendência irrestrita); reportar mais de um |
+| D-A3.2 | Valores críticos | assintóticos (tabelas de PSS); exatos para T = 104, por simulação |
+
+Herdadas e ainda abertas: D-A2.1 (critério) e D-A2.3 (tendência).
+
+## Os dois candidatos e o UECM {#sec-uecm}
+
+```{r}
+#| label: dados
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+eq_salarios  <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+eq_tendencia <- w ~ Prod + UR + Wedge + Union + trend(w) | D7475 + D7579
+
+# os dois candidatos da A.2, sem e com tendência
+ardl_bic   <- ardl(eq_salarios,  data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+ardl_aic   <- ardl(eq_salarios,  data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+ardl_bic_t <- ardl(eq_tendencia, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+ardl_aic_t <- ardl(eq_tendencia, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+```
+
+O `uecm()` devolve a mesma regressão do ARDL, reparametrizada em níveis defasados e variações.
+
+```{r}
+#| label: uecm-bic
+# UECM do candidato do BIC
+uecm_bic <- uecm(ardl_bic)
+summary(uecm_bic)
+```
+
+::: {.callout-tip title="Como ler esta saída"}
+- `L(w, 1)` é $\pi_y$: o coeficiente do salário defasado. Tem de ser negativo para haver correção.
+- `L(Wedge, 1)` e `L(Union, 1)` são elementos de $\pi_q$.
+- `Prod` e `UR` aparecem **sem** defasagem. Quando a ordem de um regressor é 0, ele não tem termos em variação, e o pacote escreve o nível como $q_{j,t}$ em vez de $q_{j,t-1}$. É a mesma parametrização: $q_{j,t} = q_{j,t-1} + \Delta q_{j,t}$, com o coeficiente da variação igual ao do nível.
+- As linhas `d(...)` são a dinâmica de curto prazo.
+:::
+
+```{r}
+#| label: uecm-aic
+# UECM do candidato do AIC: só os nomes dos termos, para ver a estrutura de defasagens
+uecm_aic <- uecm(ardl_aic)
+names(coef(uecm_aic))
+```
+
+::: {.resposta .pendente}
+**Item (a).** A forma geral é a da equação acima; as defasagens dependem de D-A2.1.
+
+Para o ARDL(4, 0, 0, 4, 2), o UECM tem três defasagens de $\Delta w$, as variações da cunha de $t$ a $t-3$ e as da densidade sindical em $t$ e $t-1$; produtividade e desemprego entram só em nível:
+
+$$
+\Delta w_t = \phi_0 + \pi_y w_{t-1} + \pi_1 Prod_t + \pi_2 UR_t + \pi_3 Wedge_{t-1} + \pi_4 Union_{t-1} + \sum_{i=1}^{3}\psi_i \Delta w_{t-i} + \sum_{l=0}^{3}\omega_{3l}\Delta Wedge_{t-l} + \sum_{l=0}^{1}\omega_{4l}\Delta Union_{t-l} + \delta' D_t + u_t .
+$$
+
+Para o ARDL(6, 0, 5, 4, 5), são cinco defasagens de $\Delta w$, as variações do desemprego e da densidade sindical de $t$ a $t-4$ e as da cunha de $t$ a $t-3$; a produtividade entra só em nível.
+
+As hipóteses não dependem da escolha.
+Teste F: $H_0: \pi_y = 0$ e $\pi_q = 0$ (não há relação de nível) contra $H_1$: pelo menos um é diferente de zero.
+Teste t: $H_0: \pi_y = 0$ contra $H_1: \pi_y < 0$.
+:::
+
+## A regra de decisão {#sec-regra}
+
+A distribuição de F e de t sob $H_0$ depende de os regressores serem I(0) ou I(1).
+PSS tabulam os dois extremos (PSS p.10-11):
+
+::: {.hipoteses}
+**Teste F.** F acima do limite I(1): rejeita $H_0$, há relação de nível. F abaixo do limite I(0): não rejeita. Entre os dois: inconclusivo, e a resposta depende da ordem de integração dos regressores.
+
+**Teste t.** t abaixo (mais negativo) do limite I(1): rejeita $H_0$. t acima do limite I(0): não rejeita. Entre os dois: inconclusivo.
+:::
+
+É aqui que a A.1 volta a importar.
+Se o teste cair na zona inconclusiva, a conclusão depende de saber se `UR`, `Wedge` e `Union` são I(0) ou I(1), justamente o que ficou indefinido.
+
+```{r}
+#| label: bounds-bic
+# caso III: constante irrestrita, sem tendência
+bounds_f_test(ardl_bic, case = 3, alpha = 0.05)
+bounds_t_test(ardl_bic, case = 3, alpha = 0.05)
+```
+
+## O caso dos termos determinísticos {#sec-casos}
+
+| Caso | Constante | Tendência | Leitura |
+|---|---|---|---|
+| III | irrestrita | não há | o salário pode ter deriva; a relação de nível não tem tendência própria |
+| IV | irrestrita | restrita à relação de nível | a tendência entra no equilíbrio; sob $H_0$ ela some junto com os níveis |
+| V | irrestrita | irrestrita | sob $H_0$, o nível do salário teria tendência quadrática |
+
+PSS argumentam que o caso IV é mais apropriado que o V quando há tendência, porque a tendência quadrática implícita no V é implausível para o salário real (PSS p.23).
+A A.2 mostrou que a tendência não é significativa em nenhum candidato, o que aponta para o caso III; os casos IV e V ficam como robustez.
+
+```{r}
+#| label: tbl-bounds
+#| tbl-cap: "Bounds test para os dois candidatos, nos casos III, IV e V, com limites de 5%."
+# uma linha por teste: estatística, limites de 5%, p-valor e decisão
+linha <- function(modelo, caso, teste) {
+  r   <- if (teste == "F") bounds_f_test(modelo, case = caso, alpha = 0.05) else bounds_t_test(modelo, case = caso, alpha = 0.05)
+  est <- unname(r$statistic); i0 <- r$parameters[[1]]; i1 <- r$parameters[[2]]
+  fora   <- if (teste == "F") est > i1 else est < i1
+  dentro <- if (teste == "F") est < i0 else est > i0
+  data.frame(caso = caso, teste = teste, estatistica = est, "I(0)" = i0, "I(1)" = i1, "p-valor" = r$p.value,
+             "a 5%" = if (fora) "rejeita" else if (dentro) "não rejeita" else "inconclusivo", check.names = FALSE)
+}
+tabela <- function(sem, com) rbind(linha(sem, 3, "F"), linha(sem, 3, "t"), linha(com, 4, "F"),
+                                   linha(com, 5, "F"), linha(com, 5, "t"))
+bounds <- rbind(cbind(candidato = "BIC", tabela(ardl_bic, ardl_bic_t)),
+                cbind(candidato = "AIC", tabela(ardl_aic, ardl_aic_t)))
+knitr::kable(bounds, digits = c(0, 0, 0, 2, 2, 2, 3, 0), row.names = FALSE)
+```
+
+```{r}
+#| label: bounds-resumo
+# decisão a 5%, por candidato e por teste
+with(bounds, tapply(`a 5%`, list(paste("caso", caso, teste), candidato), identity))
+```
+
+O que a tabela mostra:
+
+- **Candidato do AIC, caso III.** F = `r round(bounds$estatistica[6], 2)` (decisão: `r bounds[6, 8]`) e t = `r round(bounds$estatistica[7], 2)` (decisão: `r bounds[7, 8]`).
+- **Candidato do BIC, caso III.** F = `r round(bounds$estatistica[1], 2)` (decisão: `r bounds[1, 8]`). Já t = `r round(bounds$estatistica[2], 2)` se compara com os limites `r round(bounds[2, 5], 2)` (todos I(0)) e `r round(bounds[2, 6], 2)` (todos I(1)); decisão: `r bounds[2, 8]`.
+- **Com tendência.** As estatísticas caem nos dois candidatos; no caso V, a decisão do teste t é "`r bounds[5, 8]`" no BIC e "`r bounds[10, 8]`" no AIC.
+
+A leitura econômica do contraste: nos dois modelos há evidência de âncora (F), mas só no modelo com mais dinâmica fica claro que é o salário que corrige o desvio (t).
+No modelo enxuto, a velocidade de ajuste estimada é menor e menos precisa.
+
+## Valores críticos: assintóticos ou exatos {#sec-exatos}
+
+Os limites de PSS são assintóticos.
+Com `exact = TRUE`, o pacote simula os limites para o tamanho da amostra (T = `r nobs(ardl_bic)`).
+PSS fizeram essa conta para a própria amostra e acharam diferenças pequenas (PSS p.23, nota 25).
+
+```{r}
+#| label: tbl-exatos
+#| tbl-cap: "Caso III: p-valores assintóticos e exatos (T = 104, 20 mil replicações)."
+#| cache: true
+set.seed(2026)
+exatos <- rbind(
+  "BIC, F" = c(assintotico = bounds_f_test(ardl_bic, case = 3)$p.value, exato = bounds_f_test(ardl_bic, case = 3, exact = TRUE, R = 20000)$p.value),
+  "BIC, t" = c(bounds_t_test(ardl_bic, case = 3)$p.value, bounds_t_test(ardl_bic, case = 3, exact = TRUE, R = 20000)$p.value),
+  "AIC, F" = c(bounds_f_test(ardl_aic, case = 3)$p.value, bounds_f_test(ardl_aic, case = 3, exact = TRUE, R = 20000)$p.value),
+  "AIC, t" = c(bounds_t_test(ardl_aic, case = 3)$p.value, bounds_t_test(ardl_aic, case = 3, exact = TRUE, R = 20000)$p.value)
+)
+knitr::kable(exatos, digits = 4)
+```
+
+Os p-valores do pacote referem-se ao limite I(1), o mais exigente.
+Trocar os valores assintóticos pelos exatos muda a decisão a 5% em `r sum((exatos[, 1] < 0.05) != (exatos[, 2] < 0.05))` das 4 linhas.
+
+## A referência: a tabela II de PSS {#sec-pss}
+
+No artigo, o *bounds test* não é feito sobre o ARDL(6, 0, 5, 4, 5), e sim sobre o modelo de ordem comum $p$, sem as variações defasadas da produtividade: um ARDL($p$, 1, $p$, $p$, $p$).
+O modelo escolhido pelo AIC só entra depois, para estimar a relação de nível (PSS p.23-24).
+
+```{r}
+#| label: tbl-pss
+#| tbl-cap: "Replicação da tabela II de PSS: estatísticas F e t para ordem comum p."
+tabela_ii <- t(sapply(4:6, function(p) {
+  sem <- ardl(eq_salarios,  data = pss, order = c(p, 1, p, p, p), start = c(1972, 1))
+  com <- ardl(eq_tendencia, data = pss, order = c(p, 1, p, p, p), start = c(1972, 1))
+  c(p = p,
+    "F IV"  = unname(bounds_f_test(com, case = 4)$statistic),
+    "F V"   = unname(bounds_f_test(com, case = 5)$statistic),
+    "t V"   = unname(bounds_t_test(com, case = 5)$statistic),
+    "F III" = unname(bounds_f_test(sem, case = 3)$statistic),
+    "t III" = unname(bounds_t_test(sem, case = 3)$statistic))
+}))
+knitr::kable(tabela_ii, digits = 2)
+```
+
+Os valores coincidem com os publicados (PSS p.24, tabela II).
+O ponto a levar: no próprio artigo, **a conclusão depende de $p$**.
+Com $p = 4$, os testes ficam na zona inconclusiva ou não rejeitam; com $p = 5$ ou 6, rejeitam.
+A sensibilidade que aparece entre os nossos dois candidatos não é um defeito da nossa especificação: é uma característica desta base, que os autores já registram.
+
+## Quadro da evidência {#sec-quadro}
+
+```{r}
+#| label: tbl-quadro
+#| tbl-cap: "Caso III: o que cada candidato conclui a 5%."
+quadro <- rbind(
+  "F: há relação de nível?"          = c(bounds[1, 8], bounds[6, 8]),
+  "t: o salário corrige o desvio?"   = c(bounds[2, 8], bounds[7, 8]),
+  "estatística F"                    = round(c(bounds$estatistica[1], bounds$estatistica[6]), 2),
+  "estatística t"                    = round(c(bounds$estatistica[2], bounds$estatistica[7]), 2)
+)
+colnames(quadro) <- c("BIC: ARDL(4, 0, 0, 4, 2)", "AIC: ARDL(6, 0, 5, 4, 5)")
+knitr::kable(quadro, align = "rr")
+```
+
+::: {.resposta .pendente}
+**Item (b).** Depende de D-A2.1, D-A3.1 e D-A3.2.
+O que já é firme: no caso III, o teste F rejeita a 5% a ausência de relação de nível nos dois candidatos, com F acima do limite I(1), de modo que a conclusão não depende da ordem de integração dos regressores.
+O teste t só confirma que o salário corrige o desvio no candidato do AIC; no do BIC ele cai na zona inconclusiva.
+Com tendência, a evidência enfraquece nos dois.
+:::
+
+## Em aberto
+
+**D-A3.1, caso.** O caso III é coerente com a tendência não significativa da A.2 e com a ideia de que a produtividade já carrega o crescimento do salário. Reportar também IV e V mostra robustez, ao custo de resultados mais fracos para explicar. PSS reportam os três.
+
+**D-A3.2, valores críticos.** Os assintóticos são os das tabelas do artigo e os que o professor espera ver; os exatos são mais corretos para T = 104 e, aqui, levam à mesma decisão ou não conforme a @tbl-exatos.
+
+**Ligação com D-A2.1.** Esta é a questão em que o critério mais pesa. Com o AIC, a lista conclui que há uma equação de salários de longo prazo e que o salário se ajusta a ela. Com o BIC, conclui que há a relação, mas fica devendo a evidência de ajuste pelo teste t.
+
+**Ressalva comum.** O diagnóstico da A.2 apontou heterocedasticidade nos dois candidatos. Os limites críticos de PSS supõem erros homocedásticos; a leitura do teste deve trazer essa ressalva (D-A2.5).

@@ -1,0 +1,239 @@
+---
+title: "Questão A.4: relação de longo prazo e velocidade de ajuste"
+subtitle: "Lista 02, Parte A · quanto do ganho de produtividade vai para o salário · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+::: {.callout-important title="Nada está decidido"}
+Tudo é feito para os **dois candidatos** da A.2 (BIC e AIC), no caso III da A.3.
+As decisões desta questão são D-A4.1 e D-A4.2.
+:::
+
+```{r}
+#| label: pacotes
+library(ARDL)      # multipliers(), recm()
+library(zoo)       # coredata()
+library(sandwich)  # vcovHC()
+```
+
+## O que a questão pede
+
+a. Obter os multiplicadores de longo prazo $\theta = -\pi_q / \pi_y$ e escrever a relação de nível estimada.
+b. Interpretar os sinais e testar $H_0: \theta_{Prod} = 1$, a elasticidade unitária do salário real em relação à produtividade.
+c. Estimar o modelo de correção de erros restrito (RECM) e interpretar sinal, magnitude e meia-vida do desequilíbrio, $h = \ln(0{,}5) / \ln(1 + \widehat{\pi}_y)$.
+
+## A economia por trás
+
+A relação de nível é o salário de equilíbrio da barganha:
+
+$$
+w_t = \theta_0 + \theta_1\, Prod_t + \theta_2\, UR_t + \theta_3\, Wedge_t + \theta_4\, Union_t + v_t .
+$$
+
+O que a teoria diz de cada coeficiente (PSS p.18-19):
+
+| Coeficiente | Sinal esperado | Por quê |
+|---|---|---|
+| $\theta_1$ (produtividade) | positivo, igual a 1 | com elasticidade 1, salário real e produtividade crescem juntos e a **participação do trabalho na renda é constante** no longo prazo |
+| $\theta_2$ (desemprego) | negativo | desemprego alto enfraquece a posição do sindicato: é a curva de salários |
+| $\theta_3$ (cunha) | ambíguo | depende de quem arca com impostos e preços relativos; PSS tratam como questão empírica |
+| $\theta_4$ (densidade sindical) | positivo | mais poder de barganha, salário maior |
+
+O teste de $\theta_1 = 1$ é o mais carregado de macroeconomia: é um dos fatos estilizados do crescimento (Kaldor).
+Se $\theta_1 < 1$, a participação do trabalho cairia sem limite; se $\theta_1 > 1$, subiria sem limite.
+
+A velocidade de ajuste $\pi_y$ diz quanto do desvio do trimestre anterior é corrigido neste trimestre.
+É uma medida de rigidez salarial: ajuste lento significa que choques de desemprego ou de impostos demoram a chegar ao salário.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| AU06 | 43-45 | Multiplicador de longo prazo no ARDL e o papel do coeficiente autorregressivo |
+| AU06 | 48-49 | Do ARDL ao ECM: o termo de correção de erros |
+| PSS | 18-19 | Teoria: sinais esperados |
+| PSS | 24-27 | Relação de nível e ECM estimados pelos autores (tabela III na p.25) |
+| RS-EG | l.231-242 | `multipliers(type = "lr")` e `recm(case = 3)` |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-A4.1 | Erro-padrão dos multiplicadores | método delta com variância de MQO; método delta com variância robusta (HC) |
+| D-A4.2 | Relação de nível reportada | só a do modelo escolhido; também a de PSS, como referência |
+
+Herdadas e ainda abertas: D-A2.1 (critério), D-A2.5 (heterocedasticidade) e D-A3.1 (caso).
+
+## Multiplicadores de longo prazo {#sec-multiplicadores}
+
+```{r}
+#| label: dados
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+eq_salarios <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+
+ardl_bic <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+ardl_aic <- ardl(eq_salarios, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+```
+
+O `multipliers()` calcula $\theta_j = -\pi_j / \pi_y$.
+Como $\theta$ é uma razão de coeficientes, o erro-padrão vem do método delta.
+
+```{r}
+#| label: lr-bic
+# longo prazo do candidato do BIC
+lr_bic <- multipliers(ardl_bic, type = "lr")
+lr_bic
+```
+
+```{r}
+#| label: lr-aic
+# longo prazo do candidato do AIC
+lr_aic <- multipliers(ardl_aic, type = "lr")
+lr_aic
+```
+
+```{r}
+#| label: tbl-multiplicadores
+#| tbl-cap: "Multiplicadores de longo prazo (erro-padrão entre parênteses) e os valores publicados por PSS."
+artigo <- c("(Intercept)" = 2.701, Prod = 1.063, UR = -0.105, Wedge = -0.943, Union = 1.481)   # PSS, eq. (31)
+com_ep <- function(lr) sprintf("%.3f (%.3f)", lr$Estimate, lr$`Std. Error`)
+multiplicadores <- data.frame(termo = lr_bic$Term, "BIC: ARDL(4, 0, 0, 4, 2)" = com_ep(lr_bic),
+                              "AIC: ARDL(6, 0, 5, 4, 5)" = com_ep(lr_aic), "PSS (artigo)" = artigo[lr_bic$Term],
+                              check.names = FALSE, row.names = NULL)
+knitr::kable(multiplicadores, align = "lrrr")
+```
+
+O candidato do AIC é a mesma especificação do artigo, e os multiplicadores ficam muito próximos dos publicados (PSS p.24-25); a pequena diferença vem de revisões na base distribuída com o pacote.
+
+Os **sinais** são os mesmos nos dois candidatos e são os da teoria: produtividade e densidade sindical elevam o salário de equilíbrio; desemprego e cunha o reduzem.
+As **magnitudes e a precisão** mudam.
+No candidato do BIC, o desemprego (p-valor `r round(lr_bic[lr_bic$Term == "UR", 5], 2)`) e a cunha (`r round(lr_bic[lr_bic$Term == "Wedge", 5], 2)`) não são significativos a 5%; no do AIC, todos são.
+A razão é mecânica: $\theta = -\pi_q/\pi_y$, e o BIC estima um $\pi_y$ menor em módulo e deixa o desemprego sem dinâmica.
+
+::: {.resposta .pendente}
+**Item (a).** Depende de D-A2.1.
+Relação de nível com o candidato do BIC:
+
+$$
+\widehat{w}_t = `r round(lr_bic$Estimate[1], 3)` + `r round(lr_bic$Estimate[2], 3)`\, Prod_t `r sprintf("%+.3f", lr_bic$Estimate[3])`\, UR_t `r sprintf("%+.3f", lr_bic$Estimate[4])`\, Wedge_t `r sprintf("%+.3f", lr_bic$Estimate[5])`\, Union_t .
+$$
+
+Com o candidato do AIC:
+
+$$
+\widehat{w}_t = `r round(lr_aic$Estimate[1], 3)` + `r round(lr_aic$Estimate[2], 3)`\, Prod_t `r sprintf("%+.3f", lr_aic$Estimate[3])`\, UR_t `r sprintf("%+.3f", lr_aic$Estimate[4])`\, Wedge_t `r sprintf("%+.3f", lr_aic$Estimate[5])`\, Union_t .
+$$
+:::
+
+## Erros-padrão: MQO ou robustos {#sec-ep}
+
+A A.2 encontrou heterocedasticidade nos dois candidatos.
+O `multipliers()` aceita outra matriz de variância pelo argumento `vcov_matrix`.
+
+```{r}
+#| label: tbl-ep
+#| tbl-cap: "Erro-padrão dos multiplicadores: variância de MQO e variância robusta HC1."
+lr_bic_hc <- multipliers(ardl_bic, type = "lr", vcov_matrix = vcovHC(ardl_bic, type = "HC1"))
+lr_aic_hc <- multipliers(ardl_aic, type = "lr", vcov_matrix = vcovHC(ardl_aic, type = "HC1"))
+
+ep <- data.frame(termo = lr_bic$Term,
+                 "BIC, MQO" = lr_bic$`Std. Error`, "BIC, HC1" = lr_bic_hc$`Std. Error`,
+                 "AIC, MQO" = lr_aic$`Std. Error`, "AIC, HC1" = lr_aic_hc$`Std. Error`, check.names = FALSE)
+knitr::kable(ep, digits = 3)
+```
+
+```{r}
+#| label: ep-mudancas
+# algum coeficiente muda de lado a 5% quando o erro-padrão passa a ser robusto?
+data.frame(termo = lr_bic$Term,
+           BIC = (lr_bic$`Pr(>|t|)` < 0.05) != (lr_bic_hc$`Pr(>|t|)` < 0.05),
+           AIC = (lr_aic$`Pr(>|t|)` < 0.05) != (lr_aic_hc$`Pr(>|t|)` < 0.05))
+```
+
+## Elasticidade unitária da produtividade {#sec-unitaria}
+
+::: {.hipoteses}
+**H0:** $\theta_{Prod} = 1$ (participação do trabalho constante no longo prazo). **H1:** $\theta_{Prod} \neq 1$.
+Estatística: $t = (\widehat{\theta}_{Prod} - 1) / \text{ep}(\widehat{\theta}_{Prod})$. Rejeita H0 se o p-valor < 0,05.
+:::
+
+```{r}
+#| label: tbl-unitaria
+#| tbl-cap: "Teste de elasticidade unitária do salário real em relação à produtividade."
+# t = (theta - 1) / ep, com os graus de liberdade do ARDL
+unitaria <- function(lr, modelo) {
+  theta <- lr$Estimate[lr$Term == "Prod"]; ep <- lr$`Std. Error`[lr$Term == "Prod"]
+  t <- (theta - 1) / ep
+  c(theta = theta, ep = ep, t = t, "p-valor" = 2 * pt(-abs(t), df.residual(modelo)))
+}
+teste_unitaria <- rbind("BIC, MQO" = unitaria(lr_bic, ardl_bic), "BIC, HC1" = unitaria(lr_bic_hc, ardl_bic),
+                        "AIC, MQO" = unitaria(lr_aic, ardl_aic), "AIC, HC1" = unitaria(lr_aic_hc, ardl_aic))
+knitr::kable(teste_unitaria, digits = 3)
+```
+
+A 5%, a elasticidade unitária é rejeitada em `r sum(teste_unitaria[, "p-valor"] < 0.05)` das 4 combinações de modelo e erro-padrão.
+As estimativas pontuais ficam em `r round(lr_bic$Estimate[2], 2)` e `r round(lr_aic$Estimate[2], 2)`.
+
+::: {.resposta .pendente}
+**Item (b).** Os sinais não dependem da escolha: salário de equilíbrio maior com produtividade e densidade sindical, menor com desemprego e cunha, como prevê o modelo de barganha.
+O desemprego alto disciplina a demanda salarial, e a cunha negativa indica que impostos e preços relativos recaem em parte sobre o salário-produto.
+
+O resultado do teste de $\theta_{Prod} = 1$ depende de D-A2.1 e D-A4.1 e está na @tbl-unitaria.
+A ressalva que vale em qualquer caso: a inferência sobre $\theta$ supõe regressores fracamente exógenos, o que a A.5 examina.
+:::
+
+## RECM, velocidade de ajuste e meia-vida {#sec-recm}
+
+O RECM impõe a relação de nível estimada: os níveis defasados são substituídos por um único termo, o desvio do equilíbrio no trimestre anterior (`ect`).
+
+```{r}
+#| label: recm-bic
+recm_bic <- recm(ardl_bic, case = 3)
+summary(recm_bic)
+```
+
+```{r}
+#| label: tbl-ajuste
+#| tbl-cap: "Velocidade de ajuste e meia-vida do desequilíbrio."
+recm_aic <- recm(ardl_aic, case = 3)
+
+# meia-vida: trimestres até metade do desvio ser eliminada
+ajuste <- function(r) {
+  pi_y <- coef(r)[["ect"]]
+  c("pi_y (ect)" = pi_y, "erro-padrão" = coef(summary(r))["ect", "Std. Error"],
+    "t" = coef(summary(r))["ect", "t value"], "meia-vida (trimestres)" = log(0.5) / log(1 + pi_y))
+}
+velocidade <- rbind("BIC: ARDL(4, 0, 0, 4, 2)" = ajuste(recm_bic), "AIC: ARDL(6, 0, 5, 4, 5)" = ajuste(recm_aic))
+knitr::kable(velocidade, digits = c(3, 3, 2, 1))
+```
+
+::: {.callout-tip title="Como ler"}
+- O coeficiente de `ect` é o mesmo $\pi_y$ do UECM. O sinal negativo é o que caracteriza correção: salário acima do equilíbrio cai no trimestre seguinte.
+- O *t* de `ect` no RECM **não** se compara com a tabela *t* usual nem com a normal; a inferência sobre $\pi_y$ é a do *bounds test* da A.3.
+- PSS relatam um coeficiente de $-0{,}229$ na equação deles (PSS p.25, tabela III).
+:::
+
+No candidato do BIC, `r round(-100 * velocidade[1, 1])`% do desvio é corrigido por trimestre, e metade dele some em `r round(velocidade[1, 4], 1)` trimestres.
+No do AIC, são `r round(-100 * velocidade[2, 1])`% por trimestre e meia-vida de `r round(velocidade[2, 4], 1)` trimestres.
+
+Nos dois casos o ajuste é gradual: um choque que afaste o salário do equilíbrio leva de dois a três anos para ser quase todo absorvido.
+É o retrato de um mercado de trabalho com contratos e rodadas de negociação, e não de um mercado à vista.
+
+::: {.resposta .pendente}
+**Item (c).** Depende de D-A2.1.
+O que já é firme: o coeficiente de ajuste é negativo e está entre $-1$ e 0 nos dois candidatos, o que caracteriza correção monotônica e parcial do desequilíbrio; a meia-vida fica entre `r round(min(velocidade[, 4]), 1)` e `r round(max(velocidade[, 4]), 1)` trimestres.
+:::
+
+## Em aberto
+
+**D-A4.1, erro-padrão.** O método delta com variância de MQO é o padrão do pacote e o do script de aula. A variância robusta responde à heterocedasticidade da A.2; a @tbl-ep mostra quanto muda.
+
+**D-A4.2, o que reportar.** Reportar ao lado os valores de PSS dá ao leitor uma régua e mostra que a especificação do AIC reproduz o artigo.
+
+**Ligação com D-A2.1.** Com o AIC, todos os determinantes do salário de equilíbrio são significativos e o ajuste é mais rápido. Com o BIC, a relação de longo prazo se resume, com significância, a produtividade e densidade sindical. A história econômica contada muda: no primeiro caso, o desemprego disciplina o salário no longo prazo; no segundo, não há evidência disso.
