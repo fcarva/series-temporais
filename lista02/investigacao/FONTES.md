@@ -22,8 +22,11 @@ IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT 
 | A.1 | O que PSS dizem das séries | PSS p.20-22 |
 | A.1(c) | Por que I(2) fica de fora | PSS p.3 (hipótese 1), p.10-11 |
 | A.2 | Do AR ao ARDL, hipóteses, estimação por MQO | AU06 p.31-37 |
+| A.2 | Quantas defasagens incluir | AU06 p.29 |
+| A.2 | Equação estimada, papel das defasagens, amostra comum | PSS p.19-20 |
 | A.2 | Escolha de defasagens e de tendência em PSS | PSS p.22-23 (tabela I) |
-| A.2 | `auto_ardl()`, diagnóstico | RS-EG l.178-246 |
+| A.2 | `auto_ardl()` com amostra fixa | RS-EG l.188-195 |
+| A.2 | Diagnóstico: BG, BP, CUSUM | RS-EG l.197-204 |
 | A.3 | VAR subjacente, ECM condicional, casos I a V | PSS p.3-8 |
 | A.3 | Estatísticas F e t, limites críticos | PSS p.8-11; tabelas CI p.12-13 e CII p.15-16 |
 | A.3 | Resultado de PSS para a equação de salários | PSS p.23-24 (tabela II) |

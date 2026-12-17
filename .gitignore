@@ -76,3 +76,4 @@ lista02/relatorio_lista02_files/
 # Lista 02, investigação: arquivos intermediários do Quarto
 lista02/investigacao/.quarto/
 lista02/investigacao/*_files/
+lista02/investigacao/*_cache/

@@ -20,11 +20,11 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A1.5 | `UR`: salto de 1972T3 | ignorar; testar só de 1972T4 em diante; Zivot-Andrews | completa, com ressalva | "Dois casos difíceis" | aberta |
 | D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | "Dois casos difíceis" | aberta |
 | D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | "Quadro da evidência" | aberta |
-| D-A2.1 | Critério de informação | AIC; BIC | BIC | a investigar | aberta |
-| D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | a investigar | aberta |
-| D-A2.3 | Tendência no ARDL | sem; com | sem | a investigar | aberta |
-| D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | a investigar | aberta |
-| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | a investigar | aberta |
+| D-A2.1 | Critério de informação | AIC; BIC | BIC | `A2_especificacao_ardl`, "A rota de PSS" e "A busca completa" | aberta |
+| D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | "A busca completa" | aberta |
+| D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | aberta |
+| D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | "Diagnóstico dos resíduos" | aberta |
+| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | "Diagnóstico dos resíduos" | aberta |
 | D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | a investigar | aberta |
 | D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | a investigar | aberta |
 | D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | a investigar | aberta |

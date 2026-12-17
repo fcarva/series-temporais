@@ -46,7 +46,8 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `kepano.scss` | Pele: fundo de papel, tipografia limpa e acentos pastel (paleta Flexoki, no espírito do tema Minimal de kepano). |
 | `_tema.R` | As mesmas cores nos gráficos do R. |
 | `_modelo.qmd` | Esqueleto de um caderno de investigação. |
-| `A1_ordem_integracao.qmd` | Piloto: Questão A.1. |
+| `A1_ordem_integracao.qmd` | Questão A.1: ordem de integração. |
+| `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
 
 ## Comandos
 

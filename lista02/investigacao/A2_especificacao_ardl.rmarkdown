@@ -1,0 +1,560 @@
+---
+title: "Questão A.2: especificação do ARDL"
+subtitle: "Lista 02, Parte A · quanta memória tem a negociação salarial · caderno de investigação"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+```
+
+
+
+::: {.callout-important title="Nada está decidido"}
+Este caderno mostra o que muda na especificação do ARDL quando cada escolha muda.
+As escolhas estão em `DECISOES.md` (D-A2.1 a D-A2.5) e continuam abertas.
+As decisões da A.1 também estão abertas; aqui usamos a amostra de estimação de PSS, 1972T1-1997T4.
+:::
+
+
+
+```{r}
+#| label: pacotes
+library(ARDL)        # ardl(), auto_ardl(), to_lm()
+library(zoo)         # coredata()
+library(lmtest)      # bgtest(), bptest(), resettest()
+library(tseries)     # jarque.bera.test()
+library(strucchange) # efp(), sctest(), recresid()
+```
+
+
+
+## O que a questão pede
+
+a. Escolher o critério de informação (AIC ou BIC) e a ordem máxima de defasagens, e selecionar a ordem do ARDL($p, q_1, q_2, q_3, q_4$).
+b. Usar a busca completa sobre todas as combinações e explicar por que uma busca heurística pode indicar outro modelo.
+c. Avaliar os resíduos (autocorrelação, heterocedasticidade, normalidade) e a estabilidade dos parâmetros (CUSUM e CUSUMSQ).
+
+## A economia por trás
+
+O ARDL da equação de salários é
+
+$$
+w_t = c + \sum_{i=1}^{p} \phi_i\, w_{t-i} + \sum_{j=1}^{4}\sum_{l=0}^{q_j} \beta_{jl}\, q_{j,t-l} + \delta' D_t + u_t ,
+$$
+
+com $q_t = (Prod_t, UR_t, Wedge_t, Union_t)'$ e as *dummies* de política de renda em $D_t$.
+
+Escolher as defasagens é responder a uma pergunta econômica: **quanto tempo um choque leva para passar pelo salário?**
+
+- Salários são renegociados em rodadas, em geral anuais. Com dados trimestrais, um ano de memória significa quatro defasagens. Um modelo que não alcança $t-4$ dificilmente capta a rodada anterior.
+- O desemprego pode moderar salários pelo nível e pela variação. PSS lembram que as teorias de *insiders* e *outsiders* dão papel à variação do desemprego, e que o ARDL acomoda esse efeito pelas defasagens (PSS p.19).
+- A cunha fiscal e de preços é repassada aos poucos: quem absorve um aumento de imposto no primeiro trimestre não é necessariamente quem o absorve um ano depois.
+
+Há também um motivo estatístico, e ele pesa mais aqui do que em uma regressão comum.
+O *bounds test* da A.3 supõe erros sem autocorrelação, e PSS tratam a escolha de $p$ como um equilíbrio delicado entre eliminar a autocorrelação e não superparametrizar com 104 observações (PSS p.20).
+A especificação não é um fim: é a base do teste de relação de nível.
+
+## Onde está no material
+
+| Fonte | Página (PDF) | O que usamos |
+|---|---|---|
+| AU06 | 29 | Quantas defasagens incluir em um modelo dinâmico |
+| AU06 | 31-37 | Do AR ao ARDL, hipóteses, estimação por MQO, termos determinísticos |
+| PSS | 19-20 | Equação estimada, papel das defasagens, amostra comum |
+| PSS | 22-23 | Como os autores escolhem $p$ e a tendência (tabela I) |
+| RS-EG | l.188-195 | `auto_ardl(..., grid = TRUE, start = )`: amostra fixa para comparar critérios |
+| RS-EG | l.197-204 | Diagnóstico: `bgtest()`, `bptest()`, CUSUM com `efp()` |
+| LST02 | 2, nota 1 | A busca padrão do `auto_ardl()` é heurística |
+
+## O que precisa ser decidido
+
+| ID | Decisão | Opções na mesa |
+|---|---|---|
+| D-A2.1 | Critério de informação | AIC; BIC |
+| D-A2.2 | Ordem máxima da busca | 4; 6; 8 |
+| D-A2.3 | Tendência no ARDL | sem; com |
+| D-A2.4 | Testes de diagnóstico e suas ordens | BG (1, 4, 8), BP, ARCH, JB, RESET, CUSUM, CUSUMSQ |
+| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério; manter e ressalvar |
+
+## Dados e um primeiro modelo {#sec-dados}
+
+
+
+```{r}
+#| label: dados
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+
+# regressores à esquerda da barra entram com defasagens; à direita, fixos
+eq_salarios <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+```
+
+
+
+Antes de qualquer busca, um modelo por extenso, para ver o que o `ardl()` estima.
+A ordem (4, 0, 0, 4, 2) é só um exemplo.
+
+
+
+```{r}
+#| label: um-modelo
+# ARDL(4, 0, 0, 4, 2): 4 defasagens de w, Prod e UR só contemporâneos,
+# 4 defasagens de Wedge, 2 de Union; amostra fixa a partir de 1972T1
+ardl_exemplo <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+summary(ardl_exemplo)
+```
+
+
+
+::: {.callout-tip title="Como ler esta saída"}
+- `L(w, 1)` a `L(w, 4)` são as defasagens do salário: a inércia da negociação.
+- Cada regressor aparece no nível corrente e nas suas defasagens. Os coeficientes isolados têm pouca leitura econômica; o que interessa é a soma deles, que dá o efeito de longo prazo (A.4).
+- `start = c(1972, 1)` fixa a amostra em `r nobs(ardl_exemplo)` observações, qualquer que seja a ordem. Sem isso, modelos com mais defasagens usariam menos observações e os critérios não seriam comparáveis (RS-EG l.188-192).
+:::
+
+## A rota de PSS: uma ordem comum {#sec-rota-pss}
+
+PSS não fazem busca em grade para escolher a ordem.
+Estimam o modelo com a mesma ordem $p$ para todas as variáveis, de 1 a 7, com e sem tendência, e olham três coisas: AIC, BIC e o teste LM de autocorrelação (PSS p.22-23).
+Como as variações defasadas da produtividade não foram significativas, eles as retiram; em níveis, isso é um ARDL($p$, 1, $p$, $p$, $p$).
+
+::: {.hipoteses}
+**Breusch-Godfrey. H0:** erros sem autocorrelação até a ordem indicada. Rejeita H0 se o p-valor < 0,05.
+:::
+
+
+
+```{r}
+#| label: tbl-rota-pss
+#| tbl-cap: "Ordem comum p, como em PSS: critérios e p-valores do teste de Breusch-Godfrey, sem e com tendência."
+eq_tendencia <- w ~ Prod + UR + Wedge + Union + trend(w) | D7475 + D7579
+
+rota_pss <- t(sapply(1:7, function(p) {
+  sem <- ardl(eq_salarios,  data = pss, order = c(p, 1, p, p, p), start = c(1972, 1))
+  com <- ardl(eq_tendencia, data = pss, order = c(p, 1, p, p, p), start = c(1972, 1))
+  c(p = p, coeficientes = length(coef(sem)),
+    AIC = AIC(sem), BIC = BIC(sem),
+    "BG(1)" = bgtest(sem, order = 1)$p.value, "BG(4)" = bgtest(sem, order = 4)$p.value,
+    "AIC, tend." = AIC(com), "BIC, tend." = BIC(com))
+}))
+knitr::kable(rota_pss, digits = c(0, 0, 1, 1, 3, 3, 1, 1))
+```
+
+
+
+No R, menor é melhor para os dois critérios.
+Sem tendência, o AIC escolhe $p$ = `r which.min(rota_pss[, "AIC"])` e o BIC escolhe $p$ = `r which.min(rota_pss[, "BIC"])`.
+Com tendência, o AIC escolhe `r which.min(rota_pss[, "AIC, tend."])` e o BIC, `r which.min(rota_pss[, "BIC, tend."])`.
+São as mesmas ordens que PSS relatam (p.23).
+
+O teste de autocorrelação conta outra parte da história.
+A 5%, o BG de ordem 4 rejeita erros limpos para $p$ = `r paste(which(rota_pss[, "BG(4)"] < 0.05), collapse = ", ")`.
+Só a partir de $p$ = `r max(which(rota_pss[, "BG(4)"] < 0.05)) + 1` a autocorrelação até um ano some.
+É coerente com a leitura econômica: sem alcançar a rodada salarial de um ano antes, sobra dinâmica no resíduo.
+PSS usam esse argumento para preferir $p$ entre 5 e 6, mesmo com o BIC apontando menos (p.23).
+
+Fica a tensão central da questão: **o BIC premia parcimônia; o *bounds test* exige erros sem autocorrelação.**
+Os dois objetivos podem não apontar para o mesmo modelo.
+
+## Critério e ordem máxima: a busca completa {#sec-grade}
+
+A lista pede a busca completa, que deixa cada variável ter a sua ordem.
+Com ordem máxima 6, são $6 \times 7^4$ = `r 6 * 7^4` modelos; com 4, são `r 4 * 5^4`; com 8, seriam `r format(8 * 9^4, big.mark = ".")`.
+
+::: {.callout-warning title="Tempo de execução"}
+Cada busca completa com máximo 6 leva cerca de dez minutos.
+Os chunks abaixo usam `cache: true`: rodam uma vez e ficam guardados.
+A busca completa com máximo 8 não foi feita, pelo custo.
+:::
+
+
+
+```{r}
+#| label: grade-bic-6
+#| cache: true
+grade_bic_6 <- auto_ardl(eq_salarios, data = pss, max_order = 6, selection = "BIC",
+                         grid = TRUE, start = c(1972, 1))
+```
+
+```{r}
+#| label: grade-aic-6
+#| cache: true
+grade_aic_6 <- auto_ardl(eq_salarios, data = pss, max_order = 6, selection = "AIC",
+                         grid = TRUE, start = c(1972, 1))
+```
+
+```{r}
+#| label: grade-4
+#| cache: true
+grade_bic_4 <- auto_ardl(eq_salarios, data = pss, max_order = 4, selection = "BIC",
+                         grid = TRUE, start = c(1972, 1))
+grade_aic_4 <- auto_ardl(eq_salarios, data = pss, max_order = 4, selection = "AIC",
+                         grid = TRUE, start = c(1972, 1))
+```
+
+
+
+Os cinco melhores de cada critério, com máximo 6:
+
+
+
+```{r}
+#| label: tbl-top-bic
+#| tbl-cap: "Busca completa, máximo 6: os cinco menores BIC."
+knitr::kable(head(grade_bic_6$top_orders, 5), digits = 2, row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-top-aic
+#| tbl-cap: "Busca completa, máximo 6: os cinco menores AIC."
+knitr::kable(head(grade_aic_6$top_orders, 5), digits = 2, row.names = FALSE)
+```
+
+```{r}
+#| label: candidatos
+ardl_bic <- grade_bic_6$best_model
+ardl_aic <- grade_aic_6$best_model
+c(BIC = length(coef(ardl_bic)), AIC = length(coef(ardl_aic)))   # número de coeficientes
+```
+
+
+
+O BIC escolhe o ARDL(`r paste(grade_bic_6$best_order, collapse = ", ")`), com `r length(coef(ardl_bic))` coeficientes.
+O AIC escolhe o ARDL(`r paste(grade_aic_6$best_order, collapse = ", ")`), com `r length(coef(ardl_aic))`, para `r nobs(ardl_aic)` observações.
+A especificação que PSS usam para estimar a relação de nível também foi escolhida pelo AIC (PSS p.24-25).
+
+Os dois critérios concordam em pontos com leitura econômica:
+
+- o salário e a cunha pedem pelo menos quatro defasagens, o alcance de uma rodada anual;
+- a produtividade entra só no nível corrente (ordem `r grade_bic_6$best_order["Prod"]` nos dois): ela ancora o salário, mas não tem dinâmica própria de curto prazo, o mesmo que PSS encontraram ao retirar as variações defasadas dela.
+
+Divergem no desemprego e na densidade sindical: o AIC dá `r grade_aic_6$best_order["UR"]` defasagens a `UR`, o BIC dá `r grade_bic_6$best_order["UR"]`.
+A distância entre o primeiro e o segundo colocados é de `r round(grade_bic_6$top_orders[2, 6] - grade_bic_6$top_orders[1, 6], 2)` no BIC e de `r round(grade_aic_6$top_orders[2, 6] - grade_aic_6$top_orders[1, 6], 2)` no AIC.
+
+### E a ordem máxima?
+
+
+
+```{r}
+#| label: tbl-maximo
+#| tbl-cap: "Ordem escolhida pela busca completa, por critério e por ordem máxima."
+ordem <- function(busca) paste(busca$best_order, collapse = ", ")
+maximo <- rbind(
+  "máximo 4" = c(AIC = ordem(grade_aic_4), BIC = ordem(grade_bic_4)),
+  "máximo 6" = c(AIC = ordem(grade_aic_6), BIC = ordem(grade_bic_6))
+)
+knitr::kable(maximo)
+```
+
+
+
+Se a escolha de um critério encosta no teto (alguma ordem igual ao máximo), o teto está decidindo por ele.
+Com máximo 4, isso acontece em `r sum(grade_aic_4$best_order == 4)` das 5 ordens do AIC e em `r sum(grade_bic_4$best_order == 4)` das do BIC.
+Com máximo 6, em `r sum(grade_aic_6$best_order == 6)` das do AIC e em `r sum(grade_bic_6$best_order == 6)` das do BIC.
+
+## Busca heurística contra busca completa {#sec-heuristica}
+
+Sem `grid = TRUE`, o `auto_ardl()` não estima todos os modelos.
+Ele parte do melhor ARDL de ordem comum e anda um passo de cada vez, somando ou tirando uma defasagem de uma variável, enquanto o critério melhora.
+Para quando nenhum vizinho imediato é melhor.
+
+
+
+```{r}
+#| label: tbl-heuristica
+#| tbl-cap: "Ordem escolhida e valor do critério: busca heurística (padrão) e busca completa."
+heur <- function(maximo, criterio) auto_ardl(eq_salarios, data = pss, max_order = maximo,
+                                             selection = criterio, start = c(1972, 1))
+heur_aic_4 <- heur(4, "AIC"); heur_bic_4 <- heur(4, "BIC")
+heur_aic_6 <- heur(6, "AIC"); heur_bic_6 <- heur(6, "BIC")
+heur_aic_8 <- heur(8, "AIC"); heur_bic_8 <- heur(8, "BIC")
+
+linha <- function(busca) c(ordem = ordem(busca), valor = round(busca$top_orders[1, 6], 2))
+comparacao <- rbind(
+  "AIC, máximo 4, heurística" = linha(heur_aic_4), "AIC, máximo 4, completa" = linha(grade_aic_4),
+  "AIC, máximo 6, heurística" = linha(heur_aic_6), "AIC, máximo 6, completa" = linha(grade_aic_6),
+  "AIC, máximo 8, heurística" = linha(heur_aic_8),
+  "BIC, máximo 4, heurística" = linha(heur_bic_4), "BIC, máximo 4, completa" = linha(grade_bic_4),
+  "BIC, máximo 6, heurística" = linha(heur_bic_6), "BIC, máximo 6, completa" = linha(grade_bic_6),
+  "BIC, máximo 8, heurística" = linha(heur_bic_8)
+)
+knitr::kable(comparacao, align = "lr")
+```
+
+```{r}
+#| label: heuristica-acertos
+# em quais casos a heurística encontrou o mesmo modelo da busca completa?
+c("AIC, máx. 4" = identical(heur_aic_4$best_order, grade_aic_4$best_order),
+  "AIC, máx. 6" = identical(heur_aic_6$best_order, grade_aic_6$best_order),
+  "BIC, máx. 4" = identical(heur_bic_4$best_order, grade_bic_4$best_order),
+  "BIC, máx. 6" = identical(heur_bic_6$best_order, grade_bic_6$best_order))
+```
+
+
+
+::: {.resposta}
+**Item (b).** A busca completa estima todas as combinações de defasagens até a ordem máxima e fica com a de menor critério; o resultado é o mínimo global dentro da grade.
+A busca heurística parte do melhor modelo de ordem comum e muda uma defasagem de uma variável por vez, parando quando nenhum vizinho imediato melhora o critério.
+Ela encontra um mínimo local, que só coincide com o global se a superfície do critério tiver um único vale.
+
+Com cinco variáveis não há razão para isso.
+As defasagens de variáveis diferentes competem pela mesma dinâmica: retirar defasagens do desemprego pode só compensar depois de retirar também as da produtividade, e a heurística, que anda um passo por vez, não atravessa o degrau intermediário pior.
+O ponto de partida também importa, e ele muda com a ordem máxima.
+
+Nesta base, a heurística e a busca completa coincidem em `r sum(identical(heur_aic_4$best_order, grade_aic_4$best_order), identical(heur_aic_6$best_order, grade_aic_6$best_order), identical(heur_bic_4$best_order, grade_bic_4$best_order), identical(heur_bic_6$best_order, grade_bic_6$best_order))` dos 4 casos comparados (@tbl-heuristica).
+Com AIC e máximo 6, a heurística para no ARDL(`r ordem(heur_aic_6)`), com AIC de `r round(heur_aic_6$top_orders[1, 6], 2)`, enquanto o mínimo da grade é o ARDL(`r ordem(grade_aic_6)`), com `r round(grade_aic_6$top_orders[1, 6], 2)`.
+Com BIC, ela acerta quando o máximo é 6 e erra quando o máximo é 4.
+:::
+
+## Tendência no ARDL {#sec-tendencia}
+
+A tendência linear entraria para captar crescimento do salário real que a produtividade não explica.
+Em termos econômicos, é perguntar se a participação do trabalho na renda tem deriva própria.
+PSS concluem que há pouco a escolher entre o modelo com e sem tendência (p.23).
+
+::: {.hipoteses}
+**H0:** coeficiente da tendência igual a zero. Rejeita H0 se o p-valor do teste *t* < 0,05.
+:::
+
+
+
+```{r}
+#| label: tbl-tendencia
+#| tbl-cap: "Efeito de incluir tendência linear nos dois candidatos: teste t da tendência e critérios."
+com_tendencia <- function(busca) ardl(eq_tendencia, data = pss, order = busca$best_order, start = c(1972, 1))
+ardl_bic_t <- com_tendencia(grade_bic_6)
+ardl_aic_t <- com_tendencia(grade_aic_6)
+
+tendencia <- rbind(
+  "candidato BIC" = c(coef(summary(ardl_bic_t))["trend(w)", c("t value", "Pr(>|t|)")],
+                      "AIC sem" = AIC(ardl_bic), "AIC com" = AIC(ardl_bic_t),
+                      "BIC sem" = BIC(ardl_bic), "BIC com" = BIC(ardl_bic_t)),
+  "candidato AIC" = c(coef(summary(ardl_aic_t))["trend(w)", c("t value", "Pr(>|t|)")],
+                      "AIC sem" = AIC(ardl_aic), "AIC com" = AIC(ardl_aic_t),
+                      "BIC sem" = BIC(ardl_aic), "BIC com" = BIC(ardl_aic_t))
+)
+knitr::kable(tendencia, digits = c(2, 3, 1, 1, 1, 1))
+```
+
+
+
+Nos dois candidatos, o p-valor da tendência fica acima de 0,05 (`r round(tendencia[1, 2], 2)` e `r round(tendencia[2, 2], 2)`), e os dois critérios pioram quando ela entra.
+A ressalva é de método: aqui a tendência foi acrescentada a ordens escolhidas sem ela.
+A @tbl-rota-pss mostra que, com ordem comum, a tendência muda a escolha do BIC.
+A decisão também se liga à A.3: com tendência, o *bounds test* passa a ser o do caso IV ou V.
+
+## Diagnóstico dos resíduos {#sec-diagnostico}
+
+O diagnóstico é feito para os dois candidatos, lado a lado.
+Primeiro por extenso, para o candidato do BIC.
+
+### Autocorrelação
+
+::: {.hipoteses}
+**Breusch-Godfrey. H0:** sem autocorrelação até a ordem $m$. Rejeita H0 se p-valor < 0,05.
+Com $y$ defasado entre os regressores, o Durbin-Watson não vale; o teste LM vale.
+:::
+
+
+
+```{r}
+#| label: bg
+# ordens 1 (trimestre), 4 (um ano) e 8 (dois anos)
+bgtest(ardl_bic, order = 1)
+bgtest(ardl_bic, order = 4)
+bgtest(ardl_bic, order = 8)
+```
+
+
+
+### Heterocedasticidade
+
+::: {.hipoteses}
+**Breusch-Pagan. H0:** variância do erro constante (não depende dos regressores).
+**ARCH-LM. H0:** o quadrado do resíduo não depende dos seus quatro valores anteriores.
+Rejeita H0 se p-valor < 0,05.
+:::
+
+
+
+```{r}
+#| label: heterocedasticidade
+bptest(ardl_bic)
+
+# ARCH-LM de ordem 4: regressão de e² em quatro defasagens; estatística = n * R²
+e2      <- embed(residuals(ardl_bic)^2, 5)
+arch    <- lm(e2[, 1] ~ e2[, -1])
+arch_lm <- nrow(e2) * summary(arch)$r.squared
+c(estatistica = arch_lm, p_valor = pchisq(arch_lm, df = 4, lower.tail = FALSE))
+```
+
+
+
+### Normalidade e forma funcional
+
+::: {.hipoteses}
+**Jarque-Bera. H0:** resíduos normais.
+**RESET. H0:** forma funcional correta (potências dos valores ajustados não entram).
+Rejeita H0 se p-valor < 0,05.
+:::
+
+
+
+```{r}
+#| label: normalidade-reset
+jarque.bera.test(residuals(ardl_bic))
+resettest(ardl_bic)
+```
+
+
+
+### Estabilidade: CUSUM e CUSUMSQ
+
+O CUSUM acumula os resíduos recursivos e detecta mudança sistemática nos coeficientes.
+O CUSUMSQ acumula os quadrados e detecta mudança na variância do erro.
+A amostra atravessa as políticas de renda dos anos 1970 e as reformas do mercado de trabalho dos anos 1980: se a negociação salarial mudou de regime, é aqui que deve aparecer.
+
+::: {.hipoteses}
+**H0:** parâmetros estáveis ao longo da amostra. Rejeita H0 se a trajetória cruza as bandas de 5%.
+:::
+
+
+
+```{r}
+#| label: cusum
+ardl_bic_lm <- to_lm(ardl_bic)   # mesma regressão, como objeto lm
+cusum_bic   <- efp(formula(ardl_bic_lm), data = ardl_bic_lm$model, type = "Rec-CUSUM")
+sctest(cusum_bic)
+```
+
+
+
+O `strucchange` não traz o CUSUMSQ; ele sai dos resíduos recursivos em poucas linhas.
+A banda de 5% usa a aproximação de Edgerton e Wells (1994) para os valores críticos.
+
+
+
+```{r}
+#| label: cusumsq
+w_rec   <- recresid(formula(ardl_bic_lm), data = ardl_bic_lm$model)
+cusumsq <- cumsum(w_rec^2) / sum(w_rec^2)
+esperado <- seq_along(w_rec) / length(w_rec)
+
+# semilargura da banda de 5%
+n_ew <- length(w_rec) / 2 - 1
+c0   <- 1.358015 / sqrt(n_ew) - 0.6701218 / n_ew - 0.8858694 / n_ew^1.5
+c(maior_desvio = max(abs(cusumsq - esperado)), banda = c0)
+```
+
+```{r}
+#| label: fig-cusum
+#| fig-cap: "Candidato do BIC: CUSUM (esquerda) e CUSUMSQ (direita), com bandas de 5%."
+#| fig-height: 4
+par(mfrow = c(1, 2))
+plot(cusum_bic, main = "CUSUM recursivo", xlab = "", ylab = "", col = 1)
+datas <- tail(time(pss), length(w_rec))
+plot(datas, cusumsq, type = "l", col = 1, ylim = c(-0.2, 1.2), main = "CUSUMSQ", xlab = "", ylab = "")
+lines(datas, esperado + c0, lty = 2, col = 2)
+lines(datas, esperado - c0, lty = 2, col = 2)
+```
+
+
+
+### Os dois candidatos lado a lado
+
+A mesma bateria, para os dois modelos.
+A função só empacota as chamadas mostradas acima.
+
+
+
+```{r}
+#| label: tbl-diagnostico
+#| tbl-cap: "Diagnóstico dos dois candidatos: p-valores. Na última linha, o maior desvio do CUSUMSQ dividido pela banda de 5% (acima de 1, rejeita)."
+diagnostico <- function(m) {
+  l  <- to_lm(m)
+  e2 <- embed(residuals(m)^2, 5)
+  w  <- recresid(formula(l), data = l$model)
+  n  <- length(w) / 2 - 1
+  c("BG(1): sem autocorrelação"      = bgtest(m, order = 1)$p.value,
+    "BG(4): sem autocorrelação"      = bgtest(m, order = 4)$p.value,
+    "BG(8): sem autocorrelação"      = bgtest(m, order = 8)$p.value,
+    "Breusch-Pagan: homocedástico"   = unname(bptest(m)$p.value),
+    "ARCH-LM(4): sem efeito ARCH"    = pchisq(nrow(e2) * summary(lm(e2[, 1] ~ e2[, -1]))$r.squared, 4, lower.tail = FALSE),
+    "Jarque-Bera: normalidade"       = unname(jarque.bera.test(residuals(m))$p.value),
+    "RESET: forma funcional"         = unname(resettest(m)$p.value),
+    "CUSUM: parâmetros estáveis"     = sctest(efp(formula(l), data = l$model, type = "Rec-CUSUM"))$p.value,
+    "CUSUMSQ: desvio / banda de 5%"  = max(abs(cumsum(w^2) / sum(w^2) - seq_along(w) / length(w))) /
+                                       (1.358015 / sqrt(n) - 0.6701218 / n - 0.8858694 / n^1.5))
+}
+diag <- cbind(diagnostico(ardl_bic), diagnostico(ardl_aic))
+colnames(diag) <- c(paste0("BIC: ARDL(", ordem(grade_bic_6), ")"), paste0("AIC: ARDL(", ordem(grade_aic_6), ")"))
+knitr::kable(diag, digits = 3)
+```
+
+```{r}
+#| label: diag-rejeicoes
+# testes que rejeitam a 5% em cada candidato (CUSUMSQ: razão acima de 1)
+rejeita <- rbind(diag[1:8, ] < 0.05, diag[9, , drop = FALSE] > 1)
+lapply(as.data.frame(rejeita), function(x) rownames(rejeita)[x])
+```
+
+
+
+O que a bateria mostra:
+
+- **Autocorrelação.** Nenhum dos dois candidatos rejeita erros limpos nas ordens 1, 4 e 8. É a condição que o *bounds test* exige, e os dois a atendem.
+- **O que rejeita.** No candidato do BIC: `r paste(rownames(rejeita)[rejeita[, 1]], collapse = "; ")`. No do AIC: `r paste(rownames(rejeita)[rejeita[, 2]], collapse = "; ")`.
+- **Normalidade e forma funcional.** Sem rejeição nos dois.
+
+Heterocedasticidade não torna o MQO inconsistente, mas invalida os erros-padrão usuais, e os valores críticos do *bounds test* foram derivados sob erros homocedásticos.
+Em termos econômicos, variância instável em uma equação de salários que atravessa os anos 1970 não surpreende: a volatilidade dos reajustes no período das políticas de renda é visivelmente maior do que depois (ver as diferenças de `w` no caderno da A.1).
+
+## Quadro da evidência {#sec-quadro}
+
+
+
+```{r}
+#| label: tbl-quadro
+#| tbl-cap: "Os candidatos em resumo."
+quadro <- rbind(
+  "ordem (w, Prod, UR, Wedge, Union)" = c(ordem(grade_bic_6), ordem(grade_aic_6)),
+  "coeficientes estimados"            = c(length(coef(ardl_bic)), length(coef(ardl_aic))),
+  "observações por coeficiente"       = round(c(nobs(ardl_bic) / length(coef(ardl_bic)), nobs(ardl_aic) / length(coef(ardl_aic))), 1),
+  "AIC"                               = round(c(AIC(ardl_bic), AIC(ardl_aic)), 1),
+  "BIC"                               = round(c(BIC(ardl_bic), BIC(ardl_aic)), 1),
+  "R² ajustado"                       = round(c(summary(ardl_bic)$adj.r.squared, summary(ardl_aic)$adj.r.squared), 4),
+  "testes que rejeitam a 5% (de 9)"   = colSums(rejeita)
+)
+colnames(quadro) <- c("candidato BIC", "candidato AIC")
+knitr::kable(quadro, align = "rr")
+```
+
+
+
+::: {.resposta .pendente}
+**Item (a).** Depende de D-A2.1, D-A2.2 e D-A2.3.
+O que já é firme: com amostra fixa em 1972T1-1997T4 e máximo 6, a busca completa leva ao ARDL(`r ordem(grade_bic_6)`) pelo BIC e ao ARDL(`r ordem(grade_aic_6)`) pelo AIC; a tendência linear não é significativa em nenhum dos dois; e os dois critérios concordam que salário e cunha precisam de pelo menos quatro defasagens e que a produtividade entra sem defasagens.
+:::
+
+::: {.resposta .pendente}
+**Item (c).** Depende do modelo escolhido em (a) e de D-A2.4 e D-A2.5.
+O que já é firme: nos dois candidatos não há evidência de autocorrelação até a ordem 8, nem de não normalidade ou erro de forma funcional; os sinais de problema estão na variância do erro (@tbl-diagnostico).
+:::
+
+## Em aberto
+
+**D-A2.1, critério.** O BIC dá um modelo com `r length(coef(ardl_bic))` coeficientes; o AIC, um com `r length(coef(ardl_aic))`. A favor do BIC: parcimônia com 104 observações, e é o critério do script de aula. A favor do AIC: é o que PSS usam para a relação de nível, protege mais contra autocorrelação residual e torna a comparação com o artigo direta. Os dois passam no teste de autocorrelação, então o argumento de PSS contra ordens baixas não elimina nenhum deles.
+
+**D-A2.2, ordem máxima.** Com máximo 4, as escolhas encostam no teto; com 6, o BIC não muda e o AIC ainda encosta em uma ordem. Máximo 8 em busca completa custa caro em tempo e usaria todas as oito observações de pré-amostra.
+
+**D-A2.3, tendência.** Não significativa nos dois candidatos e piora os critérios. Mantê-la fora é coerente com a ideia de que a produtividade já carrega a tendência do salário. Incluí-la só se justificaria como robustez, e muda o caso do *bounds test*.
+
+**D-A2.4, bateria.** A lista pede autocorrelação, heterocedasticidade, normalidade, CUSUM e CUSUMSQ. RESET e ARCH são acréscimos. A escolha das ordens do BG (1, 4, 8) segue a frequência trimestral.
+
+**D-A2.5, se o diagnóstico falhar.** Para a variância instável, as saídas são: erros-padrão robustos (HC ou HAC) na inferência da A.4 e da A.5; manter e ressalvar na leitura do *bounds test*; ou investigar se a instabilidade vem do período das políticas de renda. Aumentar defasagens não resolve heterocedasticidade.
+
+O que estas escolhas alteram adiante: o UECM e as estatísticas F e t (A.3), os multiplicadores de longo prazo e a velocidade de ajuste (A.4) e a ordem das equações marginais (A.5).
+Na primeira passada, o candidato do BIC rejeitava a ausência de relação de nível a 5% só pelo teste F, e o do AIC rejeitava pelos dois testes: a decisão aqui pesa na conclusão da lista.
+
