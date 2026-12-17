@@ -77,3 +77,4 @@ lista02/relatorio_lista02_files/
 lista02/investigacao/.quarto/
 lista02/investigacao/*_files/
 lista02/investigacao/*_cache/
+lista02/investigacao/*.rmarkdown
