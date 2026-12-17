@@ -40,6 +40,18 @@ $border-color: $base-150;
 $table-border-color: $base-150;
 $toc-color: $base-600;
 
+// Diagramas mermaid: mesmo papel, mesma tinta, traço fino
+$mermaid-bg-color: $papel;
+$mermaid-edge-color: $base-500;
+$mermaid-node-bg-color: $base-50;
+$mermaid-node-fg-color: $base-800;
+$mermaid-fg-color: $base-800;
+$mermaid-fg-color--lighter: $base-600;
+$mermaid-fg-color--lightest: $base-300;
+$mermaid-label-bg-color: $papel;
+$mermaid-label-fg-color: $base-600;
+$mermaid-font-family: $font-family-sans-serif;
+
 /*-- scss:rules --*/
 
 body { -webkit-font-smoothing: antialiased; }
@@ -101,3 +113,11 @@ div.callout-caution   { border-left-color: $vermelho; background: mix($vermelho-
 .pendente::before { content: "Resposta discursiva (pendente das decisões)"; }
 .hipoteses { border-left: 4px solid $ciano; background: mix($ciano-claro, $papel, 45%); border-radius: 6px;
   padding: 0.7rem 1.1rem 0.1rem; margin: 1.2rem 0; font-size: 0.94rem; }
+
+// Diagramas mermaid: centralizados, sem moldura, rótulo de seta sobre o papel
+figure:has(svg[id^="mermaid"]) { text-align: center; margin: 1.2rem 0; }
+svg[id^="mermaid"] { max-width: 100%; height: auto; }
+svg[id^="mermaid"] foreignObject { overflow: visible; }
+svg[id^="mermaid"] .edgeLabel, svg[id^="mermaid"] .edgeLabel p, svg[id^="mermaid"] .labelBkg {
+  background-color: $papel !important; color: $base-600 !important; }
+svg[id^="mermaid"] .edgeLabel rect { fill: $papel !important; opacity: 1 !important; }

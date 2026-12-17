@@ -44,10 +44,11 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `ESTILO_R.md` | Como o código R deve parecer: linear, direto, no padrão dos scripts de aula e do Pfaff. |
 | `_quarto.yml` | Configuração comum dos cadernos (HTML autocontido, pt-BR, sumário). |
 | `kepano.scss` | Pele: fundo de papel, tipografia limpa e acentos pastel (paleta Flexoki, no espírito do tema Minimal de kepano). |
-| `_tema.R` | As mesmas cores nos gráficos do R. |
+| `_tema.R` | As mesmas cores nos gráficos do R, e a função `mermaid()` para os diagramas de cadeia lógica (texto mermaid com `{{código R}}` resolvido na hora, em chunk com `results: asis`). |
 | `_modelo.qmd` | Esqueleto de um caderno de investigação. |
 | `00_contexto_do_problema.qmd` | Contexto antes de estimar: de onde parte a literatura, a equação de salários, o Reino Unido de 1970 a 1997, a ponte das aulas (exogeneidade, ARDL, ECM, cointegração), os autores, a Parte B e o que cada questão pergunta. Ler primeiro. |
 | `A0_economia_do_artigo.qmd` | Leitura econômica de PSS: a barganha, a cunha, a cadeia do choque ao equilíbrio e o que a economia diz sobre cada decisão. Ler antes dos demais. |
+| `A0b_cunha_do_zero.qmd` | A cunha fiscal sem pré-requisito de macroeconomia: a palavra, o contracheque, os dois preços, quem paga, e a ponte até a variável `Wedge` e o coeficiente dela. Com diagramas. |
 | `A1_ordem_integracao.qmd` | Questão A.1: ordem de integração. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
 | `A3_bounds_test.qmd` | Questão A.3: *bounds test*, casos III, IV e V, para os dois candidatos da A.2. |
@@ -60,7 +61,7 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `B4_impulso_resposta.qmd` | Questão B.4: respostas estruturais com *bootstrap*; VAR em nível e VECM. |
 | `B5_fevd_ordenacao.qmd` | Questão B.5: decomposição da variância e ordenações alternativas. |
 | `C1_caminhos.qmd` | Caderno de estudo: o que AIC ou BIC (Parte A) e VAR em nível, VECM ou VAR em diferenças (Parte B) mudam na teoria, nas estimativas e na previsão fora da amostra. |
-| `C2_leitura_dos_resultados.qmd` | Documento narrativo, com o código oculto: o que cada coeficiente diz, em que equação mora, em que unidade está e para que serve, nas duas partes, com frases-modelo para a resposta discursiva. |
+| `C2_leitura_dos_resultados.qmd` | Documento narrativo, com o código oculto: o que cada coeficiente diz, em que equação mora, em que unidade está e para que serve, nas duas partes, com frases-modelo para a resposta discursiva. Cada mecanismo tem a cadeia lógica em texto e, os principais, em diagrama. |
 | `montar_pdf.js` | Junta os cadernos renderizados em `lista02_cadernos.pdf` (`node montar_pdf.js`). |
 | `lista02_cadernos.pdf` | Os cadernos em um único PDF, para leitura. |
 

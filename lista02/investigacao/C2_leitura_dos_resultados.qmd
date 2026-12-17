@@ -60,6 +60,15 @@ A convenção:
 - os números são os estimados, na especificação de referência;
 - um passo entre colchetes, [assim], acontece fora da equação estimada: é a teoria que o afirma, e não o coeficiente.
 
+As principais aparecem também como diagrama, com as mesmas cores em todo o documento:
+
+```{r}
+#| label: diag-legenda
+#| results: asis
+mermaid('flowchart LR
+  a("Gatilho:<br>o que muda primeiro"):::gatilho --> b("Passo de<br>causa e efeito") --> c("Passo medido por<br>um coeficiente"):::numero --> d("Passo que só a<br>teoria afirma"):::teoria --> e("Onde termina"):::neutro')
+```
+
 As cadeias valem nos dois sentidos: trocando "sobe" por "cai" no gatilho, todos os passos se invertem.
 
 # Parte A: a equação de salários do Reino Unido
@@ -176,6 +185,13 @@ Nenhuma das duas coisas pode durar, e é por isso que a teoria espera 1 e o Teso
 O resultado serve, então, menos como descoberta e mais como certificado: a equação estimada sem restrição devolve o valor que a teoria exige para que ela faça sentido como relação de longo prazo.
 É a primeira coisa que um leitor treinado procura na tabela.
 
+```{r}
+#| label: diag-prod
+#| results: asis
+mermaid('flowchart LR
+  a("Produtividade<br>sobe 1%"):::gatilho --> b("No trimestre: salário<br>real sobe <b>{{v(impacto["Prod", "Estimate"])}}%</b>"):::numero --> c("A cada trimestre fecha<br><b>{{v(-100 * ajuste, 0)}}%</b> do que falta"):::numero --> d("Longo prazo: salário<br>real <b>{{v(th["Prod"])}}%</b> maior"):::numero --> e("Parcela dos salários<br>na renda não muda"):::bom')
+```
+
 ::: {.callout-tip title="Cadeia lógica" icon=false}
 **Se a produtividade sobe 1%** → a firma pode pagar mais sem perder margem → no mesmo trimestre o salário real sobe `r v(impacto["Prod", "Estimate"])`% → nas rodadas seguintes de negociação o salário fecha a distância, cerca de `r v(-100 * ajuste, 0)`% do que falta a cada trimestre → no longo prazo o salário real fica `r v(th["Prod"])`% maior → a parcela dos salários na renda não muda → [o desemprego de equilíbrio não muda].
 
@@ -202,6 +218,13 @@ Em logaritmo, o efeito marginal de um ponto de desemprego é grande quando a tax
 
 Na alternativa do BIC o coeficiente cai para `r v(thb["UR"])` e deixa de ser estatisticamente diferente de zero.
 É o ponto em que a escolha de defasagens mais mexe na economia da equação: sem efeito do desemprego, não há mecanismo que traga o salário de volta quando o mercado afrouxa, e a equação perde o papel de curva de fixação de salários.
+
+```{r}
+#| label: diag-ur
+#| results: asis
+mermaid('flowchart LR
+  a("Desemprego sobe<br>de 5% para 10%"):::gatilho --> b("Mais gente por vaga:<br>pretensões moderam") --> c("Salário de equilíbrio<br>cai <b>{{v(-100 * th["UR"] * log(2), 1)}}%</b>"):::numero --> d("Salário converge: <b>{{v(-100 * ajuste, 0)}}%</b><br>do desvio por trimestre"):::numero --> e("Custo cai, firmas<br>voltam a contratar"):::teoria')
+```
 
 ::: {.callout-tip title="Cadeia lógica" icon=false}
 **Se o desemprego sobe de 5% para 10%** → há mais gente disputando cada vaga, e a ameaça de greve pesa menos → sindicatos e trabalhadores moderam as pretensões → o salário real de equilíbrio cai `r v(-100 * th["UR"] * log(2), 1)`% → o salário observado fica acima do novo equilíbrio → ele converge, `r v(-100 * ajuste, 0)`% do desvio por trimestre → [o custo do trabalho cai, as firmas voltam a contratar e a pressão sobre os preços cede].
@@ -232,6 +255,15 @@ A literatura é dividida sobre esse coeficiente, e isso também é parte da leit
 Há um argumento teórico para que ele seja zero no longo prazo (se a renda fora do emprego sofre os mesmos impostos e preços, a cunha não altera a barganha), e há estudos comparativos que encontram repasse parcial e muito variável entre países.
 Na alternativa do BIC, a estimativa é `r v(thb["Wedge"])` e nenhuma das duas hipóteses polares é rejeitada: os dados não escolhem entre "o trabalhador absorve" e "a firma paga".
 
+```{r}
+#| label: diag-cunha
+#| results: asis
+mermaid('flowchart TB
+  a("Custo de vida ou imposto<br>de renda sobem 1%"):::gatilho --> b("Poder de compra do salário cai 1%<br>(Wedge cai 1%)") --> q("O trabalhador consegue reposição?"):::neutro
+  q -->|"coeficiente 0:<br>absorve"| n1("Custo da firma<br>não muda") --> n2("Desemprego de<br>equilíbrio igual"):::teoria
+  q -->|"estimado: <b>{{v(th["Wedge"])}}</b><br>resiste"| s1("Salário-produto sobe:<br><b>{{v(-impacto["Wedge", "Estimate"])}}%</b> no trimestre,<br><b>{{v(-th["Wedge"])}}%</b> no longo prazo"):::numero --> s2("Custo real do<br>trabalho sobe"):::ruim --> s3("Desemprego de<br>equilíbrio maior"):::teoria')
+```
+
 ::: {.callout-tip title="Cadeia lógica" icon=false}
 **Se o custo de vida sobe 1% em relação ao preço do que o país produz** (petróleo, câmbio, imposto indireto) → o poder de compra do salário cai 1%, e a cunha cai 1% → os trabalhadores pedem reposição → no trimestre o salário-produto sobe `r v(-impacto["Wedge", "Estimate"])`% → ao longo das rodadas de negociação sobe `r v(-th["Wedge"])`% → o trabalhador recupera quase todo o poder de compra, e quem paga é a firma → o custo real do trabalho sobe → [a firma contrata menos ou repassa a preços → o desemprego sobe até conter as pretensões → o desemprego de equilíbrio fica maior].
 
@@ -254,6 +286,13 @@ O coeficiente mede o que aconteceu com os salários quando os sindicatos se fort
 Usá-lo para dizer quanto do comportamento salarial pós-1980 se deve à perda de poder sindical seria extrapolar.
 
 No BIC o coeficiente cai para a metade (`r v(thb["Union"])`), o que confirma que é o menos firmemente estimado dos quatro.
+
+```{r}
+#| label: diag-union
+#| results: asis
+mermaid('flowchart LR
+  a("Sindicalização<br>sobe 1%"):::gatilho --> b("Mais poder<br>de barganha") --> c("Salário de equilíbrio<br>sobe <b>{{v(th["Union"], 1)}}%</b>"):::numero --> d("Custo sobe sem ganho<br>de produtividade"):::ruim --> e("Desemprego de<br>equilíbrio maior"):::teoria')
+```
 
 ::: {.callout-tip title="Cadeia lógica" icon=false}
 **Se a sindicalização sobe 1%** → o poder de barganha dos trabalhadores aumenta → a curva de fixação de salários se desloca para cima → o salário real de equilíbrio sobe `r v(th["Union"], 1)`% → o custo do trabalho sobe sem que a produtividade tenha mudado → [as firmas contratam menos → o desemprego de equilíbrio sobe → a parcela dos salários na renda fica maior para quem continua empregado].
@@ -411,6 +450,13 @@ Cada coeficiente entra nessa conta com um papel.
 Era para isso que o Tesouro britânico mantinha a equação: projetar salários, e por eles inflação e desemprego, sob diferentes hipóteses de impostos e de produtividade.
 E é para isso que a discussão sobre o tamanho do coeficiente da cunha tinha importância prática: com a estimativa do Tesouro, um aumento de imposto sobre o trabalho custava metade, em pressão salarial, do que custa com a de PSS.
 
+```{r}
+#| label: diag-petroleo
+#| results: asis
+mermaid('flowchart LR
+  a("Choque do petróleo:<br>custo de vida sobe"):::gatilho --> c("Trabalhadores resistem:<br>coeficiente <b>{{v(th["Wedge"])}}</b>"):::numero --> d("Salário-produto sobe,<br>emprego cai"):::teoria --> f("Desemprego contém pouco<br>o salário: <b>{{v(th["UR"])}}</b>"):::numero --> g("Desemprego alto<br>por muito tempo"):::ruim')
+```
+
 ::: {.callout-tip title="As cadeias da Parte A, de ponta a ponta" icon=false}
 **Choque do petróleo** (custo de vida sobe) → a cunha cai → os trabalhadores resistem à perda (`r v(th["Wedge"])`) → o salário-produto sobe → [custo maior, emprego menor] → o desemprego sobe → com elasticidade de apenas `r v(th["UR"])`, é preciso muito desemprego para conter o salário → desemprego alto por muito tempo. É a leitura dos anos 1970 e 1980 que a equação sustenta.
 
@@ -562,6 +608,17 @@ Há uma coincidência que vale notar.
 Na Parte A, o teste das equações marginais não encontrou reação do desemprego ao desequilíbrio do salário; no sistema canadense, tampouco.
 Em nenhum dos dois países o salário real fora do lugar aparece como causa direta de desemprego.
 
+```{r}
+#| label: diag-alpha
+#| results: asis
+mermaid('flowchart LR
+  a("Salário real 1% acima<br>do equilíbrio"):::gatilho --> b("Salário cai <b>{{v(-alfa["rw", 1])}}%</b><br>no trimestre seguinte"):::numero
+  a --> c("Emprego cai <b>{{v(-alfa["e", 1], 3)}}%</b>"):::numero
+  a --> d("Produtividade e desemprego<br>não reagem")
+  b --> e("Metade do desvio some<br>em uns <b>{{v(meia_rw, 0)}}</b> trimestres"):::neutro
+  c --> e')
+```
+
 ::: {.callout-tip title="Cadeia lógica" icon=false}
 **Se o salário real está 1% acima do equilíbrio** → no trimestre seguinte o salário cai `r v(-alfa["rw", 1])`% → o emprego cai `r v(-alfa["e", 1], 3)`% (trabalho caro, menos contratação) → produtividade e desemprego não reagem → metade do desvio some em cerca de `r v(meia_rw, 0)` trimestres → o equilíbrio é restabelecido sobretudo por preço (o salário), e pouco por quantidade (o emprego).
 :::
@@ -644,6 +701,14 @@ Aqui o desemprego cai, e o intervalo de 95% exclui o zero entre os trimestres `r
 No VAR em nível todas as respostas voltam a zero, porque o modelo estimado é estável; no VECM, que impõe as raízes unitárias, o choque de emprego tem efeito permanente sobre o desemprego.
 A pergunta "há histerese?" é respondida pela escolha da forma reduzida antes de ser respondida pelos dados.
 É o motivo de essa decisão (D-B3.1) pesar mais que qualquer outra na Parte B.
+
+```{r}
+#| label: diag-irf
+#| results: asis
+mermaid('flowchart LR
+  a("Choque de demanda por trabalho:<br>emprego +{{v(dp[["e"]])}}%"):::gatilho --> a1("Desemprego cai <b>{{v(-Ue[1])}}</b><br>ponto no trimestre"):::numero --> a2("Chega a <b>{{v(-min(Ue))}}</b> ponto<br>em {{which.min(Ue) - 1}} trimestres"):::numero --> a3("Indistinto de zero<br>depois do trimestre {{max(sig("e"))}}"):::neutro
+  b("Choque de tecnologia:<br>produtividade +{{v(dp[["prod"]])}}%"):::gatilho --> b1("Desemprego não se move<br>no trimestre"):::numero --> b2("Cai aos poucos: <b>{{v(Up[which.max(abs(Up))])}}</b><br>ponto no trimestre {{which.max(abs(Up)) - 1}}"):::numero --> b3("Depois se<br>dissipa"):::neutro')
+```
 
 ::: {.callout-tip title="Cadeia lógica" icon=false}
 **Choque de demanda por trabalho** (emprego `r v(dp[["e"]])`% acima do previsto) → no trimestre o desemprego cai `r v(-Ue[1])` ponto → contratar leva tempo, e o efeito cresce → em `r which.min(Ue) - 1` trimestres chega a `r v(-min(Ue))` ponto → depois do trimestre `r max(sig("e"))` já não se distingue de zero → no VAR em nível o efeito some; no VECM, parte dele fica para sempre.

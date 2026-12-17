@@ -67,3 +67,10 @@ IDs: LST02 (lista), PSS (Pesaran, Shin e Smith, 2001), PFAFF (Pfaff, 2008), MAT 
 | B.3-B.5 | SVEC do Canadá (aplicação original) | PFAFF p.151-160 |
 
 Este mapa é ponto de partida: ao abrir uma questão, confirme as páginas com `buscar_material.R` e acrescente o que faltar.
+
+## Cunha, do zero (caderno A0b)
+
+| Fonte | O que se usa |
+|---|---|
+| OCDE (2026), *Taxing Wages 2026* | Definição da cunha como proporção do custo do trabalho; média da OCDE e valor do Reino Unido em 2025. |
+| PSS p.20, p.25 | Definição de `Wedge`; comparação com a estimativa do Tesouro. |

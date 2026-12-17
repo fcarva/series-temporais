@@ -1,0 +1,276 @@
+---
+title: "A cunha fiscal, do zero"
+subtitle: "Lista 02 · Parte A · o que é, de onde vem a palavra, onde ela aparece no mundo real e na equação"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo)
+
+v  <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+rs <- function(x) paste0("R$ ", formatC(round(x), format = "d", big.mark = "."))   # valores em reais
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+O caderno A0 trata a cunha com a notação do artigo.
+Este começa antes: sem macroeconomia, com um contracheque.
+A ideia é chegar à variável `Wedge` da lista sabendo o que ela mede, por que tem o sinal que tem e o que o coeficiente dela responde.
+
+Os valores em reais são inventados e redondos, só para fazer conta.
+Os números da equação são os estimados nos cadernos A.2 e A.4, na especificação de Pesaran, Shin e Smith (2001), doravante PSS.
+Nada aqui fecha decisão.
+:::
+
+## A palavra {#sec-palavra}
+
+Cunha é a peça em forma de V que se enfia entre duas coisas para afastá-las: o calço de porta, a peça de rachar lenha.
+Em inglês é *wedge*, e a expressão é *tax wedge*.
+
+A imagem é essa mesma.
+Há dois números que, sem imposto, seriam um só: **quanto a firma paga** por um trabalhador e **quanto o trabalhador recebe**.
+O imposto entra no meio e afasta os dois.
+A cunha é o tamanho desse afastamento.
+
+Em uma frase: **a cunha é a diferença entre o que o trabalho custa para quem contrata e o que ele rende para quem trabalha.**
+
+## O contracheque {#sec-contracheque}
+
+```{r}
+#| label: exemplo
+custo    <- 5000    # o que a firma desembolsa por mês com o trabalhador
+encargo  <- 0.25    # encargos pagos pela firma, sobre o salário bruto
+desconto <- 0.15    # imposto e contribuição descontados do trabalhador, sobre o bruto
+
+bruto   <- custo / (1 + encargo)
+liquido <- bruto * (1 - desconto)
+cunha   <- 1 - liquido / custo
+```
+
+Uma firma decide contratar alguém.
+Três números aparecem, e só um deles está na carteira de trabalho.
+
+```{r}
+#| label: fig-caminho
+#| results: asis
+mermaid('flowchart LR
+  F("Firma desembolsa<br><b>{{rs(custo)}}</b>"):::gatilho -->|"encargos da firma<br>− {{rs(custo - bruto)}}"| B("Salário bruto<br><b>{{rs(bruto)}}</b>")
+  B -->|"descontos do trabalhador<br>− {{rs(bruto - liquido)}}"| L("Salário líquido<br><b>{{rs(liquido)}}</b>"):::bom
+  F -.-> G(["Governo: {{rs(custo - liquido)}}<br>é a cunha"]):::neutro
+  B -.-> G')
+```
+
+- **Custo para a firma:** `r rs(custo)`. É o salário bruto mais o que a firma recolhe por conta própria (no Brasil, a contribuição patronal ao INSS e o FGTS, entre outros).
+- **Salário bruto:** `r rs(bruto)`. É o número do contrato.
+- **Salário líquido:** `r rs(liquido)`. É o que cai na conta, depois do desconto do INSS do empregado e do imposto de renda.
+
+A firma decide se contrata olhando para o primeiro número.
+O trabalhador decide se aceita olhando para o último.
+Entre os dois há `r rs(custo - liquido)`, ou `r v(100 * cunha, 0)`% do custo total: essa é a cunha.
+
+Não é um número exótico.
+A OCDE publica essa conta todo ano para os países-membros, com exatamente essa definição: impostos e contribuições sobre o trabalho, como proporção do custo total para o empregador.
+Em 2025, para um trabalhador solteiro com salário médio, a média da OCDE foi de 35,1%, e a do Reino Unido, 32,4% (OCDE, 2026).
+
+::: {.callout-note title="Onde você já viu isso"}
+- **"Um funcionário custa quase o dobro do salário."** A frase de todo empresário é uma queixa sobre a cunha.
+- **Desoneração da folha.** A política brasileira de trocar a contribuição patronal sobre a folha por uma alíquota sobre o faturamento, iniciada em 2011, é uma redução da cunha. O debate sobre ela (gerou emprego, virou salário ou virou lucro?) é o debate sobre o coeficiente que a lista estima.
+- **Pejotização.** Contratar como pessoa jurídica em vez de carteira assinada é, em boa parte, um jeito de firma e trabalhador dividirem entre si a cunha que deixam de pagar.
+:::
+
+## A segunda cunha: dois preços {#sec-precos}
+
+Até aqui a cunha é só imposto.
+Há um segundo pedaço, que não tem imposto nenhum, e é ele que faz a palavra "fiscal" ficar estreita demais.
+
+Salário em reais não quer dizer nada sozinho; cada lado o compara com um preço.
+
+- A firma compara o salário com o preço **do que ela vende**. Uma fábrica de calçados quer saber quantos pares precisa vender para pagar um funcionário. Esse é o *salário-produto*.
+- O trabalhador compara o salário com o preço **do que ele compra**: aluguel, comida, gasolina, muita coisa importada. Esse é o *salário-consumo*.
+
+```{r}
+#| label: fig-precos
+#| results: asis
+mermaid('flowchart TB
+  W("O mesmo salário em reais")
+  P("Petróleo ou dólar sobem"):::gatilho
+  W --> F("Firma divide pelo preço<br>do que ela <b>vende</b>") --> SP("Salário-produto:<br>quanto o trabalho custa"):::numero
+  W --> T("Trabalhador divide pelo<br>preço do que ele <b>compra</b>") --> SC("Salário-consumo:<br>quanto o salário compra"):::numero
+  P -->|"a cesta de consumo<br>fica mais cara"| T
+  SC --> R("O salário compra menos<br>e custa o mesmo para a firma"):::ruim')
+```
+
+Enquanto os dois preços andam juntos, tanto faz.
+Quando se separam, abre-se uma cunha sem que o governo tenha feito nada.
+
+O caso clássico é o do Reino Unido nos anos 1970, que é o período da lista.
+O petróleo quadruplicou de preço em 1973-74.
+O custo de vida do trabalhador britânico subiu muito mais do que o preço do que as firmas britânicas vendiam.
+O mesmo salário passou a comprar menos, sem que tivesse ficado mais barato para a firma.
+É como um imposto, só que quem arrecada é o exportador de petróleo.
+
+A cunha da lista soma os dois pedaços: o tributário (encargos e imposto de renda) e o de preços (custo de vida em relação ao preço do produto).
+
+## A pergunta que importa: quem paga {#sec-quem}
+
+A cunha existir não é o problema econômico.
+O problema é o que acontece quando ela **aumenta**.
+
+```{r}
+#| label: quem-paga
+desconto_novo <- desconto + 100 / bruto            # o imposto do trabalhador sobe R$ 100
+liquido_absorve <- bruto * (1 - desconto_novo)
+bruto_resiste   <- liquido / (1 - desconto_novo)   # bruto que devolve o líquido de antes
+custo_resiste   <- bruto_resiste * (1 + encargo)
+```
+
+Suponha que o imposto de renda suba e tire `r rs(100)` do líquido.
+Há duas histórias extremas, e a economia real fica em algum ponto entre elas.
+
+```{r}
+#| label: fig-quem
+#| results: asis
+mermaid('flowchart TB
+  T("Imposto do trabalhador sobe:<br>− {{rs(100)}} no líquido"):::gatilho --> Q("O trabalhador consegue<br>reposição no salário?"):::neutro
+  Q -->|"não: absorve"| A1("Líquido cai para {{rs(liquido_absorve)}}") --> A2("Custo da firma igual:<br>{{rs(custo)}}") --> A3("Emprego não muda.<br>Quem paga: o trabalhador"):::bom
+  Q -->|"sim: resiste"| R1("Bruto sobe para {{rs(bruto_resiste)}}<br>e o líquido volta a {{rs(liquido)}}") --> R2("Custo da firma sobe para<br>{{rs(custo_resiste)}}"):::ruim --> R3("Firma contrata menos<br>ou repassa aos preços"):::teoria --> R4("Desemprego maior.<br>Quem paga: a firma, e depois<br>quem fica sem emprego"):::ruim')
+```
+
+**O trabalhador absorve.**
+O líquido cai para `r rs(liquido_absorve)` e fica por isso mesmo.
+O custo da firma não se mexe, ela não tem motivo para demitir, e o imposto é só uma transferência do trabalhador para o governo.
+
+**O trabalhador resiste.**
+Na negociação seguinte, o sindicato pede reposição.
+O bruto sobe para `r rs(bruto_resiste)`, o líquido volta ao que era, e o custo para a firma vai a `r rs(custo_resiste)`, `r v(100 * (custo_resiste / custo - 1), 1)`% a mais.
+A produtividade não mudou, então a firma está pagando mais pelo mesmo trabalho.
+Ela contrata menos ou sobe os preços, e o ajuste termina em desemprego.
+A literatura chama isso de *resistência salarial*.
+
+A mesma bifurcação vale para o petróleo: o trabalhador engole a perda de poder de compra, ou pede reposição e a conta vai para a firma.
+
+É por isso que a cunha está na equação de salários.
+Saber em qual das duas histórias o país está decide se um aumento de imposto sobre o trabalho, ou um choque externo de preços, custa empregos.
+E isso se resume a um número: quanto do aumento da cunha vai parar no salário que a firma paga.
+Esse número é o coeficiente de `Wedge`.
+
+## Da história à variável da lista {#sec-variavel}
+
+```{r}
+#| label: modelo
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+
+ardl_pss <- ardl(w ~ Prod + UR + Wedge + Union | D7475 + D7579, data = pss,
+                 order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+longo_prazo <- multipliers(ardl_pss)
+theta_cunha <- longo_prazo$Estimate[longo_prazo$Term == "Wedge"]
+
+queda_imposto <- log((1 - desconto_novo) / (1 - desconto))   # variação de ln(1 - TD) no exemplo
+```
+
+O banco `PSS2001` traz as duas pontas da história.
+
+- `w` é o logaritmo do **salário-produto**: o salário dividido pelo preço do que o país produz. É o lado da firma.
+- `Wedge` junta os três afastadores em um número só (PSS p.20):
+
+$$
+Wedge_t = \underbrace{\ln(1 + TE_t)}_{\text{encargos da firma}} + \underbrace{\ln(1 - TD_t)}_{\text{o que sobra do imposto direto}} - \underbrace{\ln(RPIX_t / PY_t)}_{\text{custo de vida sobre preço do produto}} .
+$$
+
+Somando as duas, $w + Wedge$ é o salário visto pelo trabalhador: descontado o imposto e medido em poder de compra.
+
+::: {.callout-warning title="O sinal engana"}
+Pelo nome, espera-se que `Wedge` suba quando a mordida aumenta.
+Para os dois componentes que pesam sobre o trabalhador, é o contrário: a variável mede o que **sobra**, e não o que é tirado.
+
+| O que acontece | `Wedge` | Quem sente primeiro |
+|---|---|---|
+| imposto de renda sobe | cai | trabalhador |
+| custo de vida sobe mais que o preço do produto | cai | trabalhador |
+| encargo patronal sobe | sobe | firma |
+
+No exemplo do contracheque, o imposto que tira `r rs(100)` do líquido faz `Wedge` cair `r v(-100 * queda_imposto, 1)`%.
+:::
+
+```{r}
+#| label: fig-serie
+#| fig-cap: "A variável Wedge, 1970T1 a 1997T4. As faixas marcam os dois choques do petróleo (1973-74 e 1979-80). Quanto mais baixa a linha, menos do salário-produto chega ao trabalhador como poder de compra."
+#| fig-height: 3.8
+plot(pss[, "Wedge"], col = 1, xlab = "", ylab = "Wedge (log)")
+rect(c(1973.75, 1979), par("usr")[3], c(1975, 1980.75), par("usr")[4], col = adjustcolor(pastel[["laranja"]], 0.15), border = NA)
+```
+
+```{r}
+#| label: serie-numeros
+cunha_serie <- pss[, "Wedge"]
+queda_70 <- 100 * (as.numeric(window(cunha_serie, c(1977, 2), c(1977, 2))) - as.numeric(window(cunha_serie, c(1972, 2), c(1972, 2))))
+```
+
+Entre o segundo trimestre de 1972 e o de 1977, a variável caiu `r v(-queda_70, 0)`%: é o tamanho do aperto sobre o trabalhador britânico naqueles cinco anos, somando imposto e custo de vida.
+Só as variações têm leitura; o nível depende do ano-base dos índices de preços.
+
+## O que o coeficiente responde {#sec-coeficiente}
+
+A equação de longo prazo diz quanto o salário-produto muda quando `Wedge` muda 1% e o resto fica parado.
+Os dois casos extremos da @sec-quem viram dois valores do coeficiente:
+
+| Coeficiente de `Wedge` | História | Quem paga um aumento de imposto de renda |
+|---|---|---|
+| $0$ | o trabalhador absorve | o trabalhador |
+| $-1$ | resistência salarial plena | a firma, e depois o emprego |
+
+O sinal negativo vem da convenção: `Wedge` cai quando a mordida aumenta, e com resistência o salário-produto **sobe**.
+
+O estimado é `r v(theta_cunha)`.
+No exemplo, a queda de `r v(-100 * queda_imposto, 1)`% em `Wedge` levaria o salário-produto a subir `r v(100 * theta_cunha * queda_imposto, 1)`% no longo prazo, quase os `r v(100 * (custo_resiste / custo - 1), 1)`% da história de resistência plena.
+O Reino Unido de 1972 a 1997, por essa estimativa, estava muito perto do ramo de baixo do diagrama.
+
+```{r}
+#| label: fig-cadeia
+#| results: asis
+mermaid('flowchart LR
+  A("Mordida aumenta 1%<br>(imposto ou custo de vida)"):::gatilho --> B("Wedge cai 1%") --> C("Salário-produto sobe<br><b>{{v(-theta_cunha)}}%</b>"):::numero --> D("Custo real do<br>trabalho sobe"):::ruim --> E("Menos contratação,<br>mais desemprego"):::teoria')
+```
+
+A caixa azul é o que a equação mede.
+A tracejada é o passo seguinte, que a teoria afirma e a equação de salários, sozinha, não estima.
+
+Duas ressalvas, que os outros cadernos detalham:
+
+- com as defasagens escolhidas pelo BIC, o coeficiente cai para perto de $-0{,}56$ e os dados já não separam "absorve" de "resiste" (caderno A.4);
+- parte da cunha são preços, e preços reagem a salários; o teste da A.5 indica que `Wedge` não é só uma força externa (caderno A.5).
+
+## Para conferir o entendimento {#sec-conferir}
+
+Três perguntas rápidas.
+Responda antes de abrir.
+
+::: {.callout-tip title="1. O dólar sobe 20% e a gasolina encarece. O governo não mexeu em imposto nenhum. A cunha mudou?" collapse="true" icon=false}
+Mudou.
+O custo de vida subiu mais que o preço do que as firmas do país vendem, então o mesmo salário-produto compra menos.
+É a cunha de preços.
+Na variável da lista, `Wedge` cai.
+:::
+
+::: {.callout-tip title="2. O coeficiente de Wedge é −1. O governo sobe o imposto de renda. O salário líquido do trabalhador cai?" collapse="true" icon=false}
+No longo prazo, não.
+Com coeficiente $-1$, o salário-produto sobe na mesma proporção em que `Wedge` cai, e o poder de compra líquido volta ao que era.
+Quem paga é a firma, pelo custo do trabalho mais alto, e em seguida quem perde o emprego.
+:::
+
+::: {.callout-tip title="3. Por que um ministro da Fazenda se interessaria por esse coeficiente?" collapse="true" icon=false}
+Porque ele diz se tributar o trabalho custa empregos.
+Com coeficiente zero, o imposto arrecada e o emprego não sente.
+Com $-1$, o imposto vira custo para a firma e o ajuste se dá por desemprego.
+PSS obtêm quase o dobro da estimativa que o Tesouro britânico usava (PSS p.25): pelo número deles, o mesmo aumento de imposto pressiona os salários duas vezes mais.
+:::
+
+## Referências {#sec-refs}
+
+- OCDE (2026). *Taxing Wages 2026*. Paris: OECD Publishing. Definição da cunha e os valores de 2025.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326. Definição de `Wedge` na p.20; comparação com o Tesouro na p.25.
+- Layard, R., Nickell, S. e Jackman, R. (1991). *Unemployment: Macroeconomic Performance and the Labour Market*. Oxford University Press. A resistência salarial e os dois salários.
