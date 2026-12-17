@@ -60,6 +60,7 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `B4_impulso_resposta.qmd` | Questão B.4: respostas estruturais com *bootstrap*; VAR em nível e VECM. |
 | `B5_fevd_ordenacao.qmd` | Questão B.5: decomposição da variância e ordenações alternativas. |
 | `C1_caminhos.qmd` | Caderno de estudo: o que AIC ou BIC (Parte A) e VAR em nível, VECM ou VAR em diferenças (Parte B) mudam na teoria, nas estimativas e na previsão fora da amostra. |
+| `C2_leitura_dos_resultados.qmd` | Documento narrativo, com o código oculto: o que cada coeficiente diz, em que equação mora, em que unidade está e para que serve, nas duas partes, com frases-modelo para a resposta discursiva. |
 | `montar_pdf.js` | Junta os cadernos renderizados em `lista02_cadernos.pdf` (`node montar_pdf.js`). |
 | `lista02_cadernos.pdf` | Os cadernos em um único PDF, para leitura. |
 

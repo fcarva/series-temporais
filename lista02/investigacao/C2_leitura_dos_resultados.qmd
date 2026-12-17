@@ -1,0 +1,676 @@
+---
+title: "A leitura dos resultados, por extenso"
+subtitle: "Lista 02 · o que cada coeficiente diz, em que equação ele mora e para que serve sabê-lo"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo); library(dynlm); library(lmtest); library(car); library(vars)
+
+# números no texto: vírgula decimal
+v   <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+pv  <- function(p) if (p < 0.001) "menor que 0,001" else formatC(p, format = "f", digits = 3, decimal.mark = ",")
+vm  <- function(x, d = 2) gsub(",", "{,}", v(x, d))                    # dentro de fórmulas
+vms <- function(x, d = 2) gsub(",", "{,}", formatC(x, format = "f", digits = d, decimal.mark = ",", flag = "+"))
+```
+
+::: {.callout-important title="Como ler este documento"}
+Os outros cadernos mostram como se chega a cada número.
+Este diz o que o número significa.
+O código fica oculto; todo valor do texto é calculado na hora, com as mesmas chamadas dos cadernos A.2 a A.5 e B.1 a B.5.
+
+Nada aqui fecha decisão.
+Para ter o que ler, o texto segue uma especificação de referência em cada parte, e avisa onde a leitura mudaria com outra:
+
+- **Parte A:** a de Pesaran, Shin e Smith (2001), doravante PSS: ARDL(6, 0, 5, 4, 5), escolhido por AIC, caso III. A alternativa do BIC, ARDL(4, 0, 0, 4, 2), aparece ao lado.
+- **Parte B:** o roteiro dos scripts de aula: $K = 3$, tendência restrita, $r = 1$, VAR(3) em nível para o SVAR.
+:::
+
+## Antes dos números: três perguntas que todo coeficiente responde {#sec-tres}
+
+Um coeficiente estimado só tem leitura quando se sabe três coisas sobre ele.
+
+**Em que equação ele mora.**
+O mesmo par de variáveis pode aparecer em uma relação de equilíbrio, em uma equação de ajuste ou em uma resposta a choque, e o número quer dizer coisas diferentes em cada uma.
+O $-0{,}10$ do desemprego na equação de salários britânica é uma inclinação de longo prazo; o $-0{,}60$ do emprego sobre o desemprego canadense é uma reação dentro do trimestre.
+
+**Em que unidade ele está.**
+No banco britânico tudo está em logaritmo, inclusive a taxa de desemprego: os coeficientes de longo prazo são elasticidades.
+No canadense, produtividade, emprego e salário estão em 100 vezes o logaritmo e o desemprego em pontos percentuais: o coeficiente do desemprego é uma semielasticidade, e uma unidade nas outras é 1%.
+
+**O que se mantém constante.**
+Um coeficiente de longo prazo responde a "onde o salário vai parar se o regressor mudar de forma permanente e os demais ficarem onde estão".
+Uma resposta ao impulso responde a "o que acontece com o sistema inteiro, tudo reagindo, depois de um choque isolado".
+A primeira é uma derivada parcial; a segunda, uma derivada total ao longo do tempo.
+
+O resto do documento aplica essas três perguntas, equação por equação.
+
+# Parte A: a equação de salários do Reino Unido
+
+```{r}
+#| label: parte-a
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+eq_salarios <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+regressores <- c("Prod", "UR", "Wedge", "Union")
+
+ardl_aic <- ardl(eq_salarios, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+ardl_bic <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+
+lr <- lapply(list(aic = ardl_aic, bic = ardl_bic), function(m) {
+  x <- multipliers(m, type = "lr"); rownames(x) <- c("const", regressores); x })
+th  <- lr$aic[, "Estimate"]; names(th) <- rownames(lr$aic)
+thb <- lr$bic[, "Estimate"]; names(thb) <- rownames(lr$bic)
+ep  <- setNames(lr$aic[, "Std. Error"], rownames(lr$aic))
+
+bf <- lapply(list(aic = ardl_aic, bic = ardl_bic), function(m) bounds_f_test(m, case = 3, alpha = 0.05)$tab)
+bt <- lapply(list(aic = ardl_aic, bic = ardl_bic), function(m) bounds_t_test(m, case = 3, alpha = 0.05)$tab)
+
+ec <- lapply(list(aic = ardl_aic, bic = ardl_bic), function(m) coef(summary(recm(m, case = 3))))
+ajuste  <- ec$aic["ect", "Estimate"]; ajusteb <- ec$bic["ect", "Estimate"]
+meia    <- log(0.5) / log(1 + ajuste); meiab <- log(0.5) / log(1 + ajusteb)
+impacto <- multipliers(ardl_aic, type = "sr"); rownames(impacto) <- c("const", regressores)
+
+# testes das elasticidades polares, pelo erro-padrão do método delta
+gl   <- df.residual(ardl_aic)
+p_prod1  <- 2 * pt(-abs((th["Prod"] - 1) / ep["Prod"]), gl)
+p_wedge1 <- 2 * pt(-abs((th["Wedge"] + 1) / ep["Wedge"]), gl)
+```
+
+## A equação, e onde mora cada coisa {#sec-equacao}
+
+A teoria de barganha diz que, no longo prazo, o salário real que firmas e sindicatos conseguem sustentar depende de quatro coisas: o que o trabalho produz, o quanto o desemprego disciplina as demandas, a distância entre o que a firma paga e o que o trabalhador leva para casa, e a força de quem negocia.
+Em símbolos,
+
+$$
+w_t = \theta_0 + \theta_1 \, Prod_t + \theta_2 \, UR_t + \theta_3 \, Wedge_t + \theta_4 \, Union_t + v_t ,
+$$
+
+com tudo em logaritmo e $v_t$ medindo o quanto o salário de hoje está fora desse equilíbrio.
+É a equação (29) de PSS, herdada do modelo do Tesouro britânico.
+
+Ninguém estima essa equação diretamente, porque o salário não pula para o equilíbrio: há contratos em vigor, rodadas anuais de negociação, políticas de rendas.
+O que se estima é a equação do **movimento** do salário, que traz a de cima embutida:
+
+$$
+\Delta w_t = c + \underbrace{\pi_y \left( w_{t-1} - \theta' q_{t-1} \right)}_{\text{correção do desequilíbrio}} + \underbrace{\sum \gamma_i \, \Delta w_{t-i} + \sum \delta_j' \, \Delta q_{t-j}}_{\text{dinâmica de curto prazo}} + \underbrace{\phi_1 D7475_t + \phi_2 D7579_t}_{\text{políticas de rendas}} + u_t .
+$$
+
+Cada bloco responde a uma pergunta diferente, e os resultados da Parte A se leem nessa ordem.
+
+| Bloco | Pergunta | Onde se responde |
+|---|---|---|
+| $\pi_y$ e os níveis defasados, em conjunto | Existe um salário de equilíbrio que atrai o salário observado? | teste de limites (@sec-existe) |
+| $\theta$ | Como é esse equilíbrio? | coeficientes de longo prazo (@sec-theta) |
+| $\pi_y$ | Com que rapidez se volta a ele? | coeficiente de ajuste (@sec-ajuste) |
+| $\gamma$, $\delta$, $\phi$ | Como é o caminho? | curto prazo e *dummies* (@sec-curto) |
+| o que ficou fora da equação | A equação única basta? | exogeneidade fraca (@sec-exo) |
+
+## Existe um equilíbrio? {#sec-existe}
+
+A primeira pergunta não é sobre o tamanho de nenhum coeficiente.
+É sobre se a frase "salário de equilíbrio" tem conteúdo: se os níveis de salário, produtividade, desemprego, cunha e sindicalização andam amarrados, ou se cada um vaga por conta própria e a regressão entre eles é espúria.
+
+O teste de limites de PSS responde a isso sem exigir que se saiba de antemão se cada regressor é I(0) ou I(1), o que neste banco é uma vantagem real: o desemprego em logaritmo, a cunha e a densidade sindical dão resultados ambíguos nos testes de raiz unitária.
+A hipótese nula é a de que nenhum nível defasado entra na equação do movimento do salário.
+
+Na especificação de PSS, a estatística F é `r v(bf$aic$statistic)`, acima do limite superior de 5% (`r v(bf$aic[["Upper-bound I(1)"]])`), e a estatística *t* do coeficiente de ajuste é `r v(bt$aic$statistic)`, além do limite de `r v(bt$aic[["Upper-bound I(1)"]])`.
+Os dois testes rejeitam a ausência de relação de nível, quaisquer que sejam as ordens de integração dos regressores.
+
+Em linguagem de economista: há um salário real de equilíbrio, condicionado a produtividade, desemprego, cunha e poder sindical, e o salário observado é atraído por ele.
+Os desvios são transitórios.
+É isso que autoriza tudo o que vem depois: sem essa conclusão, os $\theta$ seriam correlações entre tendências, e não parâmetros de uma relação econômica.
+
+Na alternativa do BIC a evidência é mais fraca.
+O F (`r v(bf$bic$statistic)`) ainda passa do limite superior, mas o *t* (`r v(bt$bic$statistic)`) fica entre os dois limites, na zona em que o teste não conclui.
+A existência do equilíbrio é robusta ao F e sensível ao *t*: com menos defasagens, o ajuste estimado é mais lento e mais difícil de distinguir de zero.
+
+## Como é o equilíbrio: os quatro coeficientes de longo prazo {#sec-theta}
+
+```{r}
+#| label: tbl-theta
+#| tbl-cap: "Coeficientes de longo prazo da equação de salários: os publicados por PSS (equação 31) e os dois candidatos estimados aqui. Erros-padrão entre parênteses."
+celula <- function(x) sprintf("%s (%s)", v(x[, "Estimate"], 3), v(x[, "Std. Error"], 3))
+tab <- data.frame(
+  "PSS (2001), eq. 31"       = c("2,701 (0,242)", "1,063 (0,050)", "-0,105 (0,034)", "-0,943 (0,265)", "1,481 (0,311)"),
+  "AIC: ARDL(6, 0, 5, 4, 5)" = celula(lr$aic),
+  "BIC: ARDL(4, 0, 0, 4, 2)" = celula(lr$bic),
+  check.names = FALSE, row.names = c("constante", "Prod", "UR", "Wedge", "Union"))
+knitr::kable(tab, align = "rrr")
+```
+
+A coluna do AIC reproduz o artigo a menos da segunda casa decimal, como na replicação de Natsiopoulos e Tzeremes (2022).
+Com ela, o equilíbrio estimado é
+
+$$
+w = `r vm(th["const"])` + `r vm(th["Prod"])` \, Prod `r vms(th["UR"])` \, UR `r vms(th["Wedge"])` \, Wedge + `r vm(th["Union"])` \, Union .
+$$
+
+Cada $\theta$ é uma elasticidade: diz quantos por cento o salário real de equilíbrio muda quando o regressor muda 1% de forma permanente, com os outros três parados.
+
+### Produtividade: quem fica com os ganhos de eficiência
+
+O coeficiente é `r v(th["Prod"])`, e não se distingue de 1 (p-valor de `r v(p_prod1)` para a hipótese de elasticidade unitária).
+
+A leitura é a de repartição.
+Com elasticidade 1, o salário real cresce no mesmo ritmo da produtividade e a parcela do trabalho na renda não tem tendência: os ganhos de eficiência são divididos na proporção de sempre.
+Com elasticidade menor que 1, a parcela do trabalho cairia sem parar; com maior que 1, subiria até engolir o produto.
+Nenhuma das duas coisas pode durar, e é por isso que a teoria espera 1 e o Tesouro o impunha.
+
+O resultado serve, então, menos como descoberta e mais como certificado: a equação estimada sem restrição devolve o valor que a teoria exige para que ela faça sentido como relação de longo prazo.
+É a primeira coisa que um leitor treinado procura na tabela.
+
+### Desemprego: quanto o mercado disciplina o salário
+
+O coeficiente é `r v(th["UR"])`.
+Como o desemprego está em logaritmo, é uma elasticidade em relação à **taxa**: o que importa é a variação proporcional do desemprego, e não os pontos percentuais.
+Dobrar a taxa, de 5% para 10% por exemplo, reduz o salário real de equilíbrio em cerca de `r v(-100 * th["UR"] * log(2), 1)`%.
+Passar de 10% para 11% reduz em `r v(-100 * th["UR"] * log(1.1), 1)`%.
+
+Dois comentários de economista.
+
+O primeiro é que o número é pequeno, e isso é informação.
+Ele mede a **flexibilidade do salário real**: quanto desemprego é preciso para conter uma dada pressão salarial.
+Um valor baixo significa que o desemprego tem de subir muito para acomodar um choque adverso, e é a peça que transforma choques de oferta em desemprego alto e duradouro.
+A ordem de grandeza é a mesma da "curva de salários" que Blanchflower e Oswald (1994) encontram em microdados de vários países, em torno de $-0{,}1$, o que dá ao número agregado uma âncora independente.
+
+O segundo é que a forma funcional importa.
+Em logaritmo, o efeito marginal de um ponto de desemprego é grande quando a taxa é baixa e pequeno quando é alta: a disciplina que o desemprego exerce se esgota.
+É a versão, dentro da equação, do argumento de que desempregados de longa duração pressionam pouco os salários.
+
+Na alternativa do BIC o coeficiente cai para `r v(thb["UR"])` e deixa de ser estatisticamente diferente de zero.
+É o ponto em que a escolha de defasagens mais mexe na economia da equação: sem efeito do desemprego, não há mecanismo que traga o salário de volta quando o mercado afrouxa, e a equação perde o papel de curva de fixação de salários.
+
+### Cunha: quem paga o imposto
+
+O coeficiente é `r v(th["Wedge"])`.
+Para lê-lo é preciso lembrar a convenção da variável: `Wedge` **cai** quando o imposto direto sobe ou quando o custo de vida sobe em relação ao preço do que o país produz, e o salário $w$ é o salário-produto, o custo do trabalho visto pela firma.
+
+Um coeficiente de $-1$ quer dizer **resistência salarial plena**: o que a barganha fixa é o poder de compra líquido, de modo que um aumento de 1% na mordida do imposto de renda vira 1% a mais de salário-produto.
+O trabalhador se protege, a firma paga.
+Um coeficiente de zero quer dizer o contrário: o trabalhador absorve, e o custo da firma não se mexe.
+
+O estimado, `r v(th["Wedge"])`, não se distingue de $-1$ (p-valor de `r v(p_wedge1)`) e se distingue de zero.
+No Reino Unido dessa amostra, o trabalhador conseguia repassar quase integralmente os aumentos de impostos e de custo de vida.
+
+É o coeficiente que tem consequência de política mais direta, e é por isso que PSS o destacam: a estimativa deles é quase o dobro da do Tesouro.
+Se há resistência salarial, um aumento de imposto sobre o trabalho, ou um choque de preços de importação como os do petróleo, eleva o custo real do trabalho, e a única coisa que restabelece o equilíbrio é mais desemprego.
+A conta ilustrativa: se a fixação de preços mantém o salário-produto alinhado à produtividade, uma queda permanente de 1% na cunha tem de ser compensada por uma alta de `r v(th["Wedge"] / th["UR"], 1)`% na taxa de desemprego, por exemplo de 7,0% para `r v(7 * exp(0.01 * th["Wedge"] / th["UR"]), 1)`%.
+A conta usa uma hipótese que está fora da equação estimada (a curva de fixação de preços horizontal) e divide por um coeficiente pequeno e impreciso; vale como ordem de grandeza do argumento, e não como estimativa.
+
+A literatura é dividida sobre esse coeficiente, e isso também é parte da leitura.
+Há um argumento teórico para que ele seja zero no longo prazo (se a renda fora do emprego sofre os mesmos impostos e preços, a cunha não altera a barganha), e há estudos comparativos que encontram repasse parcial e muito variável entre países.
+Na alternativa do BIC, a estimativa é `r v(thb["Wedge"])` e nenhuma das duas hipóteses polares é rejeitada: os dados não escolhem entre "o trabalhador absorve" e "a firma paga".
+
+### Densidade sindical: o poder de barganha
+
+O coeficiente é `r v(th["Union"])`: 1% a mais de trabalhadores sindicalizados está associado a `r v(th["Union"], 1)`% a mais de salário real de equilíbrio, dados produtividade, desemprego e cunha.
+É a medida, dentro do modelo, do quanto o poder de barganha desloca a curva de fixação de salários para cima.
+
+O número é grande, e convém desconfiar dele pelo motivo certo.
+Na amostra, a densidade sobe de 43% para 52% entre 1970 e 1980 e, por construção do banco, fica constante daí em diante.
+Toda a identificação vem dos anos 1970.
+O coeficiente mede o que aconteceu com os salários quando os sindicatos se fortaleceram; ele não viu o que aconteceu quando se enfraqueceram, porque o declínio dos anos 1980 e 1990 não está na série.
+Usá-lo para dizer quanto do comportamento salarial pós-1980 se deve à perda de poder sindical seria extrapolar.
+
+No BIC o coeficiente cai para a metade (`r v(thb["Union"])`), o que confirma que é o menos firmemente estimado dos quatro.
+
+### Os quatro juntos: a equação como uma frase
+
+Impondo as duas elasticidades que os dados não rejeitam, 1 na produtividade e $-1$ na cunha, a equação pode ser reescrita com o lado esquerdo sendo $w - Prod + Wedge$.
+Isso é o logaritmo da **participação dos salários na renda**, líquida de impostos e medida a preços ao consumidor.
+A equação inteira vira uma frase, sugerida a PSS por um parecerista: a participação dos salários cai quando o desemprego sobe e sobe quando os sindicatos se fortalecem.
+
+É a forma mais econômica de dizer o que a Parte A encontra, e mostra para que servem os testes de elasticidade unitária: eles não são um detalhe técnico, são o que permite trocar uma equação de cinco variáveis por uma afirmação sobre distribuição de renda.
+
+```{r}
+#| label: fig-equilibrio
+#| fig-cap: "Em cima: o salário real observado e o salário de equilíbrio implicado pelos coeficientes de longo prazo (especificação de PSS). Embaixo: a diferença entre os dois, que é o termo de correção de erros, centrado na amostra de estimação."
+#| fig-height: 6
+equilibrio <- ts(th["const"] + pss[, regressores] %*% th[regressores], start = c(1970, 1), frequency = 4)
+desvio <- pss[, "w"] - equilibrio
+# centrado na amostra de estimação: com constante irrestrita e dummies, o nível do equilíbrio só é identificado a menos de uma constante
+centro <- mean(window(desvio, start = c(1972, 1)))
+equilibrio <- equilibrio + centro; desvio <- desvio - centro
+par(mfrow = c(2, 1), mar = c(2.5, 4, 2, 1))
+plot(pss[, "w"], col = 1, xlab = "", ylab = "log", main = "Salário real: observado e de equilíbrio", ylim = range(pss[, "w"], equilibrio))
+lines(equilibrio, col = 2, lty = 2)
+legend("bottomright", c("observado", "equilíbrio"), col = 1:2, lty = 1:2, lwd = 2, bty = "n", cex = 0.85)
+plot(100 * desvio, col = 3, xlab = "", ylab = "%", main = "Desvio do equilíbrio"); abline(h = 0, lty = 3)
+```
+
+A @fig-equilibrio é a tradução visual da conclusão do teste de limites.
+O salário observado não coincide com o de equilíbrio em quase nenhum trimestre, mas não se afasta dele para sempre: nos anos 1970, de choques do petróleo e políticas de rendas, os desvios chegam a `r v(100 * max(abs(window(desvio, start = c(1972, 1)))), 0)`% e são revertidos; depois de 1982 ficam bem menores.
+
+## Com que rapidez se volta: o coeficiente de ajuste {#sec-ajuste}
+
+O coeficiente do desvio defasado na equação do movimento é `r v(ajuste, 3)`.
+A leitura literal: a cada trimestre, o salário elimina cerca de `r v(-100 * ajuste, 0)`% da distância que o separava do equilíbrio no trimestre anterior.
+Se nada mais acontecesse, metade de um desvio desapareceria em `r v(meia, 1)` trimestres.
+
+Três coisas a dizer sobre esse número.
+
+**O sinal é o teste.**
+Um coeficiente negativo e significativo é o que faz da relação de longo prazo um equilíbrio, e não só uma média: salário acima do sustentável cai, abaixo sobe.
+É o mesmo coeficiente cuja estatística *t* entra no teste de limites.
+
+**O tamanho é uma afirmação sobre instituições.**
+Um quarto do desvio por trimestre é rápido para um mercado de trabalho com contratos anuais.
+PSS notam que o valor deles ($-0{,}229$) é maior que o do Tesouro ($-0{,}185$) e atribuem a diferença às defasagens mais curtas do modelo oficial.
+A alternativa do BIC, com menos defasagens, repete o padrão: o ajuste cai para `r v(ajusteb, 3)`, e a meia-vida sobe para `r v(meiab, 1)` trimestres.
+Menos dinâmica de curto prazo na equação faz o ajuste parecer mais lento.
+
+**A meia-vida é uma simplificação.**
+Ela supõe que só o termo de correção age.
+Na equação estimada há cinco defasagens da variação do salário, quase todas negativas e significativas, o que produz um retorno em ciclos amortecidos: o salário ultrapassa o equilíbrio e volta.
+PSS descrevem isso pelas raízes complexas da parte autorregressiva.
+
+## O caminho: curto prazo e políticas de rendas {#sec-curto}
+
+Os coeficientes de curto prazo não têm interpretação estrutural um a um, e quem os lê com cuidado olha para três coisas.
+
+**O que acontece no impacto.**
+No trimestre em que a produtividade sobe 1%, o salário sobe `r v(impacto["Prod", "Estimate"])`%; o resto do caminho até `r v(th["Prod"])`% vem nos trimestres seguintes.
+Para a cunha, o repasse no impacto é de `r v(-impacto["Wedge", "Estimate"])` de um total de `r v(-th["Wedge"])`.
+Em ambos os casos, cerca de um quarto a um terço do efeito de longo prazo aparece de imediato, e o restante depende das rodadas de negociação.
+É o retrato de salários nominais rígidos no curto prazo e de salários reais resistentes no longo.
+
+**A inércia.**
+As defasagens da variação do salário entram com sinal negativo.
+Aumentos reais grandes em um trimestre são parcialmente devolvidos nos seguintes, o que é compatível com reajustes concentrados em datas-base e inflação corroendo o salário entre uma e outra.
+
+**As *dummies*.**
+Os coeficientes são `r v(ec$aic["D7475", "Estimate"], 3)` para 1974-1975 e `r v(ec$aic["D7579", "Estimate"], 3)` para 1975-1979, ambos positivos e significativos.
+Durante esses períodos o salário real cresceu, por trimestre, `r v(100 * ec$aic["D7475", "Estimate"], 1)`% e `r v(100 * ec$aic["D7579", "Estimate"], 1)`% a mais do que os fundamentos e a dinâmica da equação explicam.
+O primeiro período é o da explosão salarial que se seguiu ao fim dos controles de preços e salários.
+O segundo é o do Contrato Social, que era um acordo de **moderação**, e o sinal positivo pede cuidado: a *dummy* mede o que a equação não explica naqueles anos, e não o efeito da política em relação a um mundo sem ela.
+A função das duas é impedir que episódios de política, e não de mercado, contaminem a estimativa dos parâmetros de equilíbrio; a leitura é a de um deslocamento temporário da curva de salários, e não de um efeito permanente.
+
+## O que sustenta tudo: os regressores não reagem ao desequilíbrio {#sec-exo}
+
+```{r}
+#| label: exogeneidade
+ect <- ts(pss[, "w"] - pss[, regressores] %*% th[regressores], start = c(1970, 1), frequency = 4)
+base <- ts.union(pss, ect = ect)
+colnames(base) <- c(colnames(pss), "ect")
+variaveis <- c("w", regressores)
+marginal <- function(x, k = 3) {
+  dinamica <- paste(sprintf("L(d(%s), 1:%d)", variaveis, k), collapse = " + ")
+  m <- dynlm(as.formula(sprintf("d(%s) ~ L(ect, 1) + %s + D7475 + D7579", x, dinamica)), data = base, start = c(1972, 1))
+  coeftest(m)[2, c(1, 3, 4)]
+}
+exo <- t(sapply(regressores, marginal))
+reagem <- rownames(exo)[exo[, 3] < 0.05]
+```
+
+A equação única só entrega os parâmetros de longo prazo corretos se o desequilíbrio do salário for corrigido pelo salário, e não pelos regressores.
+É a hipótese que PSS chamam de variáveis forçantes de longo prazo, e que a lista pede para testar na A.5.
+
+O teste é simples de ler: estima-se a equação do movimento de cada regressor e pergunta-se se o desvio do salário, defasado, entra nela.
+
+```{r}
+#| label: tbl-exo
+#| tbl-cap: "Reação de cada regressor ao desvio do salário em relação ao equilíbrio (equações marginais com três defasagens, especificação de PSS)."
+knitr::kable(data.frame("coeficiente do desvio" = v(exo[, 1], 3), t = v(exo[, 2]), "p-valor" = v(exo[, 3], 3),
+                        check.names = FALSE, row.names = regressores), align = "rrr")
+```
+
+`r if (length(reagem)) paste0("A 5%, o desvio é significativo na equação de: ", paste(reagem, collapse = ", "), ".") else "A 5%, o desvio não é significativo em nenhuma das quatro equações."`
+
+A leitura econômica é o que importa, e ela é diferente para cada regressor.
+
+**O desemprego não reage.**
+É o resultado mais relevante e o menos óbvio: salário real acima do equilíbrio não é seguido de desemprego maior.
+No modelo de barganha é o desemprego que se move para reconciliar as pretensões de firmas e trabalhadores, mas isso acontece pelo sistema inteiro (preços, demanda, política econômica), e não como reação direta e rápida ao desalinhamento do salário.
+Para a equação única, é a boa notícia: o coeficiente do desemprego pode ser lido como inclinação da curva de salários, sem mistura com uma demanda por trabalho.
+
+**A cunha reage**, e com sinal negativo: salário acima do equilíbrio é seguido de queda da cunha.
+A cunha tem um componente que não é de política: a razão entre os preços ao consumidor e o preço do produto.
+Quando o custo do trabalho está alto, as firmas repassam a preços, e os preços relativos se mexem.
+A cunha, portanto, não é só uma força externa que desloca a curva de salários; em parte, ela responde ao salário.
+No caderno A.5 essa rejeição aparece em todas as variantes do teste.
+
+**A produtividade reage** nesta variante do teste, com sinal positivo, e deixa de reagir com outras defasagens (A.5).
+O sinal é o de uma história de salário-eficiência ou de substituição de trabalho por capital: trabalho caro induz as firmas a tirar mais de cada trabalhador.
+PSS observam que essa história e a de barganha não podem valer juntas no longo prazo.
+
+A consequência para a leitura da @tbl-theta: o coeficiente da cunha, que é o de maior interesse de política, é também o que mais depende da hipótese que o teste põe em dúvida.
+A resistência salarial estimada pode estar misturando o repasse de impostos ao salário com o repasse de salários a preços.
+É a ponte para a Parte B, em que o sistema é estimado inteiro.
+
+## Para que serve, afinal {#sec-paraque-a}
+
+Uma equação de salários como esta é uma das duas metades do cálculo do desemprego de equilíbrio.
+A outra é a equação de preços.
+Onde as pretensões salariais (que caem com o desemprego) encontram o que as firmas aceitam pagar, está a taxa de desemprego que não acelera a inflação.
+
+Cada coeficiente entra nessa conta com um papel.
+
+| Coeficiente | Papel no desemprego de equilíbrio |
+|---|---|
+| $\theta_2$, do desemprego | o denominador: quanto menor em módulo, mais desemprego é preciso para absorver qualquer pressão |
+| $\theta_3$, da cunha | diz se impostos e choques de preços externos são pressão salarial ou não |
+| $\theta_4$, dos sindicatos | diz quanto a força de barganha desloca a curva |
+| $\theta_1$, da produtividade | se for 1, crescimento da produtividade não afeta o desemprego de equilíbrio |
+| $\pi_y$, o ajuste | diz quanto tempo o salário fica fora do lugar depois de um choque, e portanto quanto dura a pressão inflacionária |
+
+Era para isso que o Tesouro britânico mantinha a equação: projetar salários, e por eles inflação e desemprego, sob diferentes hipóteses de impostos e de produtividade.
+E é para isso que a discussão sobre o tamanho do coeficiente da cunha tinha importância prática: com a estimativa do Tesouro, um aumento de imposto sobre o trabalho custava metade, em pressão salarial, do que custa com a de PSS.
+
+# Parte B: o mercado de trabalho canadense como sistema
+
+```{r}
+#| label: parte-b
+#| warning: false
+data(Canada)
+Canada <- Canada[, c("prod", "e", "U", "rw")]
+K <- 3; r <- 1
+jo_rw   <- ca.jo(Canada[, c("rw", "prod", "e", "U")], type = "trace", ecdet = "trend", K = K, spec = "transitory")
+vecm_rw <- cajorls(jo_rw, r = r)
+beta    <- -vecm_rw$beta[-1, 1]; names(beta) <- c("prod", "e", "U", "trend")     # com rw à esquerda
+alfa    <- t(sapply(summary(vecm_rw$rlm), function(eq) coef(eq)["ect1", ]))
+rownames(alfa) <- c("rw", "prod", "e", "U")
+meia_rw <- log(0.5) / log(1 + alfa["rw", 1])
+elast_U <- beta["U"] / 100 * mean(Canada[, "U"])                                  # elasticidade na média de U
+
+equacao <- function(y) lm(y ~ . - 1, data = data.frame(
+  y = model.response(model.frame(vecm_rw$rlm))[, paste0(y, ".d")], model.matrix(vecm_rw$rlm)))
+curto <- function(z, y) linearHypothesis(equacao(y), paste0(z, ".dl", 1:2, " = 0"))$`Pr(>F)`[2]
+gr <- c("e_U" = curto("e", "U"), "U_e" = curto("U", "e"), "prod_rw" = curto("prod", "rw"), "rw_prod" = curto("rw", "prod"))
+
+mod <- VAR(Canada, p = 3, type = "both")
+A_mat <- matrix(NA, 4, 4, dimnames = list(colnames(Canada), colnames(Canada))); A_mat[upper.tri(A_mat)] <- 0
+A0 <- diag(1 / sqrt(diag(summary(mod)$covres)))
+svar <- SVAR(mod, estmethod = "direct", Amat = A_mat, start = A0[is.na(A_mat)], hessian = TRUE, method = "BFGS")
+B_hat <- diag(1 / diag(svar$A)) %*% svar$A; dimnames(B_hat) <- dimnames(svar$A)
+dp <- 1 / diag(svar$A)
+corr_eU <- cor(resid(mod))["e", "U"]
+fevd_svar <- fevd(svar, n.ahead = 40)
+fevd_troca <- fevd(VAR(Canada[, c("prod", "U", "e", "rw")], p = 3, type = "both"), n.ahead = 40)
+fevd_vecm  <- fevd(vec2var(ca.jo(Canada, type = "trace", ecdet = "trend", K = K, spec = "transitory"), r = r), n.ahead = 40)
+```
+
+```{r}
+#| label: irf
+#| cache: true
+#| warning: false
+set.seed(2026)
+irf_svar <- irf(svar, n.ahead = 40, boot = TRUE, runs = 500, ci = 0.95)
+```
+
+```{r}
+#| label: irf-numeros
+Ue <- irf_svar$irf$e[, "U"]; Up <- irf_svar$irf$prod[, "U"]
+sig <- function(ch) which(irf_svar$Lower[[ch]][, "U"] > 0 | irf_svar$Upper[[ch]][, "U"] < 0) - 1
+```
+
+## O que muda em relação à Parte A {#sec-muda}
+
+A Parte A estima uma equação e supõe que o resto da economia não reage ao desequilíbrio do salário.
+A Parte B abandona essa hipótese: produtividade, emprego, desemprego e salário real são modelados juntos, cada um com a sua equação, e a relação de equilíbrio aparece como uma restrição sobre o sistema.
+
+O objeto central é o VECM,
+
+$$
+\Delta x_t = \alpha \, \beta' x_{t-1} + \Gamma_1 \Delta x_{t-1} + \Gamma_2 \Delta x_{t-2} + \mu + u_t , \qquad x_t = (prod_t, e_t, U_t, rw_t)' ,
+$$
+
+e nele os mesmos três blocos da Parte A reaparecem com outros nomes.
+
+| Parte A (uma equação) | Parte B (sistema) | Pergunta |
+|---|---|---|
+| teste de limites | teste de Johansen | existe equilíbrio? |
+| $\theta$ | $\beta$ | como ele é? |
+| $\pi_y$, um número | $\alpha$, um por variável | **quem** se ajusta? |
+| hipótese de exogeneidade fraca | testada em $\alpha$ | os outros reagem? |
+
+A novidade está na terceira linha.
+Em um sistema, a pergunta deixa de ser "com que rapidez o salário volta" e passa a ser "qual variável faz o trabalho de voltar".
+E há perguntas que a equação única não pode nem formular: o que um choque faz com o sistema inteiro ao longo do tempo, e de onde vem a incerteza sobre cada variável.
+
+## O equilíbrio: uma equação de salários, de novo {#sec-beta}
+
+O teste de Johansen encontra uma relação de cointegração entre as quatro séries.
+Quatro variáveis I(1) com uma relação de equilíbrio são movidas por três tendências estocásticas comuns: três fontes independentes de mudança permanente, que a literatura sobre estes dados associa a tecnologia, oferta de trabalho e formação de salários.
+
+Normalizada no salário real, a relação é
+
+$$
+rw = `r vm(beta["prod"], 3)` \, prod + `r vm(beta["e"], 3)` \, e `r vms(beta["U"], 3)` \, U + `r vm(beta["trend"], 3)` \, t + ECT .
+$$
+
+É a mesma equação conceitual da Parte A, sem cunha e sem sindicatos, que o banco canadense não tem.
+
+**O desemprego** entra com `r v(beta["U"])`: um ponto percentual a mais de desemprego está associado a um salário real `r v(-beta["U"], 1)`% menor no longo prazo.
+Aqui a unidade engana quem compara com o Reino Unido, porque lá o desemprego estava em logaritmo.
+Convertendo na taxa média da amostra canadense (`r v(mean(Canada[, "U"]), 1)`%), a elasticidade equivalente é de `r v(elast_U)`, contra `r v(th["UR"])` na equação britânica.
+Mesma ordem de grandeza, e a mesma da curva de salários da literatura: dois países, dois métodos e duas décadas diferentes contam a mesma história sobre o quanto o desemprego contém o salário.
+A ressalva é que, testado isoladamente, o coeficiente canadense não se distingue de zero.
+
+**A produtividade** entra com `r v(beta["prod"])`, sinal contrário ao esperado, e **a tendência** com `r v(beta["trend"])` por trimestre, cerca de `r v(4 * beta["trend"], 1)`% ao ano.
+As duas coisas se leem juntas.
+Produtividade e tempo crescem quase em paralelo, e o modelo não consegue separar "o salário acompanha a produtividade" de "o salário cresce a uma taxa constante".
+A tendência fica com o crescimento secular e o coeficiente da produtividade perde o sentido de elasticidade de repartição que tinha na Parte A.
+A lição é sobre especificação, e não sobre o Canadá: incluir uma tendência determinística na relação de equilíbrio compra estacionariedade ao preço de interpretabilidade.
+
+**O emprego** entra com coeficiente praticamente nulo: dado o desemprego, o nível de emprego não acrescenta nada ao salário de equilíbrio.
+
+```{r}
+#| label: fig-ect-canada
+#| fig-cap: "Canadá: desvio do salário real em relação à equação de salários de longo prazo (centrado)."
+#| fig-height: 3.4
+ect_c <- ts(Canada[, c("rw", "prod", "e", "U")] %*% vecm_rw$beta[1:4, 1] + vecm_rw$beta[5, 1] * seq_len(nrow(Canada)),
+            start = start(Canada), frequency = 4)
+plot(ect_c - mean(ect_c), col = 4, xlab = "", ylab = "%"); abline(h = 0, lty = 3)
+```
+
+## Quem se ajusta: preços ou quantidades {#sec-alpha}
+
+```{r}
+#| label: tbl-alpha
+#| tbl-cap: "Coeficientes de ajuste: reação de cada variável, no trimestre seguinte, a 1% de salário acima do equilíbrio."
+knitr::kable(data.frame("α" = v(alfa[, 1], 3), t = v(alfa[, 3]), "p-valor" = v(alfa[, 4], 3), check.names = FALSE,
+                        row.names = c("salário real", "produtividade", "emprego", "desemprego")), align = "rrr")
+```
+
+É a tabela mais informativa da Parte B.
+
+O salário real tem coeficiente `r v(alfa["rw", 1], 3)`, com estatística *t* de `r v(alfa["rw", 3], 1)`: quando está 1% acima do que a equação de longo prazo sustenta, cai `r v(-alfa["rw", 1])`% no trimestre seguinte.
+A meia-vida de um desvio, se só o salário se movesse, seria de `r v(meia_rw, 0)` trimestres, cerca de `r v(meia_rw / 4, 0)` anos.
+É três vezes mais lento que o ajuste britânico da Parte A (`r v(-ajuste)` por trimestre): o salário real canadense é mais inerte.
+
+O emprego tem coeficiente pequeno e negativo, `r v(alfa["e", 1], 3)`, no limite da significância: salário acima do equilíbrio vem seguido de emprego menor.
+É o sinal de uma demanda por trabalho, e um indício de que parte do ajuste se dá por quantidades.
+
+Produtividade e desemprego não reagem.
+
+A leitura de economista tem dois níveis.
+O primeiro é sobre o mecanismo: o desequilíbrio na equação de salários é corrigido principalmente pelo próprio salário, o que justifica chamá-la de equação de salários, e não, por exemplo, de demanda por trabalho lida ao contrário.
+O segundo é sobre o que empurra e o que é empurrado.
+As variáveis que não reagem ao desequilíbrio são as que carregam as tendências comuns do sistema: produtividade e desemprego se comportam como forças motrizes, e o salário como a variável que se acomoda a elas.
+Na linguagem da Parte A, são fracamente exógenas para os parâmetros de longo prazo; aqui isso foi testado, e não suposto.
+
+Há uma coincidência que vale notar.
+Na Parte A, o teste das equações marginais não encontrou reação do desemprego ao desequilíbrio do salário; no sistema canadense, tampouco.
+Em nenhum dos dois países o salário real fora do lugar aparece como causa direta de desemprego.
+
+## Quem antecipa quem {#sec-granger}
+
+A causalidade de Granger faz uma pergunta mais modesta que o nome: se o passado de uma variável ajuda a prever outra, dado o passado de todas.
+No VECM há dois canais, e eles respondem a perguntas econômicas diferentes.
+
+Pelo **curto prazo** (as variações defasadas), o emprego ajuda a prever o desemprego (p-valor `r pv(gr["e_U"])`) e o desemprego não ajuda a prever o emprego (p-valor de `r pv(gr["U_e"])`).
+A sequência é a de um mercado comandado pela demanda por trabalho: as firmas contratam ou demitem, e a taxa de desemprego acompanha um ou dois trimestres depois, à medida que a força de trabalho reage.
+Entre produtividade e salário real, nenhum dos dois antecipa o outro no curto prazo (`r v(gr["prod_rw"], 3)` e `r v(gr["rw_prod"], 3)`).
+
+Pelo **longo prazo** (o termo de correção de erros), a resposta já está na @tbl-alpha: o salário reage ao desequilíbrio e a produtividade não.
+A direção é da produtividade para o salário.
+É a evidência, dentro do sistema, de que ganhos de produtividade puxam salários, e não de que salários altos induzem produtividade, como quereria uma história de salário-eficiência.
+
+## Dentro do trimestre: o que a ordenação afirma {#sec-contemporaneo}
+
+Os resíduos de um VAR são erros de previsão, e não choques com nome.
+Para falar em "choque de tecnologia" ou "choque de demanda por trabalho" é preciso dizer quem reage a quem dentro do trimestre.
+A lista impõe uma cadeia: produtividade primeiro, depois emprego, depois desemprego, e o salário real por último.
+
+Quase toda a informação que essa hipótese precisa organizar está em um número: a correlação entre os erros de previsão de emprego e de desemprego é `r v(corr_eU)`; todas as outras são pequenas.
+A ordenação decide de quem é essa correlação, e a lista a entrega ao emprego.
+
+O coeficiente estimado diz que 1% a mais de emprego no trimestre vem com `r v(B_hat["U", "e"])` ponto percentual a menos de desemprego.
+Se a força de trabalho fosse fixa, o número seria próximo de 0,9 (1% de emprego a mais, com desemprego em torno de 9%, é quase um ponto de taxa).
+A diferença é a participação: a conta sugere que cerca de um terço do emprego novo, no trimestre, é ocupado por gente que estava fora da força de trabalho e entra quando as vagas aparecem.
+É o trabalhador desalentado visto ao contrário, e é o motivo de a taxa de desemprego subestimar tanto as melhoras quanto as pioras do mercado.
+
+Dado o emprego, a produtividade não tem efeito direto sobre o desemprego no trimestre: o coeficiente é `r v(-B_hat["U", "prod"], 3)` e não se distingue de zero.
+Se a tecnologia afeta o desemprego, é passando pelo emprego e com defasagem.
+
+## O que um choque faz: as respostas do desemprego {#sec-irf}
+
+```{r}
+#| label: fig-irf
+#| fig-cap: "Resposta do desemprego (pontos percentuais) a choques de um desvio-padrão em emprego e em produtividade, com intervalo de 95% por bootstrap (500 replicações)."
+#| fig-height: 3.6
+painel <- function(ch, titulo, cor) {
+  h <- 0:40; c0 <- irf_svar$irf[[ch]][, "U"]; lo <- irf_svar$Lower[[ch]][, "U"]; up <- irf_svar$Upper[[ch]][, "U"]
+  plot(h, c0, type = "n", ylim = range(lo, up, 0), xlab = "trimestres", ylab = "", main = titulo)
+  polygon(c(h, rev(h)), c(lo, rev(up)), col = adjustcolor(pastel[cor], alpha.f = 0.3), border = NA)
+  abline(h = 0, lty = 3); lines(h, c0, col = cor, lwd = 2)
+}
+par(mfrow = c(1, 2))
+painel("e", "choque de emprego", 1); painel("prod", "choque de produtividade", 3)
+```
+
+Uma resposta ao impulso se lê em quatro tempos: o impacto, o pico, a persistência e a significância.
+
+**Choque de emprego.**
+Na ordenação da lista, é a parte da variação do emprego que a produtividade não explica: demanda por trabalho.
+Um choque típico eleva o emprego em `r v(dp[["e"]])`% e derruba o desemprego em `r v(-Ue[1])` ponto no mesmo trimestre.
+O efeito se amplia até `r v(-min(Ue))` ponto no trimestre `r which.min(Ue) - 1` e é estatisticamente distinto de zero até o trimestre `r max(sig("e"))`.
+Depois a resposta troca de sinal, sem se distinguir de zero, e se dissipa.
+A forma em corcova é a marca de custos de ajuste: contratar leva tempo, e o efeito de uma melhora da demanda por trabalho continua crescendo por meio ano depois do choque.
+
+**Choque de produtividade.**
+No impacto, nada (`r v(Up[1], 3)`), por construção quase exata.
+Nos trimestres seguintes o desemprego `r if (Up[which.max(abs(Up))] < 0) "cai" else "sobe"`, com efeito máximo de `r v(Up[which.max(abs(Up))])` ponto por volta do trimestre `r which.max(abs(Up)) - 1`, cerca de `r v((which.max(abs(Up)) - 1) / 4, 0)` anos depois.
+O sinal dessa resposta é objeto de um debate conhecido.
+No modelo de ciclos reais, tecnologia melhor aumenta a demanda por trabalho; Galí (1999) mostrou que, em vários países do G7, as horas trabalhadas caem depois de um choque tecnológico, como se esperaria com preços rígidos.
+Aqui o desemprego cai, e o intervalo de 95% exclui o zero entre os trimestres `r min(sig("prod"))` e `r max(sig("prod"))`: os dados canadenses não mostram o efeito contracionista de curto prazo da tecnologia sobre o emprego, e mostram um efeito expansionista que leva mais de um ano para aparecer.
+
+**A persistência é o resultado que menos se pode afirmar.**
+No VAR em nível todas as respostas voltam a zero, porque o modelo estimado é estável; no VECM, que impõe as raízes unitárias, o choque de emprego tem efeito permanente sobre o desemprego.
+A pergunta "há histerese?" é respondida pela escolha da forma reduzida antes de ser respondida pelos dados.
+É o motivo de essa decisão (D-B3.1) pesar mais que qualquer outra na Parte B.
+
+## De onde vem a incerteza: a decomposição da variância {#sec-fevd}
+
+```{r}
+#| label: fig-fevd
+#| fig-cap: "Decomposição da variância do erro de previsão do desemprego, por horizonte (VAR em nível, ordenação da lista)."
+#| fig-height: 3.6
+par(mar = c(4, 4, 1, 9), xpd = NA)
+barplot(t(100 * fevd_svar$U), col = pastel[1:4], border = NA, space = 0, xlab = "horizonte (trimestres)", ylab = "%")
+axis(1, at = c(1, 10, 20, 30, 40) - 0.5, labels = c(1, 10, 20, 30, 40))
+legend(41.5, 75, legend = paste("choque de", colnames(Canada)), fill = pastel[1:4], border = NA, bty = "n", cex = 0.8)
+```
+
+A resposta ao impulso diz como a economia reage a um choque de tamanho típico.
+A decomposição da variância diz quanto cada tipo de choque importa: da incerteza sobre o desemprego daqui a $h$ trimestres, que fração vem de cada fonte.
+
+Um trimestre à frente, `r v(100 * fevd_svar$U[1, "e"], 0)`% da incerteza sobre o desemprego vem de choques de emprego e `r v(100 * fevd_svar$U[1, "U"], 0)`% de choques do próprio desemprego; tecnologia e salários não contam.
+Dez anos à frente, a divisão é: produtividade `r v(100 * fevd_svar$U[40, "prod"], 0)`%, emprego `r v(100 * fevd_svar$U[40, "e"], 0)`%, desemprego `r v(100 * fevd_svar$U[40, "U"], 0)`%, salário real `r v(100 * fevd_svar$U[40, "rw"], 0)`%.
+
+A leitura tem uma parte firme e duas frágeis.
+
+**Firme:** no horizonte do ciclo, o desemprego canadense é um fenômeno de quantidades do próprio mercado de trabalho.
+Choques de salário real não explicam flutuações de curto prazo do desemprego.
+É evidência contra a leitura de desemprego clássico, em que o problema seria salário real alto demais, ao menos como explicação do ciclo.
+
+**Frágil, por causa da ordenação:** qual dos dois choques do bloco emprego-desemprego domina.
+Trocando a ordem dos dois, a parcela do choque de emprego no primeiro trimestre vai de `r v(100 * fevd_svar$U[1, "e"], 0)`% para `r v(100 * fevd_troca$U[1, "e"], 0)`%, e a soma dos dois não muda.
+Os dados dizem que a incerteza vem desse bloco; quem diz que vem do emprego é a hipótese de identificação.
+
+**Frágil, por causa da forma reduzida:** o longo prazo.
+No VECM, a parcela do choque de emprego em dez anos é de `r v(100 * fevd_vecm$U[40, "e"], 0)`%, contra `r v(100 * fevd_svar$U[40, "e"], 0)`% no VAR em nível, e a do salário real cai de `r v(100 * fevd_svar$U[40, "rw"], 0)`% para `r v(100 * fevd_vecm$U[40, "rw"], 0)`%.
+Afirmar que tecnologia e salários respondem por metade da variância de longo prazo do desemprego é afirmar, junto, que não há cointegração a impor.
+
+## Para que serve, afinal {#sec-paraque-b}
+
+O sistema responde a perguntas que a equação única não alcança, e cada uma tem um uso.
+
+| Resultado | Pergunta de política ou de previsão |
+|---|---|
+| $\beta$, o equilíbrio | o salário real está acima ou abaixo do que produtividade e desemprego sustentam? |
+| $\alpha$, quem ajusta | um desalinhamento será corrigido por salários ou por empregos? quanto tempo leva? |
+| Granger | que indicador olhar primeiro para antecipar o desemprego? (o emprego) |
+| efeitos no trimestre | quanto de uma alta do emprego aparece na taxa de desemprego? (cerca de dois terços) |
+| respostas ao impulso | quanto dura o efeito de um choque de demanda por trabalho? |
+| decomposição da variância | as flutuações do desemprego vêm de tecnologia, de demanda por trabalho ou de salários? |
+
+# O fio comum {#sec-fio}
+
+As duas partes da lista estimam a mesma coisa de dois jeitos: uma curva de fixação de salários, em que o salário real de equilíbrio sobe com a produtividade e cai com o desemprego.
+
+| | Reino Unido, 1972-1997 | Canadá, 1980-2000 |
+|---|---|---|
+| Método | uma equação, ARDL e teste de limites | sistema, Johansen e VECM |
+| Existe equilíbrio? | sim (F de `r v(bf$aic$statistic, 1)`) | sim ($r = 1$) |
+| Elasticidade do salário ao desemprego | `r v(th["UR"])` | `r v(elast_U)` (na média da amostra) |
+| Produtividade | elasticidade `r v(th["Prod"])`, não distinta de 1 | absorvida pela tendência |
+| Ajuste do salário por trimestre | `r v(-100 * ajuste, 0)`% do desvio | `r v(-100 * alfa["rw", 1], 0)`% do desvio |
+| Os outros reagem ao desequilíbrio? | suposto que não; na A.5, a cunha reage | testado: emprego, marginalmente |
+
+Três ideias atravessam tudo, e vale tê-las prontas para dizer em voz alta.
+
+**Nível e variação respondem a perguntas diferentes.**
+Os coeficientes de nível ($\theta$, $\beta$) descrevem um equilíbrio; os de variação e de ajuste ($\pi_y$, $\alpha$, $\Gamma$) descrevem o caminho.
+Um erro comum é ler um coeficiente de curto prazo como se fosse o efeito de uma política permanente.
+
+**Estatística e economia se checam mutuamente.**
+A elasticidade unitária da produtividade não é uma curiosidade: é a condição para a equação ser uma relação de longo prazo coerente.
+O sinal negativo do ajuste não é só significância: é o que faz de um vetor um equilíbrio.
+O coeficiente da produtividade com sinal errado no Canadá não é um achado: é o sintoma de colinearidade com a tendência.
+
+**Algumas respostas são dos dados e outras são das hipóteses.**
+Que existe um equilíbrio, que o salário é quem se ajusta a ele, que o desemprego contém o salário com elasticidade em torno de um décimo: isso sobrevive a quase todas as escolhas.
+Que os sindicatos explicam tanto, que o choque de emprego domina o de desemprego, que há ou não histerese: isso depende, respectivamente, de dez anos de dados, da ordenação e da forma reduzida.
+Saber dizer qual é qual é a diferença entre reportar uma estimativa e interpretá-la.
+
+## Como dizer: frases-modelo {#sec-frases}
+
+Para a resposta discursiva, cada tipo de resultado tem uma forma de frase que carrega a unidade, a condição e o sentido econômico.
+
+| Resultado | Forma da frase |
+|---|---|
+| Teste de limites ou de Johansen | "Rejeita-se a ausência de relação de nível: há um salário de equilíbrio condicionado a ..., e os desvios em relação a ele são transitórios." |
+| Elasticidade de longo prazo | "No longo prazo, um aumento permanente de 1% em X está associado a θ% de variação no salário real, mantidos os demais determinantes." |
+| Semielasticidade | "Um ponto percentual a mais de desemprego está associado a um salário real β% menor no longo prazo." |
+| Coeficiente de ajuste | "A cada trimestre, o salário elimina cerca de N% do desvio do trimestre anterior; a meia-vida é de H trimestres." |
+| α não significativo | "A variável não reage ao desequilíbrio: é fracamente exógena para os parâmetros de longo prazo, e se comporta como uma das forças que conduzem o sistema." |
+| Causalidade de Granger | "O passado de Z ajuda a prever Y, dado o passado das demais; não é uma afirmação sobre causa estrutural." |
+| Efeito contemporâneo | "Sob a ordenação adotada, um aumento inesperado de 1% em Z vem acompanhado, no mesmo trimestre, de ..." |
+| Resposta ao impulso | "Um choque de um desvio-padrão em Z (de tamanho ...) move Y em ... no impacto; o efeito atinge o máximo em ... trimestres e deixa de ser distinto de zero em ..." |
+| Decomposição da variância | "No horizonte de h trimestres, N% da variância do erro de previsão de Y é atribuída a choques de Z, sob a ordenação adotada." |
+
+## O que este documento não decide {#sec-limites}
+
+- Os números da Parte A são os da especificação de PSS; a @tbl-theta mostra o quanto o desemprego, a cunha e os sindicatos mudam com a do BIC. A escolha entre as duas (D-A2.1 e seguintes) continua aberta.
+- Os da Parte B são os do roteiro dos scripts de aula. As decisões sobre $K$, termo determinístico, posto e base do SVAR (D-B1.2 a D-B3.1) continuam abertas, e a última altera a leitura de longo prazo.
+- A conta do desemprego de equilíbrio na seção da cunha é ilustrativa e usa uma hipótese externa à equação.
+- As comparações com a literatura (a curva de salários em torno de $-0{,}1$; o debate sobre tecnologia e horas) servem de âncora de ordem de grandeza. Não li o livro de Blanchflower e Oswald; a elasticidade citada é a que os próprios autores resumem em texto de divulgação do livro. Os valores do Tesouro vêm de PSS p.25.
+- Documento escrito com assistência de IA; os números são calculados pelo código oculto, e as referências foram conferidas por registro de editora ou de biblioteca.
+
+## Referências {#sec-refs}
+
+- Blanchflower, D. G. e Oswald, A. J. (1994). *The Wage Curve*. MIT Press.
+- Breitung, J., Brüggemann, R. e Lütkepohl, H. (2004). Structural vector autoregressive modeling and impulse responses. Em H. Lütkepohl e M. Krätzig (org.), *Applied Time Series Econometrics*. Cambridge University Press.
+- Galí, J. (1999). Technology, employment, and the business cycle: do technology shocks explain aggregate fluctuations? *American Economic Review*, 89(1), 249-271. <https://doi.org/10.1257/aer.89.1.249>
+- Layard, R., Nickell, S. e Jackman, R. (1991). *Unemployment: Macroeconomic Performance and the Labour Market*. Oxford University Press.
+- Natsiopoulos, K. e Tzeremes, N. G. (2022). ARDL bounds test for cointegration: replicating the Pesaran et al. (2001) results for the UK earnings equation using R. *Journal of Applied Econometrics*, 37(5), 1079-1090.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326. <https://doi.org/10.1002/jae.616>
+- Pfaff, B. (2008). *Analysis of Integrated and Cointegrated Time Series with R* (2ª ed.). Springer.
+
+O contexto histórico e a literatura mais ampla estão em [00_contexto_do_problema](00_contexto_do_problema.html) e em [A0_economia_do_artigo](A0_economia_do_artigo.html).

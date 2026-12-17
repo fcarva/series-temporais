@@ -6,7 +6,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 
 const cadernos = ['00_contexto_do_problema', 'A0_economia_do_artigo', 'A1_ordem_integracao', 'A2_especificacao_ardl', 'A3_bounds_test', 'A4_longo_prazo',
   'A5_exogeneidade_fraca', 'B1_especificacao', 'B2_vecm_granger', 'B3_identificacao_recursiva',
-  'B4_impulso_resposta', 'B5_fevd_ordenacao', 'C1_caminhos'];
+  'B4_impulso_resposta', 'B5_fevd_ordenacao', 'C1_caminhos', 'C2_leitura_dos_resultados'];
 const saida = 'lista02_cadernos.pdf';
 // na impressão: sem sumário lateral, texto na largura da página, blocos sem quebra no meio
 const css = `#quarto-margin-sidebar, #quarto-sidebar, #TOC, .quarto-title-breadcrumbs { display: none !important; }
