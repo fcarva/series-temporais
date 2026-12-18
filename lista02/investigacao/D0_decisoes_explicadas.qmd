@@ -1,0 +1,848 @@
+---
+title: "As decisões, uma a uma"
+subtitle: "Lista 02 · o que cada escolha significa, por que ela existe, o que os dados dizem e o que escrever para mostrar domínio"
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("_tema.R")
+options(digits = 4, width = 96)
+library(ARDL); library(zoo); library(vars); library(urca)
+
+v <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+
+# Parte A: os dois candidatos da A.2
+pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
+eq_salarios <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
+ardl_aic <- ardl(eq_salarios, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
+ardl_bic <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
+candidatos <- list(AIC = ardl_aic, BIC = ardl_bic)
+F3 <- sapply(candidatos, function(m) unlist(bounds_f_test(m, case = 3, alpha = 0.05)$tab[1:3]))
+t3 <- sapply(candidatos, function(m) unlist(bounds_t_test(m, case = 3, alpha = 0.05)$tab[1:3]))
+theta <- sapply(candidatos, function(m) setNames(multipliers(m)$Estimate, c("const", "Prod", "UR", "Wedge", "Union")))
+p_theta <- sapply(candidatos, function(m) setNames(multipliers(m)[, 5], c("const", "Prod", "UR", "Wedge", "Union")))
+ajuste <- sapply(candidatos, function(m) coef(summary(recm(m, case = 3)))["ect", "Estimate"])
+n_coef <- sapply(candidatos, function(m) length(coef(m)))
+
+# Parte B: o roteiro dos scripts de aula
+data(Canada)
+Canada <- Canada[, c("prod", "e", "U", "rw")]
+sel <- VARselect(Canada, lag.max = 8, type = "both")$selection
+jo_trace <- ca.jo(Canada, type = "trace", ecdet = "trend", K = 3, spec = "transitory")
+jo_eigen <- ca.jo(Canada, type = "eigen", ecdet = "trend", K = 3, spec = "transitory")
+traco <- cbind(est = jo_trace@teststat, c5 = jo_trace@cval[, "5pct"])
+maxav <- cbind(est = jo_eigen@teststat, c5 = jo_eigen@cval[, "5pct"])
+mod <- VAR(Canada, p = 3, type = "both")
+correl <- cor(resid(mod))
+fevd_lista <- 100 * fevd(mod, n.ahead = 40)$U
+fevd_troca <- 100 * fevd(VAR(Canada[, c("prod", "U", "e", "rw")], p = 3, type = "both"), n.ahead = 40)$U
+```
+
+::: {.callout-important title="Para que serve este caderno"}
+A lista não fixa testes, termos determinísticos, defasagens, critérios, replicações nem horizontes: pede que cada escolha seja justificada.
+A nota de quem corrige está, em boa parte, nessa justificativa.
+
+Este caderno pega as 32 decisões de `DECISOES.md` e explica cada uma com a mesma ficha:
+
+- **O que se decide**, em uma frase.
+- **Por que a escolha existe**: o problema estatístico ou econômico por trás.
+- **As opções** e o que cada uma afirma.
+- **O que os dados dizem**, com a seção do caderno onde está a evidência.
+- **Para mostrar domínio**: os detalhes que separam uma resposta correta de uma resposta que demonstra conhecimento da matéria.
+- **Arrasta**: o que muda adiante.
+
+Nenhuma decisão é fechada aqui.
+O caderno serve para você decidir com calma e para ter à mão o argumento de cada resposta.
+:::
+
+## O mapa das decisões {#sec-mapa}
+
+Seis decisões determinam quase todo o resto.
+
+```{r}
+#| label: fig-mapa
+#| results: asis
+mermaid('flowchart LR
+  a1("<b>A.1</b> · classificar as séries<br>D-A1.1 a D-A1.7"):::neutro --> a2("<b>D-A2.1</b><br>AIC ou BIC"):::gatilho
+  a2 --> a3("<b>D-A3.1</b><br>caso do teste de limites"):::gatilho --> a4("<b>A.4</b> · longo prazo<br>D-A4.1, D-A4.2") --> a5("<b>A.5</b> · exogeneidade<br>D-A5.1, D-A5.2")
+  b1("<b>D-B1.2</b><br>defasagens do VAR"):::gatilho --> b2("<b>D-B1.3 e D-B1.5</b><br>tendência e posto"):::gatilho --> b3("<b>D-B3.1</b><br>base do SVAR"):::gatilho --> b4("<b>B.4</b> · respostas<br>D-B4.1, D-B4.2") --> b5("<b>D-B5.2</b><br>ordem alternativa"):::gatilho')
+```
+
+Uma regra vale para todas as fichas, e é ela que mais demonstra domínio: **a escolha vem antes do resultado.**
+Quem escolhe o teste, o critério ou a defasagem depois de ver qual deles "dá certo" não está testando nada.
+Onde a evidência não escolhe, a resposta forte diz isso e reporta a sensibilidade.
+
+# Parte A
+
+## A.1: a ordem de integração {#sec-a1}
+
+O pano de fundo das sete decisões: o teste de limites dispensa saber se cada série é I(0) ou I(1), mas exige que nenhuma seja I(2).
+A A.1 não precisa classificar tudo com certeza; precisa afastar o I(2) e ser honesta sobre o que fica ambíguo.
+
+### D-A1.1: a amostra dos testes
+
+**O que se decide.**
+Testar a raiz unitária com todo o banco (1970T1 a 1997T4, 112 trimestres) ou só com a amostra em que o ARDL é estimado (1972T1 em diante, 104).
+
+**Por que a escolha existe.**
+Os oito primeiros trimestres são gastos como valores iniciais das defasagens do ARDL.
+Testar com tudo usa mais informação; testar com 104 mantém a coerência entre o que se testa e o que se estima.
+
+| Opção | O que afirma |
+|---|---|
+| banco inteiro | a propriedade da série não depende de onde a estimação começa; mais observações, mais potência |
+| de 1972T1 | os testes descrevem exatamente os dados usados depois |
+
+**O que os dados dizem.**
+Para salário e produtividade, tanto faz.
+Para a densidade sindical, a conclusão muda de uma amostra para a outra (A.1, "Dados, gráficos e amostra").
+
+**Para mostrar domínio.**
+
+- Testes de raiz unitária têm pouca potência em amostras curtas; oito observações em 112 não são desprezíveis.
+- O início do banco contém o salto do desemprego em 1972T3, de modo que esta decisão e a D-A1.5 não são independentes.
+- Dizer qual amostra foi usada em cada tabela é obrigatório: o número de observações efetivas de um ADF ainda cai com as defasagens.
+
+**Arrasta.** D-A1.5 e a comparabilidade com a A.2.
+
+### D-A1.2: os termos determinísticos de cada teste
+
+**O que se decide.**
+Se a regressão do teste inclui constante e tendência, só constante, ou nada.
+
+**Por que a escolha existe.**
+O teste compara duas hipóteses, e os termos determinísticos definem quais.
+Com tendência, a alternativa à raiz unitária é "estacionária em torno de uma tendência"; com constante, "estacionária em torno de uma média".
+Os valores críticos mudam com a escolha.
+
+| Opção | O que afirma |
+|---|---|
+| tendência em todas | procedimento uniforme; é o roteiro do script de aula de Engle-Granger |
+| série a série, pela sequência de Pfaff | os termos saem de testes conjuntos, do modelo mais geral para o mais restrito |
+| pelo gráfico e pela teoria | a taxa de desemprego não tem tendência (taxa natural); salário e produtividade têm |
+
+**O que os dados dizem.**
+Salário e produtividade têm tendência visível.
+Para desemprego, cunha e sindicalização, incluir ou não a tendência altera a estatística (A.1, "Termos determinísticos").
+
+**Para mostrar domínio.**
+
+- O erro custa de modo assimétrico. Incluir uma tendência desnecessária reduz a potência; omitir uma necessária torna o teste incapaz de rejeitar, porque a série com tendência nunca parecerá voltar a uma média.
+- A sequência de Pfaff (p.75-77) usa as estatísticas conjuntas $\phi_3$ e $\phi_2$ para decidir se tendência e constante ficam, antes de olhar o $\tau$.
+- Na diferença, a tendência vira constante e a constante some: o teste da diferença usa um termo a menos que o do nível.
+- A escolha conversa com a economia: uma tendência determinística no desemprego contradiz a ideia de taxa natural.
+
+**Arrasta.** D-A2.3 (tendência no ARDL) e D-A3.1 (caso do teste de limites).
+
+### D-A1.3: as defasagens do ADF
+
+**O que se decide.**
+Quantas defasagens da variação entram na regressão do teste, e por qual regra.
+
+**Por que a escolha existe.**
+O ADF só tem a distribuição tabulada se o resíduo não tiver autocorrelação.
+As defasagens servem para limpá-lo.
+
+| Opção | O que afirma |
+|---|---|
+| máximo de Schwert e redução por AIC | prefere errar por excesso: protege o tamanho do teste |
+| máximo de Schwert e redução por BIC | mais parcimônia; é o dos scripts de aula |
+| do geral para o específico | retira defasagens enquanto a última não for significativa |
+| número fixo | transparente e reprodutível; arbitrário |
+
+**O que os dados dizem.**
+Para salário e produtividade, a conclusão não muda.
+Para as outras três, há valores de $k$ em que ela se inverte (A.1, "Defasagens do ADF").
+
+**Para mostrar domínio.**
+
+- A troca é entre tamanho e potência. Poucas defasagens deixam autocorrelação e o teste rejeita demais; muitas gastam graus de liberdade e ele rejeita de menos.
+- O máximo de Schwert é $12\,(T/100)^{1/4}$, arredondado para baixo: 12 para este banco.
+- A amostra tem de ser a mesma em todas as regressões comparadas pelo critério; senão o critério compara modelos estimados em dados diferentes.
+- Quando a conclusão depende de $k$, reportar a sensibilidade vale mais do que defender um número.
+
+**Arrasta.** A classificação das três séries ambíguas e, por ela, a D-A1.7.
+
+### D-A1.4: a bateria de testes
+
+**O que se decide.**
+Quais testes entram: só o ADF, ou também KPSS, Phillips-Perron e DF-GLS.
+
+**Por que a escolha existe.**
+Cada teste parte de uma hipótese e tem uma fraqueza.
+Usar dois com hipóteses opostas permite confirmar em vez de só "não rejeitar".
+
+| Teste | Hipótese de partida | Fraqueza |
+|---|---|---|
+| ADF | a série tem raiz unitária | pouca potência quando a série volta devagar |
+| KPSS | a série é estacionária | sensível à janela; rejeita demais com persistência alta |
+| Phillips-Perron | raiz unitária | distorce o tamanho quando o erro tem componente de média móvel negativo |
+| DF-GLS | raiz unitária | mais potente que o ADF; sensível ao tratamento do início da amostra |
+
+**O que os dados dizem.**
+Nenhuma série fecha os doze testes no padrão de uma I(1).
+Salário e produtividade ficam em 10 e 11 de 12; a sindicalização, em 5 (A.1, "Quadro da evidência").
+
+**Para mostrar domínio.**
+
+- "Não rejeitar" raiz unitária no ADF não prova raiz unitária: pode ser falta de potência. O KPSS existe para cobrir esse lado.
+- Os quatro resultados possíveis da dupla ADF e KPSS têm leituras diferentes: os dois apontam I(1); os dois apontam I(0); nenhum rejeita (dados pouco informativos); os dois rejeitam (suspeita de quebra ou de memória longa).
+- A bateria precisa ser fixada antes de olhar os resultados. Acrescentar testes até um concordar é escolher o resultado.
+
+**Arrasta.** D-A1.7.
+
+### D-A1.5: o salto do desemprego em 1972T3
+
+**O que se decide.**
+O que fazer com uma observação que destoa logo no início da série do desemprego.
+
+**Por que a escolha existe.**
+Uma quebra de nível confunde o teste: a série parece não voltar à média porque a média mudou.
+É o argumento de Perron (1989): quebra não tratada empurra o ADF para a não rejeição.
+
+| Opção | O que afirma |
+|---|---|
+| ignorar | o teste padrão basta, com a ressalva escrita |
+| testar de 1972T4 em diante | o salto é um problema de início de amostra, e cortá-lo é transparente |
+| Zivot-Andrews | a quebra é estimada junto com o teste |
+
+**O que os dados dizem.**
+A evidência está em A.1, "Dois casos difíceis".
+
+**Para mostrar domínio.**
+
+- O Zivot-Andrews procura a quebra no miolo da amostra e descarta as bordas; uma quebra em 1972 fica justamente na borda, onde o teste não enxerga bem.
+- A observação entra duas vezes: no nível e, como pico isolado, na diferença. Um pico na diferença engorda a variância e pode alterar também o teste da diferença.
+- A amostra do ARDL começa em 1972T1, então o salto entra nas defasagens das equações da A.5.
+
+**Arrasta.** D-A1.1 e a confiança no teste de exogeneidade do desemprego (A.5).
+
+### D-A1.6: a densidade sindical constante desde 1981
+
+**O que se decide.**
+Como tratar uma série que não varia em dois terços da amostra.
+
+**Por que a escolha existe.**
+Um teste de raiz unitária mede se a série volta a uma média.
+Uma série constante não informa nada sobre isso: sua variação é zero.
+
+| Opção | O que afirma |
+|---|---|
+| tratar como I(1) | uniformidade com as demais |
+| tratar como caso à parte | os testes não são confiáveis para essa série, e o texto diz por quê |
+
+**O que os dados dizem.**
+As estatísticas da sindicalização são instáveis entre amostras e defasagens; é a série que menos se encaixa em qualquer padrão (A.1, "Dois casos difíceis").
+
+**Para mostrar domínio.**
+
+- A pergunta útil deixa de ser "I(0) ou I(1)?" e passa a ser "há risco de I(2)?", que é a única que invalida o teste de limites.
+- Série constante por longos trechos sugere dado anual repetido ou construído; vale dizer isso como limitação dos dados.
+- O coeficiente da sindicalização é o que mais muda entre AIC e BIC (@sec-a2), o que é coerente com uma série pouco informativa.
+
+**Arrasta.** A leitura do coeficiente de `Union` na A.4 e o teste dela na A.5.
+
+### D-A1.7: como reportar uma série ambígua
+
+**O que se decide.**
+Forçar uma classificação ou escrever "indefinida entre I(0) e I(1)".
+
+**Por que a escolha existe.**
+É a decisão que resolve a A.1.
+O teste de limites foi criado para o caso em que não se sabe a ordem dos regressores.
+
+| Opção | O que afirma |
+|---|---|
+| classificar pelo ADF | tabela limpa; esconde a fragilidade |
+| reportar indefinida | usa a propriedade central do método da lista |
+
+**O que os dados dizem.**
+Firme sob qualquer combinação: salário e produtividade são I(1).
+Desemprego, cunha e sindicalização mudam de classificação com amostra, termos e defasagens.
+O artigo relata o mesmo (PSS p.21).
+
+**Para mostrar domínio.**
+
+- Ambiguidade aqui é resultado, e não falha: é o motivo de o artigo existir.
+- O que precisa ficar demonstrado é a ausência de I(2), pelo teste na diferença. Com um regressor I(2) os limites críticos deixam de valer e a equação fica desbalanceada (A.1, item c).
+- A resposta forte separa três coisas: o que é firme, o que é ambíguo, e por que a ambiguidade não compromete o passo seguinte.
+
+**Arrasta.** A leitura das zonas inconclusivas na A.3.
+
+## A.2: a especificação do ARDL {#sec-a2}
+
+### D-A2.1: AIC ou BIC
+
+**O que se decide.**
+O critério que escolhe quantas defasagens de cada variável entram no ARDL.
+É a decisão de maior consequência da Parte A.
+
+**Por que a escolha existe.**
+Os dois critérios punem o número de parâmetros com pesos diferentes, e respondem a perguntas diferentes.
+O BIC procura o modelo verdadeiro e o encontra com amostra grande; o AIC procura o modelo que prevê melhor e tende a incluir defasagens a mais.
+
+| | AIC: ARDL(6, 0, 5, 4, 5) | BIC: ARDL(4, 0, 0, 4, 2) |
+|---|---|---|
+| coeficientes | `r n_coef[["AIC"]]` | `r n_coef[["BIC"]]` |
+| observações por coeficiente | `r v(104 / n_coef[["AIC"]], 1)` | `r v(104 / n_coef[["BIC"]], 1)` |
+| F do teste de limites | `r v(F3["statistic", "AIC"])` | `r v(F3["statistic", "BIC"])` |
+| t do teste de limites | `r v(t3["statistic", "AIC"])` | `r v(t3["statistic", "BIC"])` |
+| desemprego, longo prazo | `r v(theta["UR", "AIC"])` | `r v(theta["UR", "BIC"])` |
+| cunha, longo prazo | `r v(theta["Wedge", "AIC"])` | `r v(theta["Wedge", "BIC"])` |
+| sindicalização, longo prazo | `r v(theta["Union", "AIC"])` | `r v(theta["Union", "BIC"])` |
+| ajuste por trimestre | `r v(ajuste[["AIC"]])` | `r v(ajuste[["BIC"]])` |
+
+**O que os dados dizem.**
+Os dois modelos passam nos testes de autocorrelação.
+Concordam que salário e cunha precisam de quatro defasagens ou mais e que a produtividade entra sem defasagem.
+Discordam no desemprego e na sindicalização, e é daí que vem a diferença nos coeficientes (A.2, "A busca completa").
+
+**Para mostrar domínio.**
+
+- A história econômica muda com o critério. No AIC, o desemprego disciplina o salário no longo prazo e todos os determinantes são significativos. No BIC, o coeficiente do desemprego não se distingue de zero (p-valor de `r v(p_theta["UR", "BIC"])`).
+- O argumento usual contra ordens baixas é a autocorrelação residual, que invalida o teste de limites. Aqui ele não elimina o BIC, porque o BIC também passa.
+- O argumento a favor do AIC nesta lista é específico: é uma replicação, e o artigo estima a relação de nível com essa ordem (PSS p.25).
+- O argumento a favor do BIC é a razão entre observações e parâmetros: menos de quatro observações por coeficiente no AIC.
+- O critério só compara modelos estimados na mesma amostra. Por isso o início fixo em 1972T1.
+- Uma resposta forte escolhe um, diz por quê, e reporta o outro como robustez, dizendo com clareza o que muda.
+
+**Arrasta.** A.3, A.4 e A.5 inteiras.
+
+### D-A2.2: a ordem máxima da busca
+
+**O que se decide.**
+Até quantas defasagens a busca considera: 4, 6 ou 8.
+
+**Por que a escolha existe.**
+O critério só escolhe entre o que lhe é oferecido.
+Se a escolha encosta no teto, o teto está decidindo.
+
+| Opção | O que afirma |
+|---|---|
+| 4 | um ano de memória basta; as escolhas encostam no teto |
+| 6 | ano e meio; o BIC não muda, o AIC ainda encosta em uma ordem |
+| 8 | dois anos; busca cara, e consome toda a pré-amostra |
+
+**Para mostrar domínio.**
+
+- Com dados trimestrais, o teto natural é um múltiplo de quatro, para capturar a sazonalidade das negociações anuais.
+- A busca completa com cinco variáveis e teto 6 percorre $7^5 = 16\,807$ modelos; com teto 8, $9^5 = 59\,049$.
+- Encostar no teto é um sintoma a relatar: sugere dinâmica mais longa do que a permitida ou, com o AIC, a tendência dele de incluir demais.
+- O banco começa em 1970T1 e a estimação em 1972T1: há exatamente oito trimestres de pré-amostra, o que fixa o teto possível.
+
+**Arrasta.** O candidato do AIC, e portanto a D-A2.1.
+
+### D-A2.3: tendência no ARDL
+
+**O que se decide.**
+Se a equação inclui uma tendência linear.
+
+**Por que a escolha existe.**
+Salário e produtividade crescem.
+A pergunta é se a produtividade dá conta do crescimento do salário ou se sobra uma parte que só o tempo explica.
+
+**O que os dados dizem.**
+A tendência não é significativa em nenhum dos dois candidatos e piora os critérios (A.2, "Tendência no ARDL").
+
+**Para mostrar domínio.**
+
+- A leitura econômica é limpa: se o coeficiente da produtividade é 1, a parcela dos salários na renda é constante, e não há crescimento do salário por explicar.
+- Incluir a tendência muda o caso do teste de limites, de III para IV ou V, e com ele os valores críticos.
+- Uma tendência significativa seria um problema de teoria, e não só de especificação: diria que o salário cresce além da produtividade para sempre.
+
+**Arrasta.** D-A3.1.
+
+### D-A2.4: os testes de diagnóstico
+
+**O que se decide.**
+Quais testes aplicar aos resíduos, e com quais ordens.
+
+**Por que a escolha existe.**
+Cada hipótese do modelo tem um teste, e a consequência de cada falha é diferente.
+
+| Teste | Hipótese de partida | Se falhar |
+|---|---|---|
+| Breusch-Godfrey | sem autocorrelação | grave: coeficientes inconsistentes, por haver a dependente defasada |
+| Breusch-Pagan ou White | variância constante | erros-padrão errados; coeficientes continuam válidos |
+| ARCH | variância não depende do passado | o mesmo, com padrão temporal |
+| Jarque-Bera | normalidade | inferência em amostra pequena menos confiável |
+| RESET | forma funcional correta | relação não linear ou variável omitida |
+| CUSUM e CUSUMSQ | coeficientes e variância estáveis | quebra estrutural |
+
+**O que os dados dizem.**
+Nos dois candidatos não há autocorrelação até a ordem 8, nem falha de normalidade ou de forma funcional.
+Os sinais de problema estão na variância (A.2, "Diagnóstico dos resíduos").
+
+**Para mostrar domínio.**
+
+- A autocorrelação é a falha que não se pode tolerar em um ARDL. Com a variável dependente defasada entre os regressores, erro autocorrelacionado torna os estimadores inconsistentes.
+- Pelo mesmo motivo o Durbin-Watson não serve aqui: ele é viesado na presença da dependente defasada. O Breusch-Godfrey é o teste adequado.
+- As ordens 1, 4 e 8 do Breusch-Godfrey seguem a frequência trimestral: um trimestre, um ano, dois anos.
+- CUSUM detecta mudança nos coeficientes; CUSUMSQ, na variância. Falhar só o segundo é coerente com heterocedasticidade, e não com quebra da relação.
+- Em todos esses testes a hipótese de partida é "o modelo está bem", e portanto a boa notícia é **não** rejeitar.
+
+**Arrasta.** D-A2.5.
+
+### D-A2.5: o que fazer se o diagnóstico falhar
+
+**O que se decide.**
+A resposta à variância instável encontrada nos resíduos.
+
+**Por que a escolha existe.**
+O remédio depende do problema, e aplicar o errado não ajuda.
+
+| Opção | Quando serve |
+|---|---|
+| aumentar defasagens | para autocorrelação; não corrige heterocedasticidade |
+| erros-padrão robustos | para heterocedasticidade; corrige a inferência da A.4 e da A.5 |
+| manter e ressalvar | quando o teste afetado não tem versão robusta, como o de limites |
+
+**Para mostrar domínio.**
+
+- Heterocedasticidade não torna os coeficientes inconsistentes; torna os erros-padrão errados. O que fica em dúvida é a significância, e não a estimativa.
+- Os limites críticos do artigo foram derivados com erros homocedásticos. A leitura do teste de limites precisa carregar essa ressalva, e não há correção simples.
+- Vale investigar se a instabilidade vem dos anos das políticas de rendas, que é onde as dummies atuam.
+- Dizer qual remédio não funciona, e por quê, demonstra mais do que aplicar todos.
+
+**Arrasta.** D-A4.1 e D-A5.2.
+
+## A.3: o teste de limites {#sec-a3}
+
+### D-A3.1: o caso
+
+**O que se decide.**
+Como a constante e a tendência entram no modelo do teste.
+
+**Por que a escolha existe.**
+O artigo define cinco casos, e os valores críticos mudam de um para outro.
+"Restrito" quer dizer que o termo fica dentro da relação de longo prazo e entra na hipótese testada; "irrestrito", que fica fora.
+
+| Caso | Constante | Tendência | Tem teste t? |
+|---|---|---|---|
+| I | não | não | sim |
+| II | restrita | não | não |
+| III | irrestrita | não | sim |
+| IV | irrestrita | restrita | não |
+| V | irrestrita | irrestrita | sim |
+
+**O que os dados dizem.**
+No caso III, a 5%:
+
+| | AIC | BIC |
+|---|---|---|
+| F, contra limites de `r v(F3[2, "AIC"])` e `r v(F3[3, "AIC"])` | `r v(F3["statistic", "AIC"])`: rejeita | `r v(F3["statistic", "BIC"])`: rejeita |
+| t, contra limites de `r v(t3[2, "AIC"])` e `r v(t3[3, "AIC"])` | `r v(t3["statistic", "AIC"])`: rejeita | `r v(t3["statistic", "BIC"])`: inconclusivo |
+
+Com tendência, a evidência enfraquece nos dois (A.3, "O caso dos termos determinísticos").
+
+**Para mostrar domínio.**
+
+- O teste tem três zonas, e não duas. Abaixo do limite inferior, não há relação; acima do superior, há, qualquer que seja a ordem dos regressores; entre os dois, a resposta depende de saber se são I(0) ou I(1).
+- F e t testam coisas diferentes. O F pergunta se os níveis, em conjunto, pertencem à equação. O t pergunta se o coeficiente do nível defasado do salário é negativo, isto é, se o salário corrige o desvio.
+- O t só existe nos casos I, III e V. Nos casos com termo restrito, a hipótese conjunta não se reduz a um coeficiente.
+- Rejeitar pelo F e não pelo t é um resultado com leitura: há relação entre os níveis, mas a evidência de que é o salário que se ajusta é fraca. É o que acontece no BIC.
+- O caso III é coerente com a tendência não significativa da D-A2.3. A escolha do caso deve seguir a especificação, e não o resultado do teste.
+- O artigo reporta os casos III, IV e V. Reportar mais de um mostra robustez, e obriga a explicar o enfraquecimento com tendência.
+
+**Arrasta.** D-A3.2 e a conclusão central da Parte A.
+
+### D-A3.2: valores críticos assintóticos ou exatos
+
+**O que se decide.**
+Usar os limites tabelados no artigo ou simulá-los para o tamanho da amostra.
+
+**Por que a escolha existe.**
+Os limites tabelados valem para amostra infinita.
+Aqui há 104 observações.
+
+| Opção | O que afirma |
+|---|---|
+| assintóticos | comparabilidade com o artigo e com as tabelas conhecidas |
+| exatos, por simulação | mais corretos para o tamanho da amostra |
+
+**O que os dados dizem.**
+A comparação está em A.3, "Valores críticos: assintóticos ou exatos".
+O artigo fez a conta para a própria amostra e achou diferenças pequenas (PSS p.23, nota 25).
+
+**Para mostrar domínio.**
+
+- Em amostra finita os limites exatos são mais largos; usar os assintóticos tende a rejeitar um pouco demais.
+- Existem tabelas para amostras pequenas (Narayan, 2005), feitas para 30 a 80 observações. Com 104, o caso é intermediário.
+- Os limites dependem também do número de regressores, que aqui é quatro. As dummies não contam, desde que a fração de períodos em que são diferentes de zero tenda a zero quando a amostra cresce; se não for o caso, teoria e valores críticos mudam (PSS p.19, nota 17).
+- Se a decisão é a mesma nos dois, dizer isso encerra a questão. Se difere, é a zona em que a conclusão deve ser escrita com cautela.
+
+**Arrasta.** A força com que a conclusão da A.3 é escrita.
+
+## A.4: o longo prazo {#sec-a4}
+
+### D-A4.1: o erro-padrão dos coeficientes de longo prazo
+
+**O que se decide.**
+Como medir a incerteza de um coeficiente que não é estimado diretamente.
+
+**Por que a escolha existe.**
+O coeficiente de longo prazo é uma razão: a soma dos coeficientes do regressor dividida por um menos a soma dos coeficientes do salário defasado.
+A incerteza de uma razão precisa ser calculada à parte.
+
+| Opção | Como funciona |
+|---|---|
+| método delta | aproxima a variância da razão pelas variâncias do numerador e do denominador |
+| regressão de Bewley | reescreve o modelo para que o coeficiente de longo prazo apareça direto, com seu erro-padrão |
+
+**Para mostrar domínio.**
+
+- As duas dão a mesma estimativa pontual; a diferença está no caminho até o erro-padrão.
+- Quando o denominador se aproxima de zero, isto é, quando o ajuste é lento, a razão fica instável e o método delta perde qualidade. É a mesma fragilidade que aparece ao dividir pelo coeficiente pequeno do desemprego.
+- Há uma terceira dimensão: a variância usada por baixo. Com a heterocedasticidade da A.2, a versão robusta responde ao diagnóstico (A.4, "Erros-padrão: MQO ou robustos").
+- Vale testar as hipóteses com conteúdo econômico, e não só a significância: elasticidade 1 para a produtividade e $-1$ para a cunha.
+
+**Arrasta.** A significância de cada determinante, e os testes das elasticidades unitárias.
+
+### D-A4.2: qual relação reportar
+
+**O que se decide.**
+Reportar só a do modelo escolhido, ou também a publicada no artigo.
+
+**O que os dados dizem.**
+
+| | Estimado (AIC) | Publicado (equação 31) |
+|---|---|---|
+| produtividade | `r v(theta["Prod", "AIC"], 3)` | 1,063 |
+| desemprego | `r v(theta["UR", "AIC"], 3)` | −0,105 |
+| cunha | `r v(theta["Wedge", "AIC"], 3)` | −0,943 |
+| sindicalização | `r v(theta["Union", "AIC"], 3)` | 1,481 |
+
+**Para mostrar domínio.**
+
+- Reproduzir os números do artigo valida o código inteiro. É a melhor evidência de que dados, amostra e especificação estão corretos.
+- Diferenças na terceira casa têm explicação conhecida: revisões do banco e arredondamento.
+- O artigo destaca o coeficiente da cunha por ser quase o dobro do que o Tesouro britânico usava (PSS p.25). Reportar isso mostra que se sabe por que o exercício importa.
+- A leitura completa tem três números por variável: o efeito de impacto, o de longo prazo e a velocidade de ajuste.
+
+**Arrasta.** Nada; é apresentação.
+
+## A.5: a exogeneidade fraca {#sec-a5}
+
+### D-A5.1: as defasagens das equações marginais
+
+**O que se decide.**
+Quantas defasagens entram na equação de cada regressor, usada para testar se ele reage ao desvio do salário.
+
+**Por que a escolha existe.**
+O teste põe o desvio estimado na equação da variação de cada regressor.
+Como em qualquer teste com dinâmica, o resultado depende de a dinâmica estar bem especificada.
+
+| Opção | O que afirma |
+|---|---|
+| igual ao ARDL menos um | coerência com a A.2; dá valores diferentes para AIC e BIC |
+| por critério, comum a todas | independe da D-A2.1 |
+| reportar de 1 a 5 | mostra quais conclusões são sólidas |
+
+**O que os dados dizem.**
+Em vinte combinações de defasagem, candidato e erro-padrão: sindicalização e desemprego não rejeitam em nenhuma; a cunha rejeita na maioria; nenhum regressor rejeita em todas (A.5, "Sensibilidade a k").
+
+**Para mostrar domínio.**
+
+- O que se testa é uma hipótese do método, e não um detalhe: o artigo a escreve explicitamente e diz que, na aplicação, ela identifica a teoria de barganha (PSS p.5).
+- Se a hipótese falha, três coisas ficam comprometidas: os limites críticos da A.3, a inferência da A.4 e a leitura da velocidade de ajuste, que passa a medir só a parte do ajuste feita pelo salário.
+- A reação da cunha tem explicação econômica: parte dela são preços, e preços respondem a salários.
+- O teste na equação da sindicalização merece pouca confiança: a variável dependente é zero em dois terços da amostra.
+- A saída natural, quando a hipótese falha, é um sistema: Johansen e VECM. É a ponte para a Parte B.
+
+**Arrasta.** A conclusão da A.5 e a transição para a Parte B.
+
+### D-A5.2: o erro-padrão do teste
+
+**O que se decide.**
+Erros-padrão comuns, robustos à heterocedasticidade, ou robustos também à autocorrelação.
+
+**Para mostrar domínio.**
+
+- As equações marginais atravessam o mesmo período de variância instável da A.2; a versão robusta é a escolha conservadora.
+- Robusto à autocorrelação só se justifica se sobrar autocorrelação nos resíduos, o que se verifica antes.
+- O resultado que importa é o que **não** muda entre as versões. Para a cunha, a rejeição se mantém com o erro-padrão comum e com o robusto.
+
+**Arrasta.** Nada adiante.
+
+# Parte B
+
+## B.1: a especificação do sistema {#sec-b1}
+
+### D-B1.1: os testes de raiz unitária das quatro séries
+
+**O que se decide.**
+Seguir os termos e as defasagens do roteiro de aula, que reproduz a tabela do livro, ou montar uma bateria própria.
+
+| Opção | O que afirma |
+|---|---|
+| roteiro de aula | reproduz a literatura sobre esses dados; defasagens fixas |
+| bateria própria | procedimento mais defensável; com 84 observações, cada defasagem custa caro |
+
+**Para mostrar domínio.**
+
+- Com 84 trimestres, um máximo de 11 defasagens consome 13% da amostra antes de começar.
+- A taxa de desemprego é limitada entre 0 e 100, e por isso não pode ter raiz unitária em sentido estrito. Tratá-la como I(1) é uma aproximação para a amostra, e dizer isso mostra que se entende o que o teste faz.
+- É a pergunta da histerese: desemprego I(1) quer dizer choques permanentes.
+
+**Arrasta.** A justificativa para testar cointegração.
+
+### D-B1.2: o número de defasagens do VAR
+
+**O que se decide.**
+Quantos trimestres de passado entram em cada equação.
+
+**O que os dados dizem.**
+Os critérios discordam: SC escolhe `r sel[["SC(n)"]]`, HQ escolhe `r sel[["HQ(n)"]]`, AIC escolhe `r sel[["AIC(n)"]]`.
+Com uma e duas defasagens sobra autocorrelação nos resíduos; com três, não (B.1, "Item (b), passo 2 do script").
+
+**Para mostrar domínio.**
+
+- No sistema, cada defasagem a mais custa 16 coeficientes. O preço da generosidade é muito maior do que no ARDL.
+- A regra prática é a menor ordem que deixa os resíduos sem padrão. Critério e diagnóstico trabalham juntos: o critério propõe, o resíduo confirma.
+- O teste de cointegração é sensível a essa escolha. Defasagens de menos distorcem o tamanho do teste de Johansen; de mais, tiram potência.
+- A ordem do VAR em nível vira uma a menos no VECM: três defasagens em nível são duas nas variações.
+
+**Arrasta.** Tudo: B.2 a B.5.
+
+### D-B1.3: o termo determinístico no teste de Johansen
+
+**O que se decide.**
+Se a relação de longo prazo contém uma constante, uma tendência, ou nada.
+
+| Opção | O que afirma |
+|---|---|
+| constante na relação | as séries não crescem; o equilíbrio tem uma média |
+| tendência na relação | as séries crescem, e o equilíbrio entre elas também se desloca com o tempo |
+| nada | as séries não têm média nem tendência; raro em dados reais |
+
+**Para mostrar domínio.**
+
+- Incluir a tendência na relação é dizer que o salário de equilíbrio cresce por conta própria, além do que a produtividade explica. É uma afirmação econômica.
+- A tendência disputa com a produtividade, que por isso sai com sinal contrário ao esperado. O resultado estranho tem explicação, e escrevê-la vale mais do que escondê-lo.
+- Os valores críticos do teste mudam com essa escolha, como no teste de limites.
+- É a contraparte, no sistema, da D-A2.3 e da D-A3.1.
+
+**Arrasta.** D-B1.5, o vetor de longo prazo e a leitura da B.2.
+
+### D-B1.4: a forma do VECM
+
+**O que se decide.**
+Em qual defasagem o termo de nível aparece: na primeira ("transitory") ou na última ("longrun").
+
+**Para mostrar domínio.**
+
+- As duas formas são o mesmo modelo. O vetor de longo prazo, as velocidades de ajuste e a verossimilhança são idênticos.
+- O que muda é a leitura dos coeficientes das variações defasadas: efeitos de curto prazo em uma, efeitos acumulados na outra.
+- Saber que a escolha não altera o resultado, e dizer isso em uma linha, é o que mostra domínio aqui.
+
+**Arrasta.** Só a tabela de coeficientes de curto prazo.
+
+### D-B1.5: o número de relações de longo prazo
+
+**O que se decide.**
+Quantos equilíbrios o sistema tem.
+
+**O que os dados dizem.**
+
+| Hipótese | Traço | Crítico 5% | Máximo autovalor | Crítico 5% |
+|---|---|---|---|---|
+| nenhuma | `r v(traco["r = 0  |", "est"], 1)` | `r v(traco["r = 0  |", "c5"], 1)` | `r v(maxav["r = 0  |", "est"], 1)` | `r v(maxav["r = 0  |", "c5"], 1)` |
+| no máximo uma | `r v(traco["r <= 1 |", "est"], 1)` | `r v(traco["r <= 1 |", "c5"], 1)` | `r v(maxav["r <= 1 |", "est"], 1)` | `r v(maxav["r <= 1 |", "c5"], 1)` |
+
+**Para mostrar domínio.**
+
+- O teste é sequencial e para na primeira não rejeição. Lê-se de cima para baixo.
+- Há duas estatísticas. A do traço testa "no máximo $r$" contra "mais que $r$"; a do máximo autovalor, contra "exatamente $r + 1$". Quando discordam, costuma-se preferir a do traço, mais robusta a desvios da normalidade.
+- Em amostra pequena o teste rejeita demais, isto é, tende a achar relações que não existem. Com 84 observações e 14 parâmetros por equação, a ressalva cabe.
+- O posto tem leitura econômica. Com quatro variáveis e uma relação, restam três tendências comuns: três fontes de choques permanentes.
+- O posto precisa fazer sentido. Uma relação que se lê como curva de salários é defensável; uma segunda relação teria de ter uma interpretação.
+
+**Arrasta.** D-B2.1, D-B3.1 e a pergunta sobre choques permanentes.
+
+### D-B1.6: o VAR padrão
+
+**O que se decide.**
+Os termos determinísticos do VAR em nível que serve de base ao SVAR: só constante, ou constante e tendência.
+
+**Para mostrar domínio.**
+
+- As séries canadenses de produtividade e salário crescem; sem tendência, o VAR precisa explicar o crescimento com raízes ainda mais próximas de 1.
+- A escolha deve ser coerente com a D-B1.3: tendência no teste de Johansen e tendência no VAR contam a mesma história.
+- A estabilidade se confere pelas raízes: todas com módulo abaixo de 1.
+
+**Arrasta.** B.3 a B.5.
+
+## B.2: o VECM e a causalidade {#sec-b2}
+
+### D-B2.1: a normalização do vetor de longo prazo
+
+**O que se decide.**
+Qual variável recebe coeficiente 1.
+
+**Por que a escolha existe.**
+O vetor só é determinado a menos de um fator.
+Multiplicá-lo por qualquer número dá o mesmo equilíbrio.
+
+**Para mostrar domínio.**
+
+- A normalização não muda o modelo; muda a pergunta à qual o vetor responde.
+- No salário real, a relação se lê como curva de salários: o salário de equilíbrio dado o desemprego.
+- As velocidades de ajuste dizem qual normalização tem sentido: quem se ajusta é o salário, e portanto é natural que ele fique à esquerda.
+- Reportar a estimação em uma e a leitura em outra, como faz o roteiro de aula, é legítimo desde que se diga que é o mesmo vetor.
+
+**Arrasta.** A leitura econômica da B.2.
+
+### D-B2.2: a estatística dos testes de causalidade
+
+**O que se decide.**
+Teste F comum ou versão robusta à heterocedasticidade.
+
+**Para mostrar domínio.**
+
+- No VECM a causalidade tem dois canais: o de curto prazo, pelas variações defasadas, e o de longo prazo, pela velocidade de ajuste. Uma variável pode não causar pelo primeiro e causar pelo segundo.
+- Em um VAR em nível com séries que vagam, o teste de causalidade usual não tem a distribuição padrão. É um dos motivos para fazê-lo no VECM.
+- Causalidade de Granger é precedência no tempo, e não causa. A interpretação causal depende da identificação da B.3.
+- A versão robusta só muda a decisão se houver heterocedasticidade; a B.1 não a detectou no VAR com três defasagens.
+
+**Arrasta.** Nada adiante.
+
+## B.3: a identificação {#sec-b3}
+
+### D-B3.1: a base do SVAR
+
+**O que se decide.**
+Calcular os choques a partir do VAR em nível ou do VECM convertido em VAR.
+É a decisão de maior consequência da Parte B.
+
+| Opção | O que afirma |
+|---|---|
+| VAR em nível | não impõe a cointegração; os choques se dissipam |
+| VECM convertido | impõe a relação de longo prazo; parte dos choques é permanente |
+
+**Para mostrar domínio.**
+
+- As duas bases partem dos mesmos dados e dão o mesmo impacto no trimestre do choque. Divergem no longo prazo.
+- O VAR em nível estima as raízes com viés para baixo em amostra pequena: ele tende a fazer o sistema parecer mais estável do que é.
+- O VECM é coerente com a B.1 e a B.2, e mais preciso se a restrição for verdadeira.
+- A aplicação original desses dados usa restrições de longo prazo, e não a ordem recursiva. É outro modelo, fora do que a lista pede; mencioná-lo mostra que se conhece a literatura.
+- A resposta forte reporta as duas e diz que a diferença é a pergunta da histerese.
+
+**Arrasta.** B.4 e B.5.
+
+### D-B3.2: o método de estimação
+
+**O que se decide.**
+Modelo A com estimação direta, como no roteiro de aula, ou modelo AB com scoring.
+
+**Para mostrar domínio.**
+
+- Com identificação exata e recursiva, as duas formas e a decomposição de Cholesky dão o mesmo resultado. A diferença é de notação.
+- São necessárias seis restrições com quatro variáveis: $K(K-1)/2$. A ordem recursiva fornece exatamente seis zeros.
+- Identificação exata quer dizer que a hipótese não pode ser testada. Com mais de seis restrições, passaria a poder.
+- Conferir que a estimação numérica convergiu e que coincide com Cholesky é a verificação que mostra cuidado.
+
+**Arrasta.** Só a apresentação.
+
+## B.4: as respostas ao impulso {#sec-b4}
+
+### D-B4.1: horizonte e número de replicações
+
+**O que se decide.**
+Até quantos trimestres acompanhar o choque, e quantas reamostragens usar nos intervalos.
+
+**Para mostrar domínio.**
+
+- O horizonte deve ser longo o bastante para ver o retorno. Com raízes perto de 1, vinte trimestres não mostram; quarenta mostram.
+- O número de replicações controla o ruído do próprio intervalo, e não a incerteza do modelo. Passar de 100 para 500 estabiliza os limites e custa segundos.
+- Fixar a semente torna o resultado reprodutível, o que em uma entrega é obrigatório.
+- O intervalo percentil não corrige o viés de amostra pequena dos coeficientes; em horizontes longos, com raízes próximas de 1, a cobertura real fica abaixo da nominal.
+
+**Arrasta.** A leitura do longo prazo.
+
+### D-B4.2: o nível do intervalo
+
+**O que se decide.**
+68%, 90% ou 95%.
+
+**Para mostrar domínio.**
+
+- 95% é a convenção dos testes de hipótese e o nível do roteiro de aula.
+- A literatura de VAR usa muito 68%, o equivalente a um desvio-padrão, porque os intervalos das respostas são largos e 95% costuma incluir o zero em quase todos os horizontes.
+- A banda não é um teste conjunto. Ela vale para cada trimestre separadamente; "significativa até o trimestre 4" quer dizer que, em cada um desses trimestres, a banda exclui o zero.
+- Dizer qual nível foi usado em cada figura é o mínimo; mostrar que a conclusão não depende dele é o ideal.
+
+**Arrasta.** Por quantos trimestres cada resposta é dita significativa.
+
+## B.5: a decomposição da variância {#sec-b5}
+
+### D-B5.1: os horizontes
+
+**O que se decide.**
+Em quais trimestres reportar a decomposição.
+
+**Para mostrar domínio.**
+
+- Os horizontes curtos (1, 4, 8) mostram o ciclo; os longos (20, 40), a tendência.
+- No primeiro trimestre a decomposição reflete a hipótese de identificação, e não os dados: os zeros da ordem aparecem como zeros na tabela.
+- Em horizontes longos pesa mais a dinâmica do sistema do que a ordem.
+- As parcelas ainda mudam entre 20 e 40 trimestres, o que justifica reportar os dois.
+
+**Arrasta.** Nada.
+
+### D-B5.2: a ordenação alternativa
+
+**O que se decide.**
+Qual outra ordem usar para medir a sensibilidade.
+
+**O que os dados dizem.**
+Parcela do erro de previsão do desemprego:
+
+| Horizonte | Emprego, ordem da lista | Emprego, ordem trocada | Emprego mais desemprego, lista | Emprego mais desemprego, trocada |
+|---|---|---|---|---|
+| 1 trimestre | `r v(fevd_lista[1, "e"], 0)`% | `r v(fevd_troca[1, "e"], 0)`% | `r v(fevd_lista[1, "e"] + fevd_lista[1, "U"], 0)`% | `r v(fevd_troca[1, "e"] + fevd_troca[1, "U"], 0)`% |
+| 40 trimestres | `r v(fevd_lista[40, "e"], 0)`% | `r v(fevd_troca[40, "e"], 0)`% | `r v(fevd_lista[40, "e"] + fevd_lista[40, "U"], 0)`% | `r v(fevd_troca[40, "e"] + fevd_troca[40, "U"], 0)`% |
+
+**Para mostrar domínio.**
+
+- Trocar emprego e desemprego é a alternativa mais informativa, porque são as duas variáveis com surpresas mais correlacionadas (`r v(correl["e", "U"])`). Trocar a ordem de variáveis pouco correlacionadas não muda nada.
+- A soma das duas parcelas não depende da ordem entre elas. O que a ordem decide é só a divisão da parte comum.
+- A ordem inversa completa serve de teste de estresse, mas contradiz a justificativa da própria lista, de que a produtividade vem primeiro.
+- A conclusão a escrever: o que é robusto à ordem (a soma, e o longo prazo) e o que não é (a divisão no curto prazo).
+
+**Arrasta.** A conclusão da B.5.
+
+# Fechamento
+
+## O que repetir em toda resposta {#sec-rotina}
+
+Seis hábitos, válidos para as dez questões.
+
+1. **Hipóteses antes do número.** Escrever a hipótese de partida, a alternativa e a regra de decisão, e só então a estatística.
+2. **A escolha antes do resultado.** Dizer por que aquele teste, aquele critério, aquela defasagem, com um argumento que não dependa do que saiu.
+3. **A leitura econômica depois da estatística.** "Rejeita-se a hipótese nula" não é resposta; "há um salário de equilíbrio" é.
+4. **O que é firme e o que é frágil.** Separar o que vale em todas as especificações do que depende de uma escolha.
+5. **A alternativa como robustez.** Reportar a outra opção e dizer o que muda.
+6. **A ressalva certa.** Nomear a limitação que de fato afeta aquela conclusão, e não uma lista genérica.
+
+## As seis decisões, em resumo {#sec-seis}
+
+| Decisão | A tensão | O que cada lado ganha |
+|---|---|---|
+| D-A2.1 | AIC contra BIC | fidelidade ao artigo e dinâmica rica, contra parcimônia |
+| D-A3.1 | com ou sem tendência | coerência com a especificação, contra robustez reportada |
+| D-B1.2 | poucas ou muitas defasagens | resíduos limpos, contra 16 coeficientes por defasagem |
+| D-B1.3 e D-B1.5 | tendência e número de relações | uma curva de salários legível, contra sensibilidade à especificação |
+| D-B3.1 | VAR em nível ou VECM | o que os scripts fazem, contra coerência com a cointegração |
+| D-B5.2 | qual ordem alternativa | a troca mais informativa, contra o teste de estresse |
+
+## Referências {#sec-refs}
+
+- Narayan, P. K. (2005). The saving and investment nexus for China: evidence from cointegration tests. *Applied Economics*, 37(17), 1979-1990. Valores críticos do teste de limites para amostras pequenas.
+- Perron, P. (1989). The great crash, the oil price shock, and the unit root hypothesis. *Econometrica*, 57(6), 1361-1401.
+- Pesaran, M. H., Shin, Y. e Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326.
+- Pfaff, B. (2008). *Analysis of Integrated and Cointegrated Time Series with R*. 2ª ed. Springer.
+- Schwert, G. W. (1989). Tests for unit roots: a Monte Carlo investigation. *Journal of Business and Economic Statistics*, 7(2), 147-159.
+- Zivot, E. e Andrews, D. W. K. (1992). Further evidence on the great crash, the oil-price shock, and the unit-root hypothesis. *Journal of Business and Economic Statistics*, 10(3), 251-270.
