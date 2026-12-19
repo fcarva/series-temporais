@@ -73,6 +73,25 @@ cv_drift <- ur.df(pss[, "w"], type = "drift", lags = 4)@cval
 cv_tau2  <- cv_drift["tau2", "5pct"]
 rbind(cv_trend[c("tau3", "phi3"), ], cv_drift)
 
+# --- a sequência, série a série (D-A1.2 fechada: é esta a regra)
+# sequência de Pfaff, 4 defasagens, 5%: do modelo mais geral para o mais restrito
+# 1. tendência: tau3 rejeita -> estacionária em torno de tendência; senão, phi3 decide se a tendência fica
+# 2. constante: tau2 rejeita -> estacionária em torno de média;     senão, phi1 decide se a constante fica
+# 3. sem termos: tau1 rejeita -> estacionária em torno de zero;      senão, raiz unitária sem deriva
+adf_none <- sapply(series, function(s) ur.df(pss[, s], type = "none", lags = 4)@teststat[1])
+cv_tau1  <- ur.df(pss[, "w"], type = "none", lags = 4)@cval["tau1", "5pct"]
+
+sequencia <- sapply(series, function(s) {
+  if (adf_trend["tau3", s] < cv_tau3)                  return("estacionária em torno de tendência")
+  if (adf_trend["phi3", s] > cv_trend["phi3", "5pct"]) return("raiz unitária, com tendência na regressão")
+  if (adf_drift["tau2", s] < cv_tau2)                  return("estacionária em torno de média")
+  if (adf_drift["phi1", s] > cv_drift["phi1", "5pct"]) return("raiz unitária com deriva")
+  if (adf_none[s] < cv_tau1)                           return("estacionária em torno de zero")
+  "raiz unitária sem deriva"
+})
+round(adf_none, 2)
+print(data.frame(resultado = sequencia))
+
 # ==============================================================================
 # D-A1.3  DEFASAGENS DO ADF
 # ==============================================================================

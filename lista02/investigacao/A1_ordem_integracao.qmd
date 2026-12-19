@@ -228,6 +228,40 @@ Para `w` e `Prod`, tirar a tendência leva `tau2` para perto de zero: sem ela, o
 Para o desemprego, a especificação "taxa natural" (só constante) e a especificação com tendência dão respostas diferentes.
 A escolha fica registrada como decisão D-A1.2.
 
+### A sequência, série a série {#sec-sequencia}
+
+D-A1.2 foi fechada em 2026-12-19: os termos saem da sequência de Pfaff, série a série.
+A sequência inteira, com 4 defasagens e 5%, é esta.
+
+```{r}
+#| label: tbl-sequencia
+#| tbl-cap: "Sequência de Pfaff com 4 defasagens: onde cada série para."
+# sequência de Pfaff, 4 defasagens, 5%: do modelo mais geral para o mais restrito
+# 1. tendência: tau3 rejeita -> estacionária em torno de tendência; senão, phi3 decide se a tendência fica
+# 2. constante: tau2 rejeita -> estacionária em torno de média;     senão, phi1 decide se a constante fica
+# 3. sem termos: tau1 rejeita -> estacionária em torno de zero;      senão, raiz unitária sem deriva
+adf_none <- sapply(series, function(s) ur.df(pss[, s], type = "none", lags = 4)@teststat[1])
+cv_tau1  <- ur.df(pss[, "w"], type = "none", lags = 4)@cval["tau1", "5pct"]
+
+sequencia <- sapply(series, function(s) {
+  if (adf_trend["tau3", s] < cv_tau3)                  return("estacionária em torno de tendência")
+  if (adf_trend["phi3", s] > cv_trend["phi3", "5pct"]) return("raiz unitária, com tendência na regressão")
+  if (adf_drift["tau2", s] < cv_tau2)                  return("estacionária em torno de média")
+  if (adf_drift["phi1", s] > cv_drift["phi1", "5pct"]) return("raiz unitária com deriva")
+  if (adf_none[s] < cv_tau1)                           return("estacionária em torno de zero")
+  "raiz unitária sem deriva"
+})
+knitr::kable(data.frame(tau1 = round(adf_none, 2), resultado = sequencia))
+```
+
+`phi3` não rejeita em nenhuma série, e a tendência sai de todas as regressões.
+Isso não contradiz o gráfico de `w` e `Prod`: sob raiz unitária, quem produz o crescimento é a constante (a deriva), e `phi1` a mantém nas duas.
+A sequência para em `tau2` para o desemprego, que rejeita raiz unitária em torno de uma média: é a leitura de taxa natural.
+Cunha e sindicalização descem até a regressão sem termos, e `tau1` (crítico `r cv_tau1`) não rejeita.
+
+O resultado vale para 4 defasagens.
+A decisão D-A1.3 continua aberta e pode mudar onde cada série para.
+
 ## Defasagens do ADF {#sec-defasagens}
 
 As defasagens de $\Delta y_t$ limpam a autocorrelação do erro.
