@@ -60,6 +60,7 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `A3_bounds_test.R` | O código da A.3 sem o texto (`ARDL`, `zoo`): UECM, teste dos limites nos casos III, IV e V para o modelo principal e o de robustez, e a tabela II de PSS, com valores críticos assintóticos. |
 | `A4_longo_prazo.R` | O código da A.4 sem o texto (`ARDL`, `zoo`, `sandwich`): multiplicadores de longo prazo com erro-padrão usual e robusto, elasticidade unitária da produtividade, RECM, meia-vida e a robustez sem `Union`. |
 | `A5_exogeneidade_fraca.R` | O código da A.5 sem o texto (`ARDL`, `zoo`, `dynlm`, `lmtest`, `sandwich`, `vars`): termo de correção de erros, equações marginais dos quatro regressores para k de 1 a 5, com erro-padrão usual, de White e de Newey-West. |
+| `B1_especificacao.R` | O código da B.1 sem o texto (`vars`, `urca`): ADF do script de aula, outras defasagens e KPSS, `VARselect`, testes de autocorrelação, Johansen (traço e máximo autovalor), grade de K, termo determinístico e `spec`, VAR(p) com raízes e diagnósticos. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
 | `A3_bounds_test.qmd` | Questão A.3: *bounds test*, casos III, IV e V, para os dois candidatos da A.2. |
 | `A4_longo_prazo.qmd` | Questão A.4: multiplicadores de longo prazo, elasticidade unitária e velocidade de ajuste. |
