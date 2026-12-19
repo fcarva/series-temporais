@@ -7,7 +7,7 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: 5 fechadas (D-A1.1 a D-A1.5), 27 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 6 fechadas (D-A1.1 a D-A1.6), 26 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
@@ -18,7 +18,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A1.3 | Defasagens do ADF | k máximo (Schwert ou outro) + AIC; + BIC; geral para específico; k fixo | Schwert + BIC | "Defasagens do ADF" e "A sequência com a regra escolhida" | fechada (2026-12-19): máximo de Schwert (12) + BIC; é a regra dos scripts de aula, e as outras regras ficam como sensibilidade |
 | D-A1.4 | Bateria de testes | ADF; ADF + KPSS (roteiro RS-EG); + PP; + DF-GLS | ADF + PP + KPSS | "Outros testes" | fechada (2026-12-19): ADF + KPSS + PP + DF-GLS; hipóteses opostas confirmam a leitura, e o PP esclarece as diferenças em que o ADF não rejeita |
 | D-A1.5 | `UR`: salto de 1972T3 | ignorar; testar só de 1972T4 em diante; Zivot-Andrews | completa, com ressalva | "Dois casos difíceis" | fechada (2026-12-19): para `UR`, testar de 1972T4 em diante; o degrau de um trimestre distorce o teste, e sem ele nível e diferença rejeitam raiz unitária |
-| D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | "Dois casos difíceis" | aberta |
+| D-A1.6 | `Union`: constante desde 1981T1 | tratar como I(1); tratar como caso à parte | I(1), com ressalva | "Dois casos difíceis"; `A4_longo_prazo`, "Robustez: com e sem a densidade sindical" | fechada (2026-12-19): manter no modelo e tratar como caso à parte nos testes; a série é construída (constante desde 1980T4, PSS p.20 nota 22) e serve de proxy da mudança dos anos 1970 |
 | D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | "Quadro da evidência" | aberta |
 | D-A2.1 | Critério de informação | AIC; BIC | BIC | `A2_especificacao_ardl`, "A rota de PSS" e "A busca completa"; `A0_economia_do_artigo`; `C1_caminhos`, "Parte A" | aberta |
 | D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | "A busca completa" | aberta |

@@ -230,7 +230,66 @@ Nos dois casos o ajuste é gradual: um choque que afaste o salário do equilíbr
 O que já é firme: o coeficiente de ajuste é negativo e está entre $-1$ e 0 nos dois candidatos, o que caracteriza correção monotônica e parcial do desequilíbrio; a meia-vida fica entre `r round(min(velocidade[, 4]), 1)` e `r round(max(velocidade[, 4]), 1)` trimestres.
 :::
 
+## Robustez: com e sem a densidade sindical {#sec-union}
+
+A série `Union` é construída: supõe taxa de sindicalização constante de 1980T4 em diante (PSS p.20, nota 22).
+Ela sobe ao longo dos anos 1970 e para.
+Funciona, na prática, como proxy da mudança estrutural daquela década, e não acompanha o declínio sindical dos anos 1980 e 1990.
+Em D-A1.6 ficou decidido mantê-la no modelo e tratá-la como caso à parte nos testes de raiz unitária.
+
+Resta saber quanto do resultado depende dela.
+A mesma equação é estimada sem `Union`, com as ordens dos dois candidatos, e também só de 1982T1 em diante, período em que a série não varia e sai da equação sozinha.
+
+::: {.hipoteses}
+**Teste de limites, caso III, 5%.**
+H0: não há relação de nível.
+Rejeita-se se F superar o limite superior; abaixo do limite inferior, não se rejeita.
+Sem `Union` há três regressores, e os limites mudam.
+:::
+
+```{r}
+#| label: tbl-union
+#| tbl-cap: "Com e sem `Union`: teste de limites e multiplicadores de longo prazo da cunha e do desemprego (p-valor entre parênteses)."
+eq_sem_union <- w ~ Prod + UR + Wedge | D7475 + D7579
+
+sem_aic <- ardl(eq_sem_union, data = pss, order = c(6, 0, 5, 4), start = c(1972, 1))
+sem_bic <- ardl(eq_sem_union, data = pss, order = c(4, 0, 0, 4), start = c(1972, 1))
+# de 1982T1 em diante: Union é constante e as dummies de política de rendas valem zero
+pos_82  <- ardl(w ~ Prod + UR + Wedge, data = pss, order = c(4, 0, 0, 4), start = c(1982, 1))
+
+linha <- function(m) {
+  f  <- bounds_f_test(m, case = 3, alpha = 0.05)$tab
+  lr <- multipliers(m)
+  lr <- setNames(sprintf("%.2f (%.2f)", lr$Estimate, lr[, 5]), lr$Term)
+  data.frame("F" = f$statistic, "limite inferior" = f[[2]], "limite superior" = f[[3]],
+             "Wedge" = lr[["Wedge"]], "UR" = lr[["UR"]], check.names = FALSE)
+}
+robustez <- rbind("AIC, com Union" = linha(ardl_aic), "AIC, sem Union" = linha(sem_aic),
+                  "BIC, com Union" = linha(ardl_bic), "BIC, sem Union" = linha(sem_bic),
+                  "1982T1-1997T4, sem Union" = linha(pos_82))
+knitr::kable(robustez, digits = 2, align = "rrrrr")
+```
+
+Sem `Union`, o F cai para `r round(robustez["AIC, sem Union", "F"], 2)` e `r round(robustez["BIC, sem Union", "F"], 2)`, abaixo do limite inferior (`r round(robustez["AIC, sem Union", "limite inferior"], 2)`): a relação de nível deixa de ser detectada.
+O multiplicador da cunha perde o sinal negativo e a significância, e o do desemprego fica positivo.
+
+Só com os anos em que `Union` não varia, o F é `r round(robustez["1982T1-1997T4, sem Union", "F"], 2)` e também não rejeita.
+Essa linha tem `r nobs(pos_82)` observações, e a falta de potência pesa nela.
+
+A leitura econômica tem três partes.
+
+1. `Union` não é supérflua: retirá-la produz o padrão de uma variável relevante omitida. Isso sustenta mantê-la, como pedem a teoria de barganha e o enunciado.
+2. O efeito de longo prazo da cunha é **condicional**: aparece depois de descontada a mudança dos anos 1970, e é identificado em boa parte pelo contraste entre essa década e o resto da amostra.
+3. O coeficiente de `Union` mede o efeito daquela mudança sobre o salário. Não serve como elasticidade a variações correntes da sindicalização, nem para dizer quanto o declínio sindical posterior afetou os salários: a série não o registra.
+
+A literatura posterior vai na mesma direção.
+Na equação de salários do modelo do OBR, estimada até 2007 com a mesma série congelada, o coeficiente da densidade sindical é pequeno e o imposto de renda entra só em variação, fora da solução de longo prazo (OBR, 2013).
+Nickell (2004) resume a evidência de países da OCDE: impostos têm efeito forte e demorado no curto prazo e pouco ou nenhum efeito de longo prazo sobre o custo do trabalho.
+A estimativa de PSS, perto de $-1$, está no extremo que encontra efeito de nível, e a tabela acima mostra de onde ela vem.
+
 ## Em aberto
+
+**Ligação com D-A1.6 (fechada).** `Union` fica no modelo; a @sec-union mostra que a relação de nível e o coeficiente da cunha dependem dela, e essa ressalva acompanha a leitura dos itens (a) e (b).
 
 **D-A4.1, erro-padrão.** O método delta com variância de MQO é o padrão do pacote e o do script de aula. A variância robusta responde à heterocedasticidade da A.2; a @tbl-ep mostra quanto muda.
 

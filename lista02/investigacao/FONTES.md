@@ -74,3 +74,14 @@ Este mapa é ponto de partida: ao abrir uma questão, confirme as páginas com `
 |---|---|
 | OCDE (2026), *Taxing Wages 2026* | Definição da cunha como proporção do custo do trabalho; média da OCDE e valor do Reino Unido em 2025. |
 | PSS p.20, p.25 | Definição de `Wedge`; comparação com a estimativa do Tesouro. |
+
+## Densidade sindical como proxy (D-A1.6 e caderno A4)
+
+| Fonte | O que se usa |
+|---|---|
+| PSS p.20, nota 22; p.21; p.27 | A série supõe sindicalização constante desde 1980T4; testes de raiz unitária mistos; não é preciso classificar `UR` nem `Union`. |
+| PFAFF p.116-119 | Quebra estrutural e a perda de confiabilidade dos testes do tipo Dickey-Fuller. |
+| OBR (2013), *The macroeconomic model*, cap. 4 | `UDEN` como variável imposta, constante desde 1980T4; equação de salários estimada de 1972T4 a 2007T4. |
+| Nickell (2004), *Employment and Taxes*, CEP DP 634 | Evidência sobre o efeito de curto e de longo prazo da cunha. |
+| Dezhbakhsh e Levy (1994), *Economics Letters* 44 | Séries interpoladas e inferência sobre raiz unitária. |
+| Cavaliere e Xu (2014), *Journal of Econometrics* 178 | Testes de raiz unitária em séries limitadas. |
