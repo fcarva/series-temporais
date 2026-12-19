@@ -71,7 +71,7 @@ pss <- ts(coredata(PSS2001), start = c(1970, 1), frequency = 4)
 eq_salarios  <- w ~ Prod + UR + Wedge + Union | D7475 + D7579
 eq_tendencia <- w ~ Prod + UR + Wedge + Union + trend(w) | D7475 + D7579
 
-# os dois candidatos da A.2, sem e com tendência
+# os dois modelos da A.2, sem e com tendência
 ardl_bic   <- ardl(eq_salarios,  data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
 ardl_aic   <- ardl(eq_salarios,  data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
 ardl_bic_t <- ardl(eq_tendencia, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
@@ -133,6 +133,10 @@ PSS tabulam os dois extremos (PSS p.10-11):
 **Teste t.** t abaixo (mais negativo) do limite I(1): rejeita $H_0$. t acima do limite I(0): não rejeita. Entre os dois: inconclusivo.
 :::
 
+Os limites que o pacote `ARDL` reporta são assintóticos, mas vêm de simulação própria e diferem dos tabelados no artigo na segunda casa decimal.
+Para o F do caso III com quatro regressores, o pacote dá 2,89 e 4,03; a tabela CI(iii) de PSS dá 2,86 e 4,01 (PSS p.24).
+Nenhuma decisão deste caderno muda de uma tabela para a outra.
+
 É aqui que a A.1 volta a importar.
 Se o teste cair na zona inconclusiva, a conclusão depende de saber se `UR`, `Wedge` e `Union` são I(0) ou I(1), e a A.1 deixou a cunha indefinida e `Union` como caso à parte.
 
@@ -157,7 +161,7 @@ Pela D-A3.1, os três casos são reportados: o III dá a conclusão, o IV é a c
 
 ```{r}
 #| label: tbl-bounds
-#| tbl-cap: "Bounds test para os dois candidatos, nos casos III, IV e V, com limites de 5%."
+#| tbl-cap: "Bounds test para o modelo principal (AIC) e o de robustez (BIC), nos casos III, IV e V, com limites de 5%."
 # uma linha por teste: estatística, limites de 5%, p-valor e decisão
 linha <- function(modelo, caso, teste) {
   r   <- if (teste == "F") bounds_f_test(modelo, case = caso, alpha = 0.05) else bounds_t_test(modelo, case = caso, alpha = 0.05)
@@ -169,22 +173,22 @@ linha <- function(modelo, caso, teste) {
 }
 tabela <- function(sem, com) rbind(linha(sem, 3, "F"), linha(sem, 3, "t"), linha(com, 4, "F"),
                                    linha(com, 5, "F"), linha(com, 5, "t"))
-bounds <- rbind(cbind(candidato = "BIC", tabela(ardl_bic, ardl_bic_t)),
-                cbind(candidato = "AIC", tabela(ardl_aic, ardl_aic_t)))
+bounds <- rbind(cbind(modelo = "AIC", tabela(ardl_aic, ardl_aic_t)),
+                cbind(modelo = "BIC", tabela(ardl_bic, ardl_bic_t)))
 knitr::kable(bounds, digits = c(0, 0, 0, 2, 2, 2, 3, 0), row.names = FALSE)
 ```
 
 ```{r}
 #| label: bounds-resumo
-# decisão a 5%, por candidato e por teste
-with(bounds, tapply(`a 5%`, list(paste("caso", caso, teste), candidato), identity))
+# decisão a 5%, por modelo e por teste
+with(bounds, tapply(`a 5%`, list(paste("caso", caso, teste), modelo), identity))
 ```
 
 O que a tabela mostra:
 
-- **Candidato do AIC, caso III.** F = `r round(bounds$estatistica[6], 2)` (decisão: `r bounds[6, 8]`) e t = `r round(bounds$estatistica[7], 2)` (decisão: `r bounds[7, 8]`).
-- **Candidato do BIC, caso III.** F = `r round(bounds$estatistica[1], 2)` (decisão: `r bounds[1, 8]`). Já t = `r round(bounds$estatistica[2], 2)` se compara com os limites `r round(bounds[2, 5], 2)` (todos I(0)) e `r round(bounds[2, 6], 2)` (todos I(1)); decisão: `r bounds[2, 8]`.
-- **Com tendência.** As estatísticas caem nos dois candidatos; no caso V, a decisão do teste t é "`r bounds[5, 8]`" no BIC e "`r bounds[10, 8]`" no AIC.
+- **Modelo principal (AIC), caso III.** F = `r round(bounds$estatistica[1], 2)` (decisão: `r bounds[1, 8]`) e t = `r round(bounds$estatistica[2], 2)` (decisão: `r bounds[2, 8]`).
+- **Modelo de robustez (BIC), caso III.** F = `r round(bounds$estatistica[6], 2)` (decisão: `r bounds[6, 8]`). Já t = `r round(bounds$estatistica[7], 2)` se compara com os limites `r round(bounds[7, 5], 2)` (todos I(0)) e `r round(bounds[7, 6], 2)` (todos I(1)); decisão: `r bounds[7, 8]`.
+- **Com tendência.** As estatísticas caem nos dois modelos; no caso V, a decisão do teste t é "`r bounds[10, 8]`" no BIC e "`r bounds[5, 8]`" no AIC.
 
 A leitura econômica do contraste: nos dois modelos há evidência de âncora (F), mas só no modelo com mais dinâmica fica claro que é o salário que corrige o desvio (t).
 No modelo enxuto, a velocidade de ajuste estimada é menor e menos precisa.
@@ -237,36 +241,36 @@ knitr::kable(tabela_ii, digits = 2)
 Os valores coincidem com os publicados (PSS p.24, tabela II).
 O ponto a levar: no próprio artigo, **a conclusão depende de $p$**.
 Com $p = 4$, os testes ficam na zona inconclusiva ou não rejeitam; com $p = 5$ ou 6, rejeitam.
-A sensibilidade que aparece entre os nossos dois candidatos não é um defeito da nossa especificação: é uma característica desta base, que os autores já registram.
+A sensibilidade que aparece entre os nossos dois modelos não é um defeito da nossa especificação: é uma característica desta base, que os autores já registram.
 
 ## Quadro da evidência {#sec-quadro}
 
 ```{r}
 #| label: tbl-quadro
-#| tbl-cap: "Caso III: o que cada candidato conclui a 5%."
+#| tbl-cap: "Caso III: o que cada modelo conclui a 5%."
 quadro <- rbind(
-  "F: há relação de nível?"          = c(bounds[1, 8], bounds[6, 8]),
-  "t: o salário corrige o desvio?"   = c(bounds[2, 8], bounds[7, 8]),
-  "estatística F"                    = round(c(bounds$estatistica[1], bounds$estatistica[6]), 2),
-  "estatística t"                    = round(c(bounds$estatistica[2], bounds$estatistica[7]), 2)
+  "F: há relação de nível?"          = c(bounds[6, 8], bounds[1, 8]),
+  "t: o salário corrige o desvio?"   = c(bounds[7, 8], bounds[2, 8]),
+  "estatística F"                    = round(c(bounds$estatistica[6], bounds$estatistica[1]), 2),
+  "estatística t"                    = round(c(bounds$estatistica[7], bounds$estatistica[2]), 2)
 )
 colnames(quadro) <- c("BIC: ARDL(4, 0, 0, 4, 2)", "AIC: ARDL(6, 0, 5, 4, 5)")
 knitr::kable(quadro, align = "rr")
 ```
 
 ::: {.resposta}
-**Item (b).** O teste é feito no caso III, com constante irrestrita e sem tendência, porque a tendência não é significativa (A.2); os valores críticos são os assintóticos de PSS, a 5%.
+**Item (b).** O teste é feito no caso III, com constante irrestrita e sem tendência, porque a tendência não é significativa (A.2); os valores críticos são os assintóticos, a 5%, como calculados pelo pacote `ARDL`, que diferem dos tabelados por PSS só na segunda casa decimal.
 
-No modelo principal, F = `r round(bounds$estatistica[6], 2)`, acima do limite I(1) de `r round(bounds[6, 6], 2)`, e t = `r round(bounds$estatistica[7], 2)`, além do limite I(1) de `r round(bounds[7, 6], 2)`.
+No modelo principal, F = `r round(bounds$estatistica[1], 2)`, acima do limite I(1) de `r round(bounds[1, 6], 2)`, e t = `r round(bounds$estatistica[2], 2)`, além do limite I(1) de `r format(round(bounds[2, 6], 2), nsmall = 2)`.
 Os dois testes rejeitam a hipótese nula.
 Como as estatísticas ultrapassam o limite mais exigente, a conclusão vale quer os regressores sejam I(0), I(1) ou mutuamente cointegrados, e as indefinições da A.1 sobre a cunha e a densidade sindical não a afetam.
 Em termos econômicos: existe uma equação de salários de longo prazo, e é o salário que se move para corrigir o desvio em relação a ela.
 
-Com tendência, a existência da relação se mantém: o F rejeita no caso IV (`r round(bounds$estatistica[8], 2)`) e no caso V (`r round(bounds$estatistica[9], 2)`).
-O teste t do caso V, porém, não rejeita (`r round(bounds$estatistica[10], 2)`, contra o limite I(0) de `r round(bounds[10, 5], 2)`).
+Com tendência, a existência da relação se mantém: o F rejeita no caso IV (`r round(bounds$estatistica[3], 2)`) e no caso V (`r round(bounds$estatistica[4], 2)`).
+O teste t do caso V, porém, não rejeita (`r round(bounds$estatistica[5], 2)`, contra o limite I(0) de `r round(bounds[5, 5], 2)`).
 É o mesmo resultado de PSS, que o leem assim: a tendência livre implicaria tendência quadrática no salário sob a hipótese nula, o que é implausível, e a tendência não é significativa; a conclusão deles também sai do modelo sem ela (PSS p.23-24).
 
-No modelo de robustez, do BIC, o F do caso III rejeita (`r round(bounds$estatistica[1], 2)`), mas o t fica na zona inconclusiva (`r round(bounds$estatistica[2], 2)`), e com tendência o F também fica inconclusivo.
+No modelo de robustez, do BIC, o F do caso III rejeita (`r round(bounds$estatistica[6], 2)`), mas o t fica na zona inconclusiva (`r round(bounds$estatistica[7], 2)`), e com tendência o F também fica inconclusivo.
 A evidência de que a relação existe é firme; a de que o salário é quem se ajusta depende de o modelo ter dinâmica suficiente, como na tabela II do artigo, em que o F da ordem 4 fica inconclusivo e os das ordens 5 e 6 rejeitam, e o t só alcança o limite na ordem 5 (@tbl-pss).
 
 Fica a ressalva da A.2: os limites de PSS supõem erros homocedásticos, e o diagnóstico acusou variância não constante.
