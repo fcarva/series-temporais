@@ -5,7 +5,9 @@
 # Parte das decisões já fechadas na A.2 (DECISOES.md):
 #   principal: ARDL(6, 0, 5, 4, 5), do AIC; robustez: ARDL(4, 0, 0, 4, 2), do BIC;
 #   sem tendência (caso III), com o caso IV como checagem.
-# Decisões desta questão: D-A3.1 (caso do teste) e D-A3.2 (valores críticos).
+# Decisões desta questão, fechadas em 2026-12-19:
+#   D-A3.1: reportar os casos III, IV e V; a conclusão sai do III.
+#   D-A3.2: valores críticos assintóticos de PSS.
 #
 # Pacotes: install.packages(c("ARDL", "zoo"))
 
@@ -69,21 +71,6 @@ tabela <- function(sem, com) rbind(linha(sem, 3, "F"), linha(sem, 3, "t"), linha
 bounds <- rbind(cbind(modelo = "AIC", tabela(ardl_aic, ardl_aic_t)),
                 cbind(modelo = "BIC", tabela(ardl_bic, ardl_bic_t)))
 print(bounds, row.names = FALSE)
-
-# ==============================================================================
-# D-A3.2  VALORES CRÍTICOS: ASSINTÓTICOS OU EXATOS (simulados para T = 104)
-# ==============================================================================
-
-# p-valores no caso III; a simulação com 20 mil replicações leva cerca de um minuto
-set.seed(2026)
-exatos <- rbind(
-  "AIC, F" = c(assintotico = bounds_f_test(ardl_aic, case = 3)$p.value, exato = bounds_f_test(ardl_aic, case = 3, exact = TRUE, R = 20000)$p.value),
-  "AIC, t" = c(bounds_t_test(ardl_aic, case = 3)$p.value, bounds_t_test(ardl_aic, case = 3, exact = TRUE, R = 20000)$p.value),
-  "BIC, F" = c(bounds_f_test(ardl_bic, case = 3)$p.value, bounds_f_test(ardl_bic, case = 3, exact = TRUE, R = 20000)$p.value),
-  "BIC, t" = c(bounds_t_test(ardl_bic, case = 3)$p.value, bounds_t_test(ardl_bic, case = 3, exact = TRUE, R = 20000)$p.value)
-)
-colnames(exatos) <- c("assintótico", "exato")
-print(round(exatos, 4))
 
 # ==============================================================================
 # A REFERÊNCIA: TABELA II DE PSS (ordem comum p, ARDL(p, 1, p, p, p))

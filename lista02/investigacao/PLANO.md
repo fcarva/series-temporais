@@ -19,7 +19,8 @@ Pronto:
 
 Em 2026-12-19 a A.1 foi fechada: sete decisões (D-A1.1 a D-A1.7), respostas (a), (b) e (c) em texto final e script `A1_ordem_integracao.R`.
 No mesmo dia a A.2 foi fechada: cinco decisões (D-A2.1 a D-A2.5), respostas (a), (b) e (c) em texto final e script `A2_especificacao_ardl.R`.
-Em aberto: as outras 19 decisões de `DECISOES.md`, e por isso as respostas discursivas da A.3 em diante, marcadas como pendentes nos cadernos.
+A A.3 também: duas decisões (D-A3.1 e D-A3.2), respostas (a) e (b) em texto final e script `A3_bounds_test.R`.
+Em aberto: as outras 18 decisões de `DECISOES.md`, e por isso as respostas discursivas da A.4 em diante, marcadas como pendentes nos cadernos.
 
 ## O que falta, em uma frase
 

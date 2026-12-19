@@ -7,7 +7,7 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: 13 fechadas (toda a A.1, toda a A.2 e D-A3.1), 19 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 14 fechadas (A.1, A.2 e A.3 inteiras), 18 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
@@ -25,8 +25,8 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | fechada (2026-12-19): sem tendência no modelo principal (caso III), com o caso IV como checagem na A.3; a tendência não é significativa nos dois modelos e piora os critérios, e é o roteiro de PSS (p.19 e p.22-25) |
 | D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | "Diagnóstico dos resíduos" | fechada (2026-12-19): bateria completa (BG 1, 4 e 8, Breusch-Pagan, ARCH-LM, Jarque-Bera, RESET, CUSUM e CUSUMSQ), com a de PSS (p.25-26) como núcleo; a estabilidade importa porque a amostra atravessa as políticas de rendas e a mudança sindical |
 | D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | "Diagnóstico dos resíduos" e "Erros-padrão robustos" | fechada (2026-12-19): manter o modelo e reportar erros robustos (White e Newey-West) como checagem; as falhas são de variância (Breusch-Pagan e CUSUMSQ), a autocorrelação passa, e nenhum termo de nível perde significância; o bounds test segue do jeito usual, com ressalva |
-| D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | `A3_bounds_test`, "O caso dos termos determinísticos" | fechada (2026-12-19): reportar III, IV e V; III é a conclusão (tendência não significativa, D-A2.3), IV a checagem e V o registro, lido com o argumento de PSS (p.24-25) contra a tendência livre; é a tabela II do artigo por inteiro e não omite o teste t que não rejeita |
-| D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | `A3_bounds_test`, "Valores críticos: assintóticos ou exatos" | aberta |
+| D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | `A3_bounds_test`, "O caso dos termos determinísticos" | fechada (2026-12-19): reportar III, IV e V; III é a conclusão (tendência não significativa, D-A2.3), IV a checagem e V o registro, lido com o argumento de PSS (p.23-24) contra a tendência livre; é a tabela II do artigo por inteiro e não omite o teste t que não rejeita |
+| D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | `A3_bounds_test`, "Valores críticos: assintóticos ou exatos" | fechada (2026-12-19): só assintóticos; são os das tabelas de PSS e do material de aula, e os exatos para T = 104 não mudam nenhuma decisão a 5% |
 | D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | `A4_longo_prazo`, "Erros-padrão: MQO ou robustos" | aberta |
 | D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | `A4_longo_prazo`, "Multiplicadores de longo prazo" | aberta |
 | D-A5.1 | k das equações marginais | fixo; por critério em cada equação; igual ao do ARDL | 3 | `A5_exogeneidade_fraca`, "Quantas defasagens nas equações marginais" e "Sensibilidade a k" | aberta |

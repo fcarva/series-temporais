@@ -10,9 +10,11 @@ source("_tema.R")
 options(digits = 4, width = 96)
 ```
 
-::: {.callout-important title="Nada está decidido"}
-O critério da A.2 continua aberto, então tudo aqui é feito para os **dois candidatos**: o do BIC, ARDL(4, 0, 0, 4, 2), e o do AIC, ARDL(6, 0, 5, 4, 5).
-As decisões desta questão são D-A3.1 e D-A3.2.
+::: {.callout-important title="Decisões fechadas em 2026-12-19"}
+As duas escolhas da A.3 (D-A3.1 e D-A3.2, em `DECISOES.md`) estão fechadas, assim como as da A.2.
+O modelo principal é o ARDL(6, 0, 5, 4, 5), do AIC; o ARDL(4, 0, 0, 4, 2), do BIC, acompanha como robustez.
+O teste é reportado nos casos III, IV e V, com valores críticos assintóticos; a conclusão sai do caso III.
+As respostas finais estão em @sec-uecm e @sec-quadro.
 :::
 
 ```{r}
@@ -54,14 +56,14 @@ Para a teoria de barganha, as duas respostas precisam ser "sim".
 
 ## O que precisa ser decidido
 
-| ID | Decisão | Opções na mesa |
-|---|---|---|
-| D-A3.1 | Caso dos termos determinísticos | III (constante irrestrita); IV (tendência restrita); V (tendência irrestrita); reportar mais de um |
-| D-A3.2 | Valores críticos | assintóticos (tabelas de PSS); exatos para T = 104, por simulação |
+| ID | Decisão | Opções na mesa | Escolha |
+|---|---|---|---|
+| D-A3.1 | Caso dos termos determinísticos | III (constante irrestrita); IV (tendência restrita); V (tendência irrestrita); reportar mais de um | reportar III, IV e V; III é a conclusão, IV a checagem, V o registro |
+| D-A3.2 | Valores críticos | assintóticos (tabelas de PSS); exatos para T = 104, por simulação | só assintóticos |
 
-Herdadas e ainda abertas: D-A2.1 (critério) e D-A2.3 (tendência).
+Herdadas da A.2: AIC como principal e BIC como robustez (D-A2.1), sem tendência no modelo principal (D-A2.3).
 
-## Os dois candidatos e o UECM {#sec-uecm}
+## Os dois modelos e o UECM {#sec-uecm}
 
 ```{r}
 #| label: dados
@@ -79,40 +81,45 @@ ardl_aic_t <- ardl(eq_tendencia, data = pss, order = c(6, 0, 5, 4, 5), start = c
 O `uecm()` devolve a mesma regressão do ARDL, reparametrizada em níveis defasados e variações.
 
 ```{r}
-#| label: uecm-bic
-# UECM do candidato do BIC
-uecm_bic <- uecm(ardl_bic)
-summary(uecm_bic)
+#| label: uecm-aic
+# UECM do modelo principal
+uecm_aic <- uecm(ardl_aic)
+summary(uecm_aic)
 ```
 
 ::: {.callout-tip title="Como ler esta saída"}
 - `L(w, 1)` é $\pi_y$: o coeficiente do salário defasado. Tem de ser negativo para haver correção.
-- `L(Wedge, 1)` e `L(Union, 1)` são elementos de $\pi_q$.
-- `Prod` e `UR` aparecem **sem** defasagem. Quando a ordem de um regressor é 0, ele não tem termos em variação, e o pacote escreve o nível como $q_{j,t}$ em vez de $q_{j,t-1}$. É a mesma parametrização: $q_{j,t} = q_{j,t-1} + \Delta q_{j,t}$, com o coeficiente da variação igual ao do nível.
+- `L(UR, 1)`, `L(Wedge, 1)` e `L(Union, 1)` são elementos de $\pi_q$.
+- `Prod` aparece **sem** defasagem. Quando a ordem de um regressor é 0, ele não tem termos em variação, e o pacote escreve o nível como $q_{j,t}$ em vez de $q_{j,t-1}$. É a mesma parametrização: $q_{j,t} = q_{j,t-1} + \Delta q_{j,t}$, com o coeficiente da variação igual ao do nível.
 - As linhas `d(...)` são a dinâmica de curto prazo.
 :::
 
 ```{r}
-#| label: uecm-aic
-# UECM do candidato do AIC: só os nomes dos termos, para ver a estrutura de defasagens
-uecm_aic <- uecm(ardl_aic)
-names(coef(uecm_aic))
+#| label: uecm-bic
+# UECM do modelo de robustez: só os nomes dos termos, para ver a estrutura de defasagens
+uecm_bic <- uecm(ardl_bic)
+names(coef(uecm_bic))
 ```
 
-::: {.resposta .pendente}
-**Item (a).** A forma geral é a da equação acima; as defasagens dependem de D-A2.1.
-
-Para o ARDL(4, 0, 0, 4, 2), o UECM tem três defasagens de $\Delta w$, as variações da cunha de $t$ a $t-3$ e as da densidade sindical em $t$ e $t-1$; produtividade e desemprego entram só em nível:
+::: {.resposta}
+**Item (a).** O modelo escolhido na A.2 é o ARDL(6, 0, 5, 4, 5).
+O seu UECM tem cinco defasagens de $\Delta w$, as variações do desemprego e da densidade sindical de $t$ a $t-4$ e as da cunha de $t$ a $t-3$; a produtividade, de ordem zero, entra só em nível:
 
 $$
-\Delta w_t = \phi_0 + \pi_y w_{t-1} + \pi_1 Prod_t + \pi_2 UR_t + \pi_3 Wedge_{t-1} + \pi_4 Union_{t-1} + \sum_{i=1}^{3}\psi_i \Delta w_{t-i} + \sum_{l=0}^{3}\omega_{3l}\Delta Wedge_{t-l} + \sum_{l=0}^{1}\omega_{4l}\Delta Union_{t-l} + \delta' D_t + u_t .
+\begin{aligned}
+\Delta w_t = {} & \phi_0 + \pi_y w_{t-1} + \pi_1 Prod_t + \pi_2 UR_{t-1} + \pi_3 Wedge_{t-1} + \pi_4 Union_{t-1} \\
+& + \sum_{i=1}^{5}\psi_i \Delta w_{t-i} + \sum_{l=0}^{4}\omega_{2l}\Delta UR_{t-l} + \sum_{l=0}^{3}\omega_{3l}\Delta Wedge_{t-l} \\
+& + \sum_{l=0}^{4}\omega_{4l}\Delta Union_{t-l} + \delta' D_t + u_t .
+\end{aligned}
 $$
 
-Para o ARDL(6, 0, 5, 4, 5), são cinco defasagens de $\Delta w$, as variações do desemprego e da densidade sindical de $t$ a $t-4$ e as da cunha de $t$ a $t-3$; a produtividade entra só em nível.
+Os termos em nível são a relação de longo prazo; os termos em variação, a dinâmica de curto prazo; $D_t$ reúne as duas dummies de política de rendas.
 
-As hipóteses não dependem da escolha.
-Teste F: $H_0: \pi_y = 0$ e $\pi_q = 0$ (não há relação de nível) contra $H_1$: pelo menos um é diferente de zero.
-Teste t: $H_0: \pi_y = 0$ contra $H_1: \pi_y < 0$.
+Teste F: $H_0: \pi_y = 0$ e $\pi_1 = \pi_2 = \pi_3 = \pi_4 = 0$ (não há relação de nível) contra $H_1$: pelo menos um é diferente de zero.
+Teste t: $H_0: \pi_y = 0$ contra $H_1: \pi_y < 0$ (o salário corrige o desvio).
+
+No modelo de robustez, ARDL(4, 0, 0, 4, 2), a forma é a mesma com menos dinâmica: três defasagens de $\Delta w$, as variações da cunha de $t$ a $t-3$ e as da densidade sindical em $t$ e $t-1$; produtividade e desemprego entram só em nível.
+As hipóteses são as mesmas.
 :::
 
 ## A regra de decisão {#sec-regra}
@@ -127,13 +134,13 @@ PSS tabulam os dois extremos (PSS p.10-11):
 :::
 
 É aqui que a A.1 volta a importar.
-Se o teste cair na zona inconclusiva, a conclusão depende de saber se `UR`, `Wedge` e `Union` são I(0) ou I(1), justamente o que ficou indefinido.
+Se o teste cair na zona inconclusiva, a conclusão depende de saber se `UR`, `Wedge` e `Union` são I(0) ou I(1), e a A.1 deixou a cunha indefinida e `Union` como caso à parte.
 
 ```{r}
-#| label: bounds-bic
-# caso III: constante irrestrita, sem tendência
-bounds_f_test(ardl_bic, case = 3, alpha = 0.05)
-bounds_t_test(ardl_bic, case = 3, alpha = 0.05)
+#| label: bounds-aic
+# modelo principal, caso III: constante irrestrita, sem tendência
+bounds_f_test(ardl_aic, case = 3, alpha = 0.05)
+bounds_t_test(ardl_aic, case = 3, alpha = 0.05)
 ```
 
 ## O caso dos termos determinísticos {#sec-casos}
@@ -145,7 +152,8 @@ bounds_t_test(ardl_bic, case = 3, alpha = 0.05)
 | V | irrestrita | irrestrita | sob $H_0$, o nível do salário teria tendência quadrática |
 
 PSS argumentam que o caso IV é mais apropriado que o V quando há tendência, porque a tendência quadrática implícita no V é implausível para o salário real (PSS p.23).
-A A.2 mostrou que a tendência não é significativa em nenhum candidato, o que aponta para o caso III; os casos IV e V ficam como robustez.
+A A.2 mostrou que a tendência não é significativa em nenhum dos dois modelos, o que aponta para o caso III.
+Pela D-A3.1, os três casos são reportados: o III dá a conclusão, o IV é a checagem e o V fica como registro.
 
 ```{r}
 #| label: tbl-bounds
@@ -186,6 +194,7 @@ No modelo enxuto, a velocidade de ajuste estimada é menor e menos precisa.
 Os limites de PSS são assintóticos.
 Com `exact = TRUE`, o pacote simula os limites para o tamanho da amostra (T = `r nobs(ardl_bic)`).
 PSS fizeram essa conta para a própria amostra e acharam diferenças pequenas (PSS p.23, nota 25).
+Pela D-A3.2, a resposta usa só os valores assintóticos; esta seção fica como registro de que a alternativa não mudaria nada.
 
 ```{r}
 #| label: tbl-exatos
@@ -245,19 +254,25 @@ colnames(quadro) <- c("BIC: ARDL(4, 0, 0, 4, 2)", "AIC: ARDL(6, 0, 5, 4, 5)")
 knitr::kable(quadro, align = "rr")
 ```
 
-::: {.resposta .pendente}
-**Item (b).** Depende de D-A2.1, D-A3.1 e D-A3.2.
-O que já é firme: no caso III, o teste F rejeita a 5% a ausência de relação de nível nos dois candidatos, com F acima do limite I(1), de modo que a conclusão não depende da ordem de integração dos regressores.
-O teste t só confirma que o salário corrige o desvio no candidato do AIC; no do BIC ele cai na zona inconclusiva.
-Com tendência, a evidência enfraquece nos dois.
+::: {.resposta}
+**Item (b).** O teste é feito no caso III, com constante irrestrita e sem tendência, porque a tendência não é significativa (A.2); os valores críticos são os assintóticos de PSS, a 5%.
+
+No modelo principal, F = `r round(bounds$estatistica[6], 2)`, acima do limite I(1) de `r round(bounds[6, 6], 2)`, e t = `r round(bounds$estatistica[7], 2)`, além do limite I(1) de `r round(bounds[7, 6], 2)`.
+Os dois testes rejeitam a hipótese nula.
+Como as estatísticas ultrapassam o limite mais exigente, a conclusão vale quer os regressores sejam I(0), I(1) ou mutuamente cointegrados, e as indefinições da A.1 sobre a cunha e a densidade sindical não a afetam.
+Em termos econômicos: existe uma equação de salários de longo prazo, e é o salário que se move para corrigir o desvio em relação a ela.
+
+Com tendência, a existência da relação se mantém: o F rejeita no caso IV (`r round(bounds$estatistica[8], 2)`) e no caso V (`r round(bounds$estatistica[9], 2)`).
+O teste t do caso V, porém, não rejeita (`r round(bounds$estatistica[10], 2)`, contra o limite I(0) de `r round(bounds[10, 5], 2)`).
+É o mesmo resultado de PSS, que o leem assim: a tendência livre implicaria tendência quadrática no salário sob a hipótese nula, o que é implausível, e a tendência não é significativa; a conclusão deles também sai do modelo sem ela (PSS p.23-24).
+
+No modelo de robustez, do BIC, o F do caso III rejeita (`r round(bounds$estatistica[1], 2)`), mas o t fica na zona inconclusiva (`r round(bounds$estatistica[2], 2)`), e com tendência o F também fica inconclusivo.
+A evidência de que a relação existe é firme; a de que o salário é quem se ajusta depende de o modelo ter dinâmica suficiente, como na tabela II do artigo, em que o F da ordem 4 fica inconclusivo e os das ordens 5 e 6 rejeitam, e o t só alcança o limite na ordem 5 (@tbl-pss).
+
+Fica a ressalva da A.2: os limites de PSS supõem erros homocedásticos, e o diagnóstico acusou variância não constante.
 :::
 
-## Em aberto
+## O que estas escolhas arrastam
 
-**D-A3.1, caso.** O caso III é coerente com a tendência não significativa da A.2 e com a ideia de que a produtividade já carrega o crescimento do salário. Reportar também IV e V mostra robustez, ao custo de resultados mais fracos para explicar. PSS reportam os três.
-
-**D-A3.2, valores críticos.** Os assintóticos são os das tabelas do artigo e os que o professor espera ver; os exatos são mais corretos para T = 104 e, aqui, levam à mesma decisão ou não conforme a @tbl-exatos.
-
-**Ligação com D-A2.1.** Esta é a questão em que o critério mais pesa. Com o AIC, a lista conclui que há uma equação de salários de longo prazo e que o salário se ajusta a ela. Com o BIC, conclui que há a relação, mas fica devendo a evidência de ajuste pelo teste t.
-
-**Ressalva comum.** O diagnóstico da A.2 apontou heterocedasticidade nos dois candidatos. Os limites críticos de PSS supõem erros homocedásticos; a leitura do teste deve trazer essa ressalva (D-A2.5).
+- **A.4.** Os multiplicadores de longo prazo e a velocidade de ajuste são estimados no modelo principal, sem tendência, com o modelo do BIC ao lado.
+- **A.5.** A leitura do teste t como "o salário se ajusta" supõe que os regressores não se ajustam ao desvio; é o que a exogeneidade fraca vai verificar.
