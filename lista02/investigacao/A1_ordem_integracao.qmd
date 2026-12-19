@@ -705,6 +705,8 @@ knitr::kable(final, align = "lccccccccl")
 Três escolhas dos testes complementares são fixas e não passaram por decisão: a janela curta no KPSS e no Phillips-Perron (4 defasagens nesta amostra) e 4 defasagens no DF-GLS.
 A que pesa é a do KPSS.
 Com a janela longa, o KPSS deixa de rejeitar estacionariedade em tendência para `w` e `Prod` (@tbl-kpss), e a classificação das duas passaria a depender só dos testes de raiz unitária, que não rejeitam em nenhuma regra.
+Para a cunha, a janela longa também deixa de rejeitar estacionariedade em torno de média, o que a aproxima de I(0); a série continua indefinida, porque o Phillips-Perron não rejeita raiz unitária.
+Nenhuma classificação da tabela muda com a janela.
 
 ::: {.resposta}
 **Item (b).** Com todo o banco, termos determinísticos escolhidos pela sequência de Pfaff, defasagens pelo máximo de Schwert com BIC e quatro testes, a classificação é a da @tbl-final.
