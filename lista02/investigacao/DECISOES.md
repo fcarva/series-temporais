@@ -7,13 +7,13 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: todas abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 1 fechada (D-A1.1), 31 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
 | ID | Decisão | Opções | 1ª passada | Evidência | Estado |
 |---|---|---|---|---|---|
-| D-A1.1 | Amostra dos testes de raiz unitária | 1970T1-1997T4; 1972T1-1997T4 (a da estimação) | completa | `A1_ordem_integracao`, "Dados, gráficos e amostra" | aberta |
+| D-A1.1 | Amostra dos testes de raiz unitária | 1970T1-1997T4; 1972T1-1997T4 (a da estimação) | completa | `A1_ordem_integracao`, "Dados, gráficos e amostra" | fechada (2026-12-19): banco inteiro, 1970T1-1997T4; usa as 112 observações, e a amostra de 1972T1 fica como conferência |
 | D-A1.2 | Termos determinísticos por série | tendência para todas; por série, seguindo a sequência de PFAFF p.75-77; o que o gráfico sugere | por série | "Termos determinísticos" | aberta |
 | D-A1.3 | Defasagens do ADF | k máximo (Schwert ou outro) + AIC; + BIC; geral para específico; k fixo | Schwert + BIC | "Defasagens do ADF" | aberta |
 | D-A1.4 | Bateria de testes | ADF; ADF + KPSS (roteiro RS-EG); + PP; + DF-GLS | ADF + PP + KPSS | "Outros testes" | aberta |
