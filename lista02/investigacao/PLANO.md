@@ -21,7 +21,7 @@ Em 2026-12-19 a A.1 foi fechada: sete decisões (D-A1.1 a D-A1.7), respostas (a)
 No mesmo dia a A.2 foi fechada: cinco decisões (D-A2.1 a D-A2.5), respostas (a), (b) e (c) em texto final e script `A2_especificacao_ardl.R`.
 A A.3 também: duas decisões (D-A3.1 e D-A3.2), respostas (a) e (b) em texto final e script `A3_bounds_test.R`.
 E a A.4: duas decisões (D-A4.1 e D-A4.2), respostas (a), (b) e (c) em texto final e script `A4_longo_prazo.R`.
-Em aberto: as outras 16 decisões de `DECISOES.md`, e por isso as respostas discursivas da A.5 em diante, marcadas como pendentes nos cadernos.
+Em aberto: as outras 15 decisões de `DECISOES.md`, e por isso as respostas discursivas da A.5 em diante, marcadas como pendentes nos cadernos.
 
 ## O que falta, em uma frase
 
