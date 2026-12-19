@@ -58,6 +58,7 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `A1_ordem_integracao.R` | O código da A.1 sem o texto, para rodar sozinho no R (só `ARDL`, `zoo`, `urca`): um bloco por decisão, D-A1.1 a D-A1.7. |
 | `A2_especificacao_ardl.R` | O código da A.2 sem o texto (`ARDL`, `zoo`, `lmtest`, `tseries`, `strucchange`, `sandwich`): rota de PSS, candidatos do AIC e do BIC, tendência, diagnóstico e erros robustos. Roda em menos de um minuto; `busca_completa <- TRUE` refaz a busca nos 14.406 modelos. |
 | `A3_bounds_test.R` | O código da A.3 sem o texto (`ARDL`, `zoo`): UECM, teste dos limites nos casos III, IV e V para o modelo principal e o de robustez, e a tabela II de PSS, com valores críticos assintóticos. |
+| `A4_longo_prazo.R` | O código da A.4 sem o texto (`ARDL`, `zoo`, `sandwich`): multiplicadores de longo prazo com erro-padrão usual e robusto, elasticidade unitária da produtividade, RECM, meia-vida e a robustez sem `Union`. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
 | `A3_bounds_test.qmd` | Questão A.3: *bounds test*, casos III, IV e V, para os dois candidatos da A.2. |
 | `A4_longo_prazo.qmd` | Questão A.4: multiplicadores de longo prazo, elasticidade unitária e velocidade de ajuste. |
