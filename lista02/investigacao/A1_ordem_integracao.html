@@ -3426,15 +3426,17 @@ Decisões fechadas em 2026-12-19
 <h2 data-number="4" class="anchored" data-anchor-id="o-que-precisa-ser-decidido"><span class="header-section-number">4</span> O que precisa ser decidido</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>ID</th>
 <th>Decisão</th>
 <th>Opções na mesa</th>
+<th>Escolha (2026-12-19)</th>
 </tr>
 </thead>
 <tbody>
@@ -3442,36 +3444,43 @@ Decisões fechadas em 2026-12-19
 <td>D-A1.1</td>
 <td>Amostra dos testes</td>
 <td>1970T1-1997T4 (todo o banco) ou 1972T1-1997T4 (a da estimação em PSS)</td>
+<td>todo o banco</td>
 </tr>
 <tr class="even">
 <td>D-A1.2</td>
 <td>Termos determinísticos</td>
 <td>tendência para todas; série a série pela sequência de Pfaff; pelo gráfico</td>
+<td>sequência de Pfaff</td>
 </tr>
 <tr class="odd">
 <td>D-A1.3</td>
 <td>Defasagens do ADF</td>
 <td>máximo + AIC; máximo + BIC; do geral para o específico; fixo</td>
+<td>Schwert + BIC</td>
 </tr>
 <tr class="even">
 <td>D-A1.4</td>
 <td>Bateria de testes</td>
 <td>ADF; ADF + KPSS; acrescentar PP e DF-GLS</td>
+<td>os quatro</td>
 </tr>
 <tr class="odd">
 <td>D-A1.5</td>
 <td><code>UR</code>: salto em 1972T3</td>
 <td>ignorar; cortar a amostra; teste com quebra</td>
+<td>testar de 1972T4</td>
 </tr>
 <tr class="even">
 <td>D-A1.6</td>
 <td><code>Union</code>: constante desde 1981T1</td>
 <td>tratar como as demais; caso à parte</td>
+<td>caso à parte</td>
 </tr>
 <tr class="odd">
 <td>D-A1.7</td>
 <td>Série com testes em desacordo</td>
 <td>classificar assim mesmo; reportar como indefinida</td>
+<td>indefinida</td>
 </tr>
 </tbody>
 </table>
@@ -3526,7 +3535,7 @@ Figura 2: Primeiras diferenças: variação trimestral em log.
 </div>
 <div class="resposta">
 <p><strong>Item (a).</strong> Em nível (<a href="#fig-niveis" class="quarto-xref">Figura 1</a>), salário real e produtividade crescem juntos ao longo de todo o período, a taxas médias de 2% e 1.7% ao ano: é o retrato de duas séries com tendência comum, como prevê a barganha sobre um produto que cresce. O desemprego mostra um degrau logo no início da amostra e depois ciclos longos e persistentes. A cunha oscila sem direção definida. A densidade sindical sobe nos anos 1970, recua e fica constante a partir de 1981.</p>
-<p>Nas diferenças (<a href="#fig-diferencas" class="quarto-xref">Figura 2</a>), salário, produtividade e cunha flutuam em torno de uma média estável, o comportamento esperado de séries I(1). A diferença do desemprego tem um único ponto muito fora da escala, em 1972T3, e a da densidade sindical é exatamente zero na segunda metade da amostra. Esses dois casos pedem cuidado antes de qualquer teste (<a href="#sec-casos" class="quarto-xref">Seção 9</a>).</p>
+<p>Nas diferenças (<a href="#fig-diferencas" class="quarto-xref">Figura 2</a>), salário, produtividade e cunha flutuam em torno de uma média estável, o comportamento de séries cuja diferença é estacionária. A diferença do desemprego tem um único ponto muito fora da escala, em 1972T3, e a da densidade sindical é exatamente zero na segunda metade da amostra. Esses dois casos pedem cuidado antes de qualquer teste (<a href="#sec-casos" class="quarto-xref">Seção 9</a>).</p>
 </div>
 </section>
 <section id="a-amostra-muda-o-resultado" class="level3" data-number="5.2">
@@ -4252,6 +4261,7 @@ Tabela 6: Sequência de Pfaff com máximo de Schwert e BIC, e ADF com constante
 <p>As outras três saem como estacionárias pelo ADF, cada uma por um caminho. A sindicalização rejeita já em <code>tau3</code>. A cunha rejeita em <code>tau2</code>, em torno de uma média. O desemprego é o caso mais frágil: <code>tau3</code> não rejeita, mas <code>phi3</code> (6.64) passa do crítico por pouco, a tendência fica e <code>tau3</code> (-2.81) rejeita contra a normal.</p>
 <p>Para uma série que a sequência dá como estacionária no nível, o teste na diferença não entra na classificação. Ele fica registrado porque, para <code>UR</code>, o BIC escolhe 9 defasagens na diferença e a estatística não rejeita; o caso volta em <a href="#sec-casos" class="quarto-xref">Seção 9</a>, com o salto de 1972T3.</p>
 <p>Comparada com a tabela de 4 defasagens, a regra muda a leitura das três séries ambíguas e não muda a de <code>w</code> e <code>Prod</code>.</p>
+<p>Esta tabela usa o banco inteiro para todas as séries. A classificação final (<a href="#sec-final" class="quarto-xref">Seção 11</a>) troca a linha de <code>UR</code> pela amostra de 1972T4 em diante (D-A1.5), e ali o resultado do desemprego é outro.</p>
 <p>Duas leituras. As regras escolhem ordens bem diferentes (para <code>UR</code>, de 1 a 12 defasagens), então o número reportado depende da regra. E o contraste com a <a href="#tbl-tau-por-k" class="quarto-xref">Tabela 4</a> importa: um k fixo “razoável”, como 4, dá para <code>Union</code> uma estatística de -1.38, enquanto as regras automáticas dão entre -4.12 e -6.07.</p>
 </section>
 </section>
@@ -4634,7 +4644,7 @@ FALSE  TRUE
    44    67 </code></pre>
 </div>
 </div>
-<p>Das 111 variações trimestrais, 67 são exatamente zero. No banco, a medida de poder sindical fica congelada a partir de 1981T1. Nenhum teste de raiz unitária foi desenhado para uma série que varia em um trecho e é constante no outro. A diferença tem variância positiva até 1980 e nula depois, o que ajuda a entender a rejeição do KPSS na diferença e a instabilidade do ADF (<a href="#sec-defasagens" class="quarto-xref">Seção 7</a>).</p>
+<p>Das 111 variações trimestrais, 67 são exatamente zero. No banco, a medida de poder sindical fica congelada a partir de 1981T1. O artigo diz por quê: a série supõe taxa de sindicalização constante de 1980T4 em diante (PSS p.20, nota 22). O trecho parado é uma hipótese de quem montou o dado, e não um fato medido. Nenhum teste de raiz unitária foi desenhado para uma série que varia em um trecho e é constante no outro. A diferença tem variância positiva até 1980 e nula depois, o que ajuda a entender a rejeição do KPSS na diferença e a instabilidade do ADF (<a href="#sec-defasagens" class="quarto-xref">Seção 7</a>).</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>union_ate80 <span class="ot">&lt;-</span> <span class="fu">window</span>(pss[, <span class="st">&quot;Union&quot;</span>], <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1980</span>, <span class="dv">4</span>))</span>
 <span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">ur.df</span>(union_ate80, <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">4</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -5053,6 +5063,7 @@ Tabela 10: Classificação das cinco séries com as regras escolhidas. R = reje
 </figure>
 </div>
 </div>
+<p>Três escolhas dos testes complementares são fixas e não passaram por decisão: a janela curta no KPSS e no Phillips-Perron (4 defasagens nesta amostra) e 4 defasagens no DF-GLS. A que pesa é a do KPSS. Com a janela longa, o KPSS deixa de rejeitar estacionariedade em tendência para <code>w</code> e <code>Prod</code> (<a href="#tbl-kpss" class="quarto-xref">Tabela 7</a>), e a classificação das duas passaria a depender só dos testes de raiz unitária, que não rejeitam em nenhuma regra.</p>
 <div class="resposta">
 <p><strong>Item (b).</strong> Com todo o banco, termos determinísticos escolhidos pela sequência de Pfaff, defasagens pelo máximo de Schwert com BIC e quatro testes, a classificação é a da <a href="#tbl-final" class="quarto-xref">Tabela 10</a>.</p>
 <p>Salário real e produtividade são I(1): raiz unitária com deriva no nível e diferença estacionária. É o resultado que não muda sob nenhuma das alternativas examinadas neste caderno.</p>

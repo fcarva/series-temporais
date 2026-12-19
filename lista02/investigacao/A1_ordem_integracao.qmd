@@ -76,15 +76,15 @@ Por isso a pergunta "I(0) ou I(1)?" é difícil exatamente para `UR`, `Wedge` e 
 
 ## O que precisa ser decidido
 
-| ID | Decisão | Opções na mesa |
-|---|---|---|
-| D-A1.1 | Amostra dos testes | 1970T1-1997T4 (todo o banco) ou 1972T1-1997T4 (a da estimação em PSS) |
-| D-A1.2 | Termos determinísticos | tendência para todas; série a série pela sequência de Pfaff; pelo gráfico |
-| D-A1.3 | Defasagens do ADF | máximo + AIC; máximo + BIC; do geral para o específico; fixo |
-| D-A1.4 | Bateria de testes | ADF; ADF + KPSS; acrescentar PP e DF-GLS |
-| D-A1.5 | `UR`: salto em 1972T3 | ignorar; cortar a amostra; teste com quebra |
-| D-A1.6 | `Union`: constante desde 1981T1 | tratar como as demais; caso à parte |
-| D-A1.7 | Série com testes em desacordo | classificar assim mesmo; reportar como indefinida |
+| ID | Decisão | Opções na mesa | Escolha (2026-12-19) |
+|---|---|---|---|
+| D-A1.1 | Amostra dos testes | 1970T1-1997T4 (todo o banco) ou 1972T1-1997T4 (a da estimação em PSS) | todo o banco |
+| D-A1.2 | Termos determinísticos | tendência para todas; série a série pela sequência de Pfaff; pelo gráfico | sequência de Pfaff |
+| D-A1.3 | Defasagens do ADF | máximo + AIC; máximo + BIC; do geral para o específico; fixo | Schwert + BIC |
+| D-A1.4 | Bateria de testes | ADF; ADF + KPSS; acrescentar PP e DF-GLS | os quatro |
+| D-A1.5 | `UR`: salto em 1972T3 | ignorar; cortar a amostra; teste com quebra | testar de 1972T4 |
+| D-A1.6 | `Union`: constante desde 1981T1 | tratar como as demais; caso à parte | caso à parte |
+| D-A1.7 | Série com testes em desacordo | classificar assim mesmo; reportar como indefinida | indefinida |
 
 ## Dados, gráficos e amostra {#sec-dados}
 
@@ -126,7 +126,7 @@ O desemprego mostra um degrau logo no início da amostra e depois ciclos longos 
 A cunha oscila sem direção definida.
 A densidade sindical sobe nos anos 1970, recua e fica constante a partir de 1981.
 
-Nas diferenças (@fig-diferencas), salário, produtividade e cunha flutuam em torno de uma média estável, o comportamento esperado de séries I(1).
+Nas diferenças (@fig-diferencas), salário, produtividade e cunha flutuam em torno de uma média estável, o comportamento de séries cuja diferença é estacionária.
 A diferença do desemprego tem um único ponto muito fora da escala, em 1972T3, e a da densidade sindical é exatamente zero na segunda metade da amostra.
 Esses dois casos pedem cuidado antes de qualquer teste (@sec-casos).
 :::
@@ -408,6 +408,9 @@ Ele fica registrado porque, para `UR`, o BIC escolhe `r escolhida["UR", "k_dif"]
 
 Comparada com a tabela de 4 defasagens, a regra muda a leitura das três séries ambíguas e não muda a de `w` e `Prod`.
 
+Esta tabela usa o banco inteiro para todas as séries.
+A classificação final (@sec-final) troca a linha de `UR` pela amostra de 1972T4 em diante (D-A1.5), e ali o resultado do desemprego é outro.
+
 Duas leituras.
 As regras escolhem ordens bem diferentes (para `UR`, de `r regras["k (BIC)", "UR"]` a `r regras["k (geral-específico)", "UR"]` defasagens), então o número reportado depende da regra.
 E o contraste com a @tbl-tau-por-k importa: um k fixo "razoável", como 4, dá para `Union` uma estatística de `r round(tau_por_k["4", "Union"], 2)`, enquanto as regras automáticas dão entre `r round(max(regras[c(2, 4, 6), "Union"]), 2)` e `r round(min(regras[c(2, 4, 6), "Union"]), 2)`.
@@ -564,6 +567,8 @@ table("variação igual a zero" = diff(pss[, "Union"]) == 0)
 
 Das `r n - 1` variações trimestrais, `r sum(diff(pss[, "Union"]) == 0)` são exatamente zero.
 No banco, a medida de poder sindical fica congelada a partir de 1981T1.
+O artigo diz por quê: a série supõe taxa de sindicalização constante de 1980T4 em diante (PSS p.20, nota 22).
+O trecho parado é uma hipótese de quem montou o dado, e não um fato medido.
 Nenhum teste de raiz unitária foi desenhado para uma série que varia em um trecho e é constante no outro.
 A diferença tem variância positiva até 1980 e nula depois, o que ajuda a entender a rejeição do KPSS na diferença e a instabilidade do ADF (@sec-defasagens).
 
@@ -696,6 +701,10 @@ final <- data.frame(
 )
 knitr::kable(final, align = "lccccccccl")
 ```
+
+Três escolhas dos testes complementares são fixas e não passaram por decisão: a janela curta no KPSS e no Phillips-Perron (4 defasagens nesta amostra) e 4 defasagens no DF-GLS.
+A que pesa é a do KPSS.
+Com a janela longa, o KPSS deixa de rejeitar estacionariedade em tendência para `w` e `Prod` (@tbl-kpss), e a classificação das duas passaria a depender só dos testes de raiz unitária, que não rejeitam em nenhuma regra.
 
 ::: {.resposta}
 **Item (b).** Com todo o banco, termos determinísticos escolhidos pela sequência de Pfaff, defasagens pelo máximo de Schwert com BIC e quatro testes, a classificação é a da @tbl-final.
