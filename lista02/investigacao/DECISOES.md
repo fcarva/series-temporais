@@ -7,7 +7,7 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: 15 fechadas (A.1, A.2, A.3 e D-A4.1), 17 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 16 fechadas (A.1 a A.4 inteiras), 16 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
@@ -28,7 +28,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | `A3_bounds_test`, "O caso dos termos determinísticos" | fechada (2026-12-19): reportar III, IV e V; III é a conclusão (tendência não significativa, D-A2.3), IV a checagem e V o registro, lido com o argumento de PSS (p.23-24) contra a tendência livre; é a tabela II do artigo por inteiro e não omite o teste t que não rejeita |
 | D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | `A3_bounds_test`, "Valores críticos: assintóticos ou exatos" | fechada (2026-12-19): só assintóticos; são os das tabelas de PSS e do material de aula, e os exatos para T = 104 não mudam nenhuma decisão a 5% |
 | D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | `A4_longo_prazo`, "Erros-padrão: MQO ou robustos" | fechada (2026-12-19): método delta com a variância usual como principal e a robusta (HC1) ao lado, na mesma tabela; segue da D-A2.5, e nenhum multiplicador muda de significância a 5% |
-| D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | `A4_longo_prazo`, "Multiplicadores de longo prazo" | aberta |
+| D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | `A4_longo_prazo`, "Multiplicadores de longo prazo" | fechada (2026-12-19): reportar a do modelo principal, a do BIC como robustez e a publicada por PSS (p.25, equação 31) como referência; a coluna de PSS mostra que a estimativa reproduz o artigo até a segunda casa |
 | D-A5.1 | k das equações marginais | fixo; por critério em cada equação; igual ao do ARDL | 3 | `A5_exogeneidade_fraca`, "Quantas defasagens nas equações marginais" e "Sensibilidade a k" | aberta |
 | D-A5.2 | Erros-padrão do teste de λ | MQO; HC; HAC | MQO e HC | `A5_exogeneidade_fraca`, "As equações marginais" | aberta |
 

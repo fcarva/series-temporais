@@ -6,7 +6,9 @@
 #   principal: ARDL(6, 0, 5, 4, 5), do AIC; robustez: ARDL(4, 0, 0, 4, 2), do BIC;
 #   caso III (sem tendência); erros robustos como checagem das falhas de variância;
 #   Union fica no modelo, com robustez sem ela.
-# Decisões desta questão: D-A4.1 (erro-padrão dos multiplicadores) e D-A4.2 (relação reportada).
+# Decisões desta questão, fechadas em 2026-12-19:
+#   D-A4.1: erro-padrão usual (método delta) como principal, robusto (HC1) ao lado.
+#   D-A4.2: reportar o modelo principal, o do BIC e os valores publicados por PSS.
 #
 # Pacotes: install.packages(c("ARDL", "zoo", "sandwich"))
 
@@ -41,8 +43,8 @@ lr_bic
 # D-A4.2: lado a lado com os valores publicados em PSS, eq. (31)
 artigo <- c("(Intercept)" = 2.701, Prod = 1.063, UR = -0.105, Wedge = -0.943, Union = 1.481)   # PSS, eq. (31)
 com_ep <- function(lr) sprintf("%.3f (%.3f)", lr$Estimate, lr$`Std. Error`)
-multiplicadores <- data.frame(termo = lr_bic$Term, "BIC: ARDL(4, 0, 0, 4, 2)" = com_ep(lr_bic),
-                              "AIC: ARDL(6, 0, 5, 4, 5)" = com_ep(lr_aic), "PSS (artigo)" = artigo[lr_bic$Term],
+multiplicadores <- data.frame(termo = lr_aic$Term, "Principal: ARDL(6, 0, 5, 4, 5)" = com_ep(lr_aic),
+                              "Robustez: ARDL(4, 0, 0, 4, 2)" = com_ep(lr_bic), "PSS (artigo)" = artigo[lr_aic$Term],
                               check.names = FALSE, row.names = NULL)
 print(multiplicadores, row.names = FALSE)
 

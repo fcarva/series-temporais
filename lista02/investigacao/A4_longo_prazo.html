@@ -3235,7 +3235,7 @@ window.Quarto = {
   <li><a href="#sec-unitaria" id="toc-sec-unitaria" class="nav-link" data-scroll-target="#sec-unitaria"><span class="header-section-number">7</span> Elasticidade unitária da produtividade</a></li>
   <li><a href="#sec-recm" id="toc-sec-recm" class="nav-link" data-scroll-target="#sec-recm"><span class="header-section-number">8</span> RECM, velocidade de ajuste e meia-vida</a></li>
   <li><a href="#sec-union" id="toc-sec-union" class="nav-link" data-scroll-target="#sec-union"><span class="header-section-number">9</span> Robustez: com e sem a densidade sindical</a></li>
-  <li><a href="#em-aberto" id="toc-em-aberto" class="nav-link" data-scroll-target="#em-aberto"><span class="header-section-number">10</span> Em aberto</a></li>
+  <li><a href="#o-que-estas-escolhas-arrastam" id="toc-o-que-estas-escolhas-arrastam" class="nav-link" data-scroll-target="#o-que-estas-escolhas-arrastam"><span class="header-section-number">10</span> O que estas escolhas arrastam</a></li>
   </ul>
 </nav>
 </div>
@@ -3261,17 +3261,17 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled" title="Nada está decidido">
+<div class="callout callout-style-default callout-important callout-titled" title="Decisões fechadas em 2026-12-19">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-Nada está decidido
+Decisões fechadas em 2026-12-19
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Tudo é feito para os <strong>dois candidatos</strong> da A.2 (BIC e AIC), no caso III da A.3. As decisões desta questão são D-A4.1 e D-A4.2.</p>
+<p>As duas escolhas da A.4 (D-A4.1 e D-A4.2, em <code>DECISOES.md</code>) estão fechadas, assim como as da A.2 e da A.3. O modelo principal é o ARDL(6, 0, 5, 4, 5), do AIC, no caso III; o ARDL(4, 0, 0, 4, 2), do BIC, acompanha como robustez. Os multiplicadores vêm com o erro-padrão usual e o robusto ao lado, e com os valores publicados por PSS como referência. As respostas finais estão em <a href="#sec-multiplicadores" class="quarto-xref">Seção 5</a>, <a href="#sec-unitaria" class="quarto-xref">Seção 7</a> e <a href="#sec-recm" class="quarto-xref">Seção 8</a>.</p>
 </div>
 </div>
 <div class="cell">
@@ -3367,7 +3367,7 @@ w_t = \theta_0 + \theta_1\, Prod_t + \theta_2\, UR_t + \theta_3\, Wedge_t + \the
 <tr class="even">
 <td>PSS</td>
 <td>24-27</td>
-<td>Relação de nível e ECM estimados pelos autores (tabela III na p.25)</td>
+<td>Relação de nível e ECM estimados pelos autores (equação 31 na p.25, tabela III na p.26)</td>
 </tr>
 <tr class="odd">
 <td>RS-EG</td>
@@ -3381,15 +3381,17 @@ w_t = \theta_0 + \theta_1\, Prod_t + \theta_2\, UR_t + \theta_3\, Wedge_t + \the
 <h2 data-number="4" class="anchored" data-anchor-id="o-que-precisa-ser-decidido"><span class="header-section-number">4</span> O que precisa ser decidido</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>ID</th>
 <th>Decisão</th>
 <th>Opções na mesa</th>
+<th>Escolha</th>
 </tr>
 </thead>
 <tbody>
@@ -3397,15 +3399,17 @@ w_t = \theta_0 + \theta_1\, Prod_t + \theta_2\, UR_t + \theta_3\, Wedge_t + \the
 <td>D-A4.1</td>
 <td>Erro-padrão dos multiplicadores</td>
 <td>método delta com variância de MQO; método delta com variância robusta (HC)</td>
+<td>usual como principal, robusto (HC1) ao lado</td>
 </tr>
 <tr class="even">
 <td>D-A4.2</td>
 <td>Relação de nível reportada</td>
 <td>só a do modelo escolhido; também a de PSS, como referência</td>
+<td>principal, robustez (BIC) e a publicada por PSS</td>
 </tr>
 </tbody>
 </table>
-<p>Herdadas e ainda abertas: D-A2.1 (critério), D-A2.5 (heterocedasticidade) e D-A3.1 (caso).</p>
+<p>Herdadas: AIC como principal e BIC como robustez (D-A2.1), erros robustos como checagem (D-A2.5), caso III (D-A3.1) e <code>Union</code> no modelo (D-A1.6).</p>
 </section>
 <section id="sec-multiplicadores" class="level2" data-number="5">
 <h2 data-number="5" class="anchored" data-anchor-id="sec-multiplicadores"><span class="header-section-number">5</span> Multiplicadores de longo prazo</h2>
@@ -3418,66 +3422,9 @@ w_t = \theta_0 + \theta_1\, Prod_t + \theta_2\, UR_t + \theta_3\, Wedge_t + \the
 </div>
 <p>O <code>multipliers()</code> calcula <span class="math inline">\(\theta_j = -\pi_j / \pi_y\)</span>. Como <span class="math inline">\(\theta\)</span> é uma razão de coeficientes, o erro-padrão vem do método delta.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># longo prazo do candidato do BIC</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>lr_bic <span class="ot">&lt;-</span> <span class="fu">multipliers</span>(ardl_bic, <span class="at">type =</span> <span class="st">&quot;lr&quot;</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>lr_bic</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output-display">
-<div class="kable-table">
-<table class="caption-top table table-sm table-striped small">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Term</th>
-<th style="text-align: right;">Estimate</th>
-<th style="text-align: right;">Std. Error</th>
-<th style="text-align: right;">t value</th>
-<th style="text-align: right;">Pr(&gt;|t|)</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">(Intercept)</td>
-<td style="text-align: right;">2.2602</td>
-<td style="text-align: right;">0.2953</td>
-<td style="text-align: right;">7.654</td>
-<td style="text-align: right;">0.0000</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Prod</td>
-<td style="text-align: right;">1.0179</td>
-<td style="text-align: right;">0.0633</td>
-<td style="text-align: right;">16.090</td>
-<td style="text-align: right;">0.0000</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">UR</td>
-<td style="text-align: right;">-0.0409</td>
-<td style="text-align: right;">0.0329</td>
-<td style="text-align: right;">-1.242</td>
-<td style="text-align: right;">0.2177</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Wedge</td>
-<td style="text-align: right;">-0.5606</td>
-<td style="text-align: right;">0.3018</td>
-<td style="text-align: right;">-1.857</td>
-<td style="text-align: right;">0.0666</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Union</td>
-<td style="text-align: right;">0.6938</td>
-<td style="text-align: right;">0.3112</td>
-<td style="text-align: right;">2.229</td>
-<td style="text-align: right;">0.0284</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># longo prazo do candidato do AIC</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>lr_aic <span class="ot">&lt;-</span> <span class="fu">multipliers</span>(ardl_aic, <span class="at">type =</span> <span class="st">&quot;lr&quot;</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>lr_aic</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># longo prazo do modelo principal</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>lr_aic <span class="ot">&lt;-</span> <span class="fu">multipliers</span>(ardl_aic, <span class="at">type =</span> <span class="st">&quot;lr&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>lr_aic</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
 <div class="kable-table">
 <table class="caption-top table table-sm table-striped small">
@@ -3532,10 +3479,67 @@ w_t = \theta_0 + \theta_1\, Prod_t + \theta_2\, UR_t + \theta_3\, Wedge_t + \the
 </div>
 </div>
 <div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># longo prazo do modelo de robustez</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>lr_bic <span class="ot">&lt;-</span> <span class="fu">multipliers</span>(ardl_bic, <span class="at">type =</span> <span class="st">&quot;lr&quot;</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>lr_bic</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: right;">Estimate</th>
+<th style="text-align: right;">Std. Error</th>
+<th style="text-align: right;">t value</th>
+<th style="text-align: right;">Pr(&gt;|t|)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">2.2602</td>
+<td style="text-align: right;">0.2953</td>
+<td style="text-align: right;">7.654</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Prod</td>
+<td style="text-align: right;">1.0179</td>
+<td style="text-align: right;">0.0633</td>
+<td style="text-align: right;">16.090</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">UR</td>
+<td style="text-align: right;">-0.0409</td>
+<td style="text-align: right;">0.0329</td>
+<td style="text-align: right;">-1.242</td>
+<td style="text-align: right;">0.2177</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Wedge</td>
+<td style="text-align: right;">-0.5606</td>
+<td style="text-align: right;">0.3018</td>
+<td style="text-align: right;">-1.857</td>
+<td style="text-align: right;">0.0666</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Union</td>
+<td style="text-align: right;">0.6938</td>
+<td style="text-align: right;">0.3112</td>
+<td style="text-align: right;">2.229</td>
+<td style="text-align: right;">0.0284</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>artigo <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;(Intercept)&quot;</span> <span class="ot">=</span> <span class="fl">2.701</span>, <span class="at">Prod =</span> <span class="fl">1.063</span>, <span class="at">UR =</span> <span class="sc">-</span><span class="fl">0.105</span>, <span class="at">Wedge =</span> <span class="sc">-</span><span class="fl">0.943</span>, <span class="at">Union =</span> <span class="fl">1.481</span>)   <span class="co"># PSS, eq. (31)</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>com_ep <span class="ot">&lt;-</span> <span class="cf">function</span>(lr) <span class="fu">sprintf</span>(<span class="st">&quot;%.3f (%.3f)&quot;</span>, lr<span class="sc">$</span>Estimate, lr<span class="sc">$</span><span class="st">`</span><span class="at">Std. Error</span><span class="st">`</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>multiplicadores <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">termo =</span> lr_bic<span class="sc">$</span>Term, <span class="st">&quot;BIC: ARDL(4, 0, 0, 4, 2)&quot;</span> <span class="ot">=</span> <span class="fu">com_ep</span>(lr_bic),</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;AIC: ARDL(6, 0, 5, 4, 5)&quot;</span> <span class="ot">=</span> <span class="fu">com_ep</span>(lr_aic), <span class="st">&quot;PSS (artigo)&quot;</span> <span class="ot">=</span> artigo[lr_bic<span class="sc">$</span>Term],</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>multiplicadores <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">termo =</span> lr_aic<span class="sc">$</span>Term, <span class="st">&quot;Principal: ARDL(6, 0, 5, 4, 5)&quot;</span> <span class="ot">=</span> <span class="fu">com_ep</span>(lr_aic),</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;Robustez: ARDL(4, 0, 0, 4, 2)&quot;</span> <span class="ot">=</span> <span class="fu">com_ep</span>(lr_bic), <span class="st">&quot;PSS (artigo)&quot;</span> <span class="ot">=</span> artigo[lr_aic<span class="sc">$</span>Term],</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>                              <span class="at">check.names =</span> <span class="cn">FALSE</span>, <span class="at">row.names =</span> <span class="cn">NULL</span>)</span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(multiplicadores, <span class="at">align =</span> <span class="st">&quot;lrrr&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-multiplicadores" class="cell quarto-float quarto-figure quarto-figure-center anchored">
@@ -3547,48 +3551,48 @@ Tabela 1: Multiplicadores de longo prazo (erro-padrão entre parênteses) e os 
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 16%">
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 17%">
+<col style="width: 13%">
+<col style="width: 36%">
+<col style="width: 34%">
+<col style="width: 15%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">termo</th>
-<th style="text-align: right;">BIC: ARDL(4, 0, 0, 4, 2)</th>
-<th style="text-align: right;">AIC: ARDL(6, 0, 5, 4, 5)</th>
+<th style="text-align: right;">Principal: ARDL(6, 0, 5, 4, 5)</th>
+<th style="text-align: right;">Robustez: ARDL(4, 0, 0, 4, 2)</th>
 <th style="text-align: right;">PSS (artigo)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">(Intercept)</td>
-<td style="text-align: right;">2.260 (0.295)</td>
 <td style="text-align: right;">2.672 (0.218)</td>
+<td style="text-align: right;">2.260 (0.295)</td>
 <td style="text-align: right;">2.701</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Prod</td>
-<td style="text-align: right;">1.018 (0.063)</td>
 <td style="text-align: right;">1.069 (0.045)</td>
+<td style="text-align: right;">1.018 (0.063)</td>
 <td style="text-align: right;">1.063</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">UR</td>
-<td style="text-align: right;">-0.041 (0.033)</td>
 <td style="text-align: right;">-0.101 (0.030)</td>
+<td style="text-align: right;">-0.041 (0.033)</td>
 <td style="text-align: right;">-0.105</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Wedge</td>
-<td style="text-align: right;">-0.561 (0.302)</td>
 <td style="text-align: right;">-0.932 (0.243)</td>
+<td style="text-align: right;">-0.561 (0.302)</td>
 <td style="text-align: right;">-0.943</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Union</td>
-<td style="text-align: right;">0.694 (0.311)</td>
 <td style="text-align: right;">1.459 (0.285)</td>
+<td style="text-align: right;">0.694 (0.311)</td>
 <td style="text-align: right;">1.481</td>
 </tr>
 </tbody>
@@ -3598,22 +3602,24 @@ Tabela 1: Multiplicadores de longo prazo (erro-padrão entre parênteses) e os 
 </figure>
 </div>
 </div>
-<p>O candidato do AIC é a mesma especificação do artigo, e os multiplicadores ficam muito próximos dos publicados (PSS p.24-25); a pequena diferença vem de revisões na base distribuída com o pacote.</p>
-<p>Os <strong>sinais</strong> são os mesmos nos dois candidatos e são os da teoria: produtividade e densidade sindical elevam o salário de equilíbrio; desemprego e cunha o reduzem. As <strong>magnitudes e a precisão</strong> mudam. No candidato do BIC, o desemprego (p-valor 0.22) e a cunha (0.07) não são significativos a 5%; no do AIC, todos são. A razão é mecânica: <span class="math inline">\(\theta = -\pi_q/\pi_y\)</span>, e o BIC estima um <span class="math inline">\(\pi_y\)</span> menor em módulo e deixa o desemprego sem dinâmica.</p>
-<div class="resposta pendente">
-<p><strong>Item (a).</strong> Depende de D-A2.1. Relação de nível com o candidato do BIC:</p>
-<p><span class="math display">\[
-\widehat{w}_t = 2.26 + 1.018\, Prod_t -0.041\, UR_t -0.561\, Wedge_t +0.694\, Union_t .
-\]</span></p>
-<p>Com o candidato do AIC:</p>
+<p>O modelo principal é a mesma especificação do artigo, e os multiplicadores ficam muito próximos dos publicados (PSS p.25, equação 31). A diferença, na segunda casa decimal, é compatível com revisões na base distribuída com o pacote; a origem exata não foi verificada.</p>
+<p>Os <strong>sinais</strong> são os mesmos nos dois modelos e são os da teoria: produtividade e densidade sindical elevam o salário de equilíbrio; desemprego e cunha o reduzem. As <strong>magnitudes e a precisão</strong> mudam. No modelo do BIC, o desemprego (p-valor 0.22) e a cunha (0.07) não são significativos a 5%; no do AIC, todos são. A razão é mecânica: <span class="math inline">\(\theta = -\pi_q/\pi_y\)</span>, e o BIC estima um <span class="math inline">\(\pi_y\)</span> menor em módulo e deixa o desemprego sem dinâmica.</p>
+<div class="resposta">
+<p><strong>Item (a).</strong> Os multiplicadores de longo prazo são <span class="math inline">\(\theta_j = -\pi_j / \pi_y\)</span>, a razão entre o coeficiente de nível de cada regressor e o do salário defasado no UECM. No modelo principal, a relação de nível estimada é</p>
 <p><span class="math display">\[
 \widehat{w}_t = 2.672 + 1.069\, Prod_t -0.101\, UR_t -0.932\, Wedge_t +1.459\, Union_t .
 \]</span></p>
+<p>Todos os coeficientes são significativos a 5%, com o erro-padrão usual e com o robusto (<a href="#tbl-ep" class="quarto-xref">Tabela 2</a>). A equação reproduz a publicada por PSS até a segunda casa decimal (<a href="#tbl-multiplicadores" class="quarto-xref">Tabela 1</a>).</p>
+<p>No modelo de robustez, do BIC, a relação é</p>
+<p><span class="math display">\[
+\widehat{w}_t = 2.26 + 1.018\, Prod_t -0.041\, UR_t -0.561\, Wedge_t +0.694\, Union_t .
+\]</span></p>
+<p>Os sinais são os mesmos, mas o desemprego (p-valor de 0.22) e a cunha (0.07) deixam de ser significativos a 5%.</p>
 </div>
 </section>
 <section id="sec-ep" class="level2" data-number="6">
 <h2 data-number="6" class="anchored" data-anchor-id="sec-ep"><span class="header-section-number">6</span> Erros-padrão: MQO ou robustos</h2>
-<p>A A.2 encontrou heterocedasticidade nos dois candidatos. O <code>multipliers()</code> aceita outra matriz de variância pelo argumento <code>vcov_matrix</code>.</p>
+<p>A A.2 encontrou heterocedasticidade nos dois modelos. Pela D-A4.1, o erro-padrão usual é o principal e o robusto vai ao lado. O <code>multipliers()</code> aceita outra matriz de variância pelo argumento <code>vcov_matrix</code>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>lr_bic_hc <span class="ot">&lt;-</span> <span class="fu">multipliers</span>(ardl_bic, <span class="at">type =</span> <span class="st">&quot;lr&quot;</span>, <span class="at">vcov_matrix =</span> <span class="fu">vcovHC</span>(ardl_bic, <span class="at">type =</span> <span class="st">&quot;HC1&quot;</span>))</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>lr_aic_hc <span class="ot">&lt;-</span> <span class="fu">multipliers</span>(ardl_aic, <span class="at">type =</span> <span class="st">&quot;lr&quot;</span>, <span class="at">vcov_matrix =</span> <span class="fu">vcovHC</span>(ardl_aic, <span class="at">type =</span> <span class="st">&quot;HC1&quot;</span>))</span>
@@ -3798,17 +3804,25 @@ Tabela 3: Teste de elasticidade unitária do salário real em relação à prod
 </div>
 </div>
 <p>A 5%, a elasticidade unitária é rejeitada em 0 das 4 combinações de modelo e erro-padrão. As estimativas pontuais ficam em 1.02 e 1.07.</p>
-<div class="resposta pendente">
-<p><strong>Item (b).</strong> Os sinais não dependem da escolha: salário de equilíbrio maior com produtividade e densidade sindical, menor com desemprego e cunha, como prevê o modelo de barganha. O desemprego alto disciplina a demanda salarial, e a cunha negativa indica que impostos e preços relativos recaem em parte sobre o salário-produto.</p>
-<p>O resultado do teste de <span class="math inline">\(\theta_{Prod} = 1\)</span> depende de D-A2.1 e D-A4.1 e está na <a href="#tbl-unitaria" class="quarto-xref">Tabela 3</a>. A ressalva que vale em qualquer caso: a inferência sobre <span class="math inline">\(\theta\)</span> supõe regressores fracamente exógenos, o que a A.5 examina.</p>
+<div class="resposta">
+<p><strong>Item (b).</strong> Todas as variáveis estão em logaritmo, então os coeficientes são elasticidades de longo prazo, e os sinais são os do modelo de barganha.</p>
+<ul>
+<li><strong>Produtividade (+1.07).</strong> O salário real acompanha a produtividade quase um para um.</li>
+<li><strong>Desemprego (-0.10).</strong> Desemprego mais alto enfraquece a posição de quem negocia salário: um aumento de 10% na taxa de desemprego reduz o salário de equilíbrio em cerca de 1%.</li>
+<li><strong>Cunha (-0.93).</strong> Um aumento da cunha fiscal e de preços recai quase todo sobre o salário-produto: as empresas não absorvem o imposto no longo prazo.</li>
+<li><strong>Densidade sindical (+1.46).</strong> Mais poder de barganha eleva o salário de equilíbrio.</li>
+</ul>
+<p>O teste de <span class="math inline">\(H_0: \theta_{Prod} = 1\)</span> não rejeita a elasticidade unitária no modelo principal: <span class="math inline">\(t\)</span> = 1.53, p-valor de 0.13 com o erro-padrão usual e de 0.08 com o robusto. No modelo do BIC a estimativa é 1.02 e o resultado é o mesmo (<a href="#tbl-unitaria" class="quarto-xref">Tabela 3</a>). No longo prazo, portanto, o salário real cresce com a produtividade e a participação do trabalho na renda não tem tendência; as outras variáveis deslocam o nível dessa participação.</p>
+<p>Três ressalvas acompanham a leitura. O efeito da cunha depende de <code>Union</code> estar na equação: sem ela, a relação de nível deixa de ser detectada e a cunha perde sinal e significância (<a href="#sec-union" class="quarto-xref">Seção 9</a>). O coeficiente de <code>Union</code> mede o efeito da mudança dos anos 1970, porque a série é constante de 1980T4 em diante; não é uma elasticidade a variações correntes da sindicalização. E a inferência sobre <span class="math inline">\(\theta\)</span> supõe regressores fracamente exógenos, o que a A.5 examina.</p>
 </div>
 </section>
 <section id="sec-recm" class="level2" data-number="8">
 <h2 data-number="8" class="anchored" data-anchor-id="sec-recm"><span class="header-section-number">8</span> RECM, velocidade de ajuste e meia-vida</h2>
 <p>O RECM impõe a relação de nível estimada: os níveis defasados são substituídos por um único termo, o desvio do equilíbrio no trimestre anterior (<code>ect</code>).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>recm_bic <span class="ot">&lt;-</span> <span class="fu">recm</span>(ardl_bic, <span class="at">case =</span> <span class="dv">3</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(recm_bic)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># RECM do modelo principal</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>recm_aic <span class="ot">&lt;-</span> <span class="fu">recm</span>(ardl_aic, <span class="at">case =</span> <span class="dv">3</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(recm_aic)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Time series regression with &quot;zooreg&quot; data:
@@ -3819,35 +3833,45 @@ dynlm::dynlm(formula = full_formula, data = data, start = start,
     end = end)
 
 Residuals:
-     Min       1Q   Median       3Q      Max 
--0.01866 -0.00506 -0.00139  0.00609  0.02573 
+      Min        1Q    Median        3Q       Max 
+-0.017926 -0.004888  0.000382  0.004900  0.020908 
 
 Coefficients:
                Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)     0.36557    0.07143    5.12  1.7e-06 ***
-d(L(w, 1))     -0.38882    0.08206   -4.74  7.9e-06 ***
-d(L(w, 2))     -0.27875    0.09178   -3.04  0.00311 ** 
-d(L(w, 3))     -0.47873    0.08706   -5.50  3.5e-07 ***
-d(Wedge)       -0.28275    0.04481   -6.31  1.0e-08 ***
-d(L(Wedge, 1)) -0.11474    0.04728   -2.43  0.01719 *  
-d(L(Wedge, 2)) -0.11979    0.05377   -2.23  0.02837 *  
-d(L(Wedge, 3)) -0.20795    0.05282   -3.94  0.00016 ***
-d(Union)       -1.45284    0.56612   -2.57  0.01191 *  
-d(L(Union, 1)) -2.32266    0.54514   -4.26  5.0e-05 ***
-D7475           0.01564    0.00435    3.59  0.00053 ***
-D7579           0.00930    0.00395    2.35  0.02072 *  
-ect            -0.16174    0.03263   -4.96  3.3e-06 ***
+(Intercept)     0.66042    0.10396    6.35  1.2e-08 ***
+d(L(w, 1))     -0.41815    0.09047   -4.62  1.4e-05 ***
+d(L(w, 2))     -0.33712    0.09528   -3.54  0.00067 ***
+d(L(w, 3))     -0.53550    0.09327   -5.74  1.6e-07 ***
+d(L(w, 4))     -0.13248    0.08172   -1.62  0.10887    
+d(L(w, 5))     -0.20178    0.07489   -2.69  0.00857 ** 
+d(UR)           0.00387    0.00697    0.56  0.57977    
+d(L(UR, 1))     0.01808    0.00952    1.90  0.06101 .  
+d(L(UR, 2))     0.00643    0.00918    0.70  0.48573    
+d(L(UR, 3))     0.02768    0.00982    2.82  0.00605 ** 
+d(L(UR, 4))     0.03050    0.00923    3.30  0.00142 ** 
+d(Wedge)       -0.30599    0.04855   -6.30  1.4e-08 ***
+d(L(Wedge, 1)) -0.04284    0.05133   -0.83  0.40642    
+d(L(Wedge, 2)) -0.09224    0.05320   -1.73  0.08673 .  
+d(L(Wedge, 3)) -0.18861    0.05349   -3.53  0.00070 ***
+d(Union)       -0.95571    0.71208   -1.34  0.18330    
+d(L(Union, 1)) -2.78342    0.77581   -3.59  0.00057 ***
+d(L(Union, 2)) -0.25604    0.79849   -0.32  0.74930    
+d(L(Union, 3))  0.05535    0.71800    0.08  0.93874    
+d(L(Union, 4)) -2.18580    0.61329   -3.56  0.00062 ***
+D7475           0.03011    0.00510    5.90  8.0e-08 ***
+D7579           0.01695    0.00458    3.70  0.00039 ***
+ect            -0.24716    0.03971   -6.22  2.0e-08 ***
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
 
-Residual standard error: 0.00868 on 91 degrees of freedom
+Residual standard error: 0.00802 on 81 degrees of freedom
   (0 observations deleted due to missingness)
-Multiple R-squared:  0.569, Adjusted R-squared:  0.512 
-F-statistic:   10 on 12 and 91 DF,  p-value: 3.34e-12</code></pre>
+Multiple R-squared:  0.673, Adjusted R-squared:  0.584 
+F-statistic: 7.56 on 22 and 81 DF,  p-value: 5.66e-12</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>recm_aic <span class="ot">&lt;-</span> <span class="fu">recm</span>(ardl_aic, <span class="at">case =</span> <span class="dv">3</span>)</span>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>recm_bic <span class="ot">&lt;-</span> <span class="fu">recm</span>(ardl_bic, <span class="at">case =</span> <span class="dv">3</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># meia-vida: trimestres até metade do desvio ser eliminada</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>ajuste <span class="ot">&lt;-</span> <span class="cf">function</span>(r) {</span>
@@ -3916,20 +3940,26 @@ Como ler
 <ul>
 <li>O coeficiente de <code>ect</code> é o mesmo <span class="math inline">\(\pi_y\)</span> do UECM. O sinal negativo é o que caracteriza correção: salário acima do equilíbrio cai no trimestre seguinte.</li>
 <li>O <em>t</em> de <code>ect</code> no RECM <strong>não</strong> se compara com a tabela <em>t</em> usual nem com a normal; a inferência sobre <span class="math inline">\(\pi_y\)</span> é a do <em>bounds test</em> da A.3.</li>
-<li>PSS relatam um coeficiente de <span class="math inline">\(-0{,}229\)</span> na equação deles (PSS p.25, tabela III).</li>
+<li>PSS relatam um coeficiente de <span class="math inline">\(-0{,}229\)</span>, com erro-padrão de 0,059, na equação deles (PSS p.25).</li>
 </ul>
 </div>
 </div>
-<p>No candidato do BIC, 16% do desvio é corrigido por trimestre, e metade dele some em 3.9 trimestres. No do AIC, são 25% por trimestre e meia-vida de 2.4 trimestres.</p>
-<p>Nos dois casos o ajuste é gradual: um choque que afaste o salário do equilíbrio leva de dois a três anos para ser quase todo absorvido. É o retrato de um mercado de trabalho com contratos e rodadas de negociação, e não de um mercado à vista.</p>
-<div class="resposta pendente">
-<p><strong>Item (c).</strong> Depende de D-A2.1. O que já é firme: o coeficiente de ajuste é negativo e está entre <span class="math inline">\(-1\)</span> e 0 nos dois candidatos, o que caracteriza correção monotônica e parcial do desequilíbrio; a meia-vida fica entre 2.4 e 3.9 trimestres.</p>
+<p>No modelo principal, 25% do desvio é corrigido por trimestre, e metade dele some em 2.4 trimestres. No do BIC, são 16% por trimestre e meia-vida de 3.9 trimestres.</p>
+<p>A meia-vida trata o ajuste como se dependesse só do termo de correção. Com cinco defasagens de <span class="math inline">\(\Delta w\)</span> no modelo, a trajetória efetiva depois de um choque também passa pela dinâmica de curto prazo, e a meia-vida é uma medida resumida, não a resposta exata.</p>
+<div class="resposta">
+<p><strong>Item (c).</strong> No RECM do modelo principal, o coeficiente do termo de correção de erros é -0.247.</p>
+<ul>
+<li><strong>Sinal.</strong> É negativo: quando o salário está acima do nível de equilíbrio, ele cai no trimestre seguinte. É a correção que a A.3 testou e confirmou pelo teste t dos limites.</li>
+<li><strong>Magnitude.</strong> Está entre <span class="math inline">\(-1\)</span> e 0, o que caracteriza ajuste parcial e sem oscilação em torno do equilíbrio: cerca de 25% do desvio é eliminado a cada trimestre. O valor fica próximo do publicado por PSS, <span class="math inline">\(-0{,}229\)</span>.</li>
+<li><strong>Meia-vida.</strong> <span class="math inline">\(h = \ln(0{,}5) / \ln(1 -0.247)\)</span> = 2.4 trimestres: metade de um desvio some em pouco mais de meio ano, e quase todo ele em cerca de dois anos.</li>
+</ul>
+<p>É o retrato de um mercado de trabalho com contratos e rodadas de negociação: o salário volta ao equilíbrio, mas não de imediato. No modelo do BIC o ajuste é mais lento, -0.162 por trimestre e meia-vida de 3.9 trimestres, e a conclusão qualitativa é a mesma.</p>
 </div>
 </section>
 <section id="sec-union" class="level2" data-number="9">
 <h2 data-number="9" class="anchored" data-anchor-id="sec-union"><span class="header-section-number">9</span> Robustez: com e sem a densidade sindical</h2>
 <p>A série <code>Union</code> é construída: supõe taxa de sindicalização constante de 1980T4 em diante (PSS p.20, nota 22). Ela sobe ao longo dos anos 1970 e para. Funciona, na prática, como proxy da mudança estrutural daquela década, e não acompanha o declínio sindical dos anos 1980 e 1990. Em D-A1.6 ficou decidido mantê-la no modelo e tratá-la como caso à parte nos testes de raiz unitária.</p>
-<p>Resta saber quanto do resultado depende dela. A mesma equação é estimada sem <code>Union</code>, com as ordens dos dois candidatos, e também só de 1982T1 em diante, período em que a série não varia e sai da equação sozinha.</p>
+<p>Resta saber quanto do resultado depende dela. A mesma equação é estimada sem <code>Union</code>, com as ordens dos dois modelos, e também só de 1982T1 em diante, período em que a série não varia e sai da equação sozinha.</p>
 <div class="hipoteses">
 <p><strong>Teste de limites, caso III, 5%.</strong> H0: não há relação de nível. Rejeita-se se F superar o limite superior; abaixo do limite inferior, não se rejeita. Sem <code>Union</code> há três regressores, e os limites mudam.</p>
 </div>
@@ -4036,12 +4066,12 @@ Tabela 5: Com e sem <code>Union</code>: teste de limites e multiplicadores de l
 </ol>
 <p>A literatura posterior vai na mesma direção. Na equação de salários do modelo do OBR, estimada até 2007 com a mesma série congelada, o coeficiente da densidade sindical é pequeno e o imposto de renda entra só em variação, fora da solução de longo prazo (OBR, 2013). Nickell (2004) resume a evidência de países da OCDE: impostos têm efeito forte e demorado no curto prazo e pouco ou nenhum efeito de longo prazo sobre o custo do trabalho. A estimativa de PSS, perto de <span class="math inline">\(-1\)</span>, está no extremo que encontra efeito de nível, e a tabela acima mostra de onde ela vem.</p>
 </section>
-<section id="em-aberto" class="level2" data-number="10">
-<h2 data-number="10" class="anchored" data-anchor-id="em-aberto"><span class="header-section-number">10</span> Em aberto</h2>
-<p><strong>Ligação com D-A1.6 (fechada).</strong> <code>Union</code> fica no modelo; a <a href="#sec-union" class="quarto-xref">Seção 9</a> mostra que a relação de nível e o coeficiente da cunha dependem dela, e essa ressalva acompanha a leitura dos itens (a) e (b).</p>
-<p><strong>D-A4.1, erro-padrão.</strong> O método delta com variância de MQO é o padrão do pacote e o do script de aula. A variância robusta responde à heterocedasticidade da A.2; a <a href="#tbl-ep" class="quarto-xref">Tabela 2</a> mostra quanto muda.</p>
-<p><strong>D-A4.2, o que reportar.</strong> Reportar ao lado os valores de PSS dá ao leitor uma régua e mostra que a especificação do AIC reproduz o artigo.</p>
-<p><strong>Ligação com D-A2.1.</strong> Com o AIC, todos os determinantes do salário de equilíbrio são significativos e o ajuste é mais rápido. Com o BIC, a relação de longo prazo se resume, com significância, a produtividade e densidade sindical. A história econômica contada muda: no primeiro caso, o desemprego disciplina o salário no longo prazo; no segundo, não há evidência disso.</p>
+<section id="o-que-estas-escolhas-arrastam" class="level2" data-number="10">
+<h2 data-number="10" class="anchored" data-anchor-id="o-que-estas-escolhas-arrastam"><span class="header-section-number">10</span> O que estas escolhas arrastam</h2>
+<ul>
+<li><strong>A.5.</strong> A leitura dos multiplicadores como efeitos de longo prazo sobre o salário supõe que os regressores não reagem ao desvio do equilíbrio; a exogeneidade fraca usa o termo de correção de erros estimado aqui, no modelo principal.</li>
+<li><strong>Ressalva que acompanha a Parte A.</strong> <code>Union</code> fica no modelo (D-A1.6), e a <a href="#sec-union" class="quarto-xref">Seção 9</a> mostra que a relação de nível e o coeficiente da cunha dependem dela.</li>
+</ul>
 </section>
 
 </main>
