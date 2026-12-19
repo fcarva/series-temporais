@@ -74,23 +74,30 @@ cv_tau2  <- cv_drift["tau2", "5pct"]
 rbind(cv_trend[c("tau3", "phi3"), ], cv_drift)
 
 # --- a sequência, série a série (D-A1.2 fechada: é esta a regra)
-# sequência de Pfaff, 4 defasagens, 5%: do modelo mais geral para o mais restrito
-# 1. tendência: tau3 rejeita -> estacionária em torno de tendência; senão, phi3 decide se a tendência fica
-# 2. constante: tau2 rejeita -> estacionária em torno de média;     senão, phi1 decide se a constante fica
-# 3. sem termos: tau1 rejeita -> estacionária em torno de zero;      senão, raiz unitária sem deriva
-adf_none <- sapply(series, function(s) ur.df(pss[, s], type = "none", lags = 4)@teststat[1])
-cv_tau1  <- ur.df(pss[, "w"], type = "none", lags = 4)@cval["tau1", "5pct"]
+# sequência de Pfaff (PFAFF p.75-77), a 5%: do modelo mais geral para o mais restrito
+# 1. tendência: tau3 rejeita -> estacionária em torno de tendência
+#    senão phi3: se rejeita, a tendência fica e tau3 é comparado com a normal (-1,645)
+# 2. constante: tau2 rejeita -> estacionária em torno de média
+#    senão phi1: se rejeita, a constante fica e tau2 é comparado com a normal
+# 3. sem termos: tau1 rejeita -> estacionária em torno de zero; senão, raiz unitária sem deriva
+sequencia_pfaff <- function(y, lags, selectlags = "Fixed") {
+  tend <- ur.df(y, type = "trend", lags = lags, selectlags = selectlags)
+  cons <- ur.df(y, type = "drift", lags = lags, selectlags = selectlags)
+  nada <- ur.df(y, type = "none",  lags = lags, selectlags = selectlags)
+  normal <- qnorm(0.05)
 
-sequencia <- sapply(series, function(s) {
-  if (adf_trend["tau3", s] < cv_tau3)                  return("estacionária em torno de tendência")
-  if (adf_trend["phi3", s] > cv_trend["phi3", "5pct"]) return("raiz unitária, com tendência na regressão")
-  if (adf_drift["tau2", s] < cv_tau2)                  return("estacionária em torno de média")
-  if (adf_drift["phi1", s] > cv_drift["phi1", "5pct"]) return("raiz unitária com deriva")
-  if (adf_none[s] < cv_tau1)                           return("estacionária em torno de zero")
+  if (tend@teststat[1, "tau3"] < tend@cval["tau3", "5pct"]) return("estacionária em torno de tendência")
+  if (tend@teststat[1, "phi3"] > tend@cval["phi3", "5pct"])
+    return(if (tend@teststat[1, "tau3"] < normal) "estacionária em torno de tendência" else "raiz unitária com tendência")
+  if (cons@teststat[1, "tau2"] < cons@cval["tau2", "5pct"]) return("estacionária em torno de média")
+  if (cons@teststat[1, "phi1"] > cons@cval["phi1", "5pct"])
+    return(if (cons@teststat[1, "tau2"] < normal) "estacionária em torno de média" else "raiz unitária com deriva")
+  if (nada@teststat[1, "tau1"] < nada@cval["tau1", "5pct"]) return("estacionária em torno de zero")
   "raiz unitária sem deriva"
-})
-round(adf_none, 2)
-print(data.frame(resultado = sequencia))
+}
+
+sequencia_k4 <- sapply(series, function(s) sequencia_pfaff(pss[, s], lags = 4))
+print(data.frame(resultado = sequencia_k4))
 
 # ==============================================================================
 # D-A1.3  DEFASAGENS DO ADF
@@ -140,6 +147,29 @@ round(regras, 2)
 
 # --- rejeita raiz unitária sob cada regra?
 regras[c("tau3 (AIC)", "tau3 (BIC)", "tau3 (geral-específico)"), ] < cv_tau3
+
+# --- D-A1.2 e D-A1.3 fechadas: a sequência com Schwert e BIC, e o teste na diferença
+# a regra escolhida (D-A1.3): máximo de Schwert, redução por BIC
+# com selectlags, todas as ordens são comparadas na mesma amostra (a que sobra depois de reservar k_max)
+defasagens <- function(m) nrow(m@testreg$coefficients) - c(none = 1, drift = 2, trend = 3)[[m@model]]
+
+adf_bic_tend <- lapply(series, function(s) ur.df(pss[, s], type = "trend", lags = k_max, selectlags = "BIC"))
+adf_bic_cons <- lapply(series, function(s) ur.df(pss[, s], type = "drift", lags = k_max, selectlags = "BIC"))
+adf_bic_dif  <- lapply(series, function(s) ur.df(diff(pss[, s]), type = "drift", lags = k_max, selectlags = "BIC"))
+
+escolhida <- data.frame(
+  k_tend = sapply(adf_bic_tend, defasagens),
+  tau3   = sapply(adf_bic_tend, function(m) m@teststat[1, "tau3"]),
+  phi3   = sapply(adf_bic_tend, function(m) m@teststat[1, "phi3"]),
+  k_cons = sapply(adf_bic_cons, defasagens),
+  tau2   = sapply(adf_bic_cons, function(m) m@teststat[1, "tau2"]),
+  phi1   = sapply(adf_bic_cons, function(m) m@teststat[1, "phi1"]),
+  nivel  = sapply(series, function(s) sequencia_pfaff(pss[, s], lags = k_max, selectlags = "BIC")),
+  k_dif  = sapply(adf_bic_dif, defasagens),
+  tau2_dif = sapply(adf_bic_dif, function(m) m@teststat[1, "tau2"]),
+  row.names = series
+)
+print(escolhida, digits = 3)
 
 # ==============================================================================
 # D-A1.4  OUTROS TESTES: KPSS, PHILLIPS-PERRON, DF-GLS

@@ -3758,22 +3758,30 @@ phi1  6.52  4.63  3.81</code></pre>
 <h3 data-number="6.3" class="anchored" data-anchor-id="sec-sequencia"><span class="header-section-number">6.3</span> A sequência, série a série</h3>
 <p>D-A1.2 foi fechada em 2026-12-19: os termos saem da sequência de Pfaff, série a série. A sequência inteira, com 4 defasagens e 5%, é esta.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># sequência de Pfaff, 4 defasagens, 5%: do modelo mais geral para o mais restrito</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. tendência: tau3 rejeita -&gt; estacionária em torno de tendência; senão, phi3 decide se a tendência fica</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. constante: tau2 rejeita -&gt; estacionária em torno de média;     senão, phi1 decide se a constante fica</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. sem termos: tau1 rejeita -&gt; estacionária em torno de zero;      senão, raiz unitária sem deriva</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>adf_none <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;none&quot;</span>, <span class="at">lags =</span> <span class="dv">4</span>)<span class="sc">@</span>teststat[<span class="dv">1</span>])</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>cv_tau1  <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;none&quot;</span>, <span class="at">lags =</span> <span class="dv">4</span>)<span class="sc">@</span>cval[<span class="st">&quot;tau1&quot;</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>sequencia <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) {</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (adf_trend[<span class="st">&quot;tau3&quot;</span>, s] <span class="sc">&lt;</span> cv_tau3)                  <span class="fu">return</span>(<span class="st">&quot;estacionária em torno de tendência&quot;</span>)</span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (adf_trend[<span class="st">&quot;phi3&quot;</span>, s] <span class="sc">&gt;</span> cv_trend[<span class="st">&quot;phi3&quot;</span>, <span class="st">&quot;5pct&quot;</span>]) <span class="fu">return</span>(<span class="st">&quot;raiz unitária, com tendência na regressão&quot;</span>)</span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (adf_drift[<span class="st">&quot;tau2&quot;</span>, s] <span class="sc">&lt;</span> cv_tau2)                  <span class="fu">return</span>(<span class="st">&quot;estacionária em torno de média&quot;</span>)</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (adf_drift[<span class="st">&quot;phi1&quot;</span>, s] <span class="sc">&gt;</span> cv_drift[<span class="st">&quot;phi1&quot;</span>, <span class="st">&quot;5pct&quot;</span>]) <span class="fu">return</span>(<span class="st">&quot;raiz unitária com deriva&quot;</span>)</span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (adf_none[s] <span class="sc">&lt;</span> cv_tau1)                           <span class="fu">return</span>(<span class="st">&quot;estacionária em torno de zero&quot;</span>)</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;raiz unitária sem deriva&quot;</span></span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">tau1 =</span> <span class="fu">round</span>(adf_none, <span class="dv">2</span>), <span class="at">resultado =</span> sequencia))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># sequência de Pfaff (PFAFF p.75-77), a 5%: do modelo mais geral para o mais restrito</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. tendência: tau3 rejeita -&gt; estacionária em torno de tendência</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">#    senão phi3: se rejeita, a tendência fica e tau3 é comparado com a normal (-1,645)</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. constante: tau2 rejeita -&gt; estacionária em torno de média</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">#    senão phi1: se rejeita, a constante fica e tau2 é comparado com a normal</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. sem termos: tau1 rejeita -&gt; estacionária em torno de zero; senão, raiz unitária sem deriva</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>sequencia_pfaff <span class="ot">&lt;-</span> <span class="cf">function</span>(y, lags, <span class="at">selectlags =</span> <span class="st">&quot;Fixed&quot;</span>) {</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  tend <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(y, <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> lags, <span class="at">selectlags =</span> selectlags)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  cons <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(y, <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> lags, <span class="at">selectlags =</span> selectlags)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  nada <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(y, <span class="at">type =</span> <span class="st">&quot;none&quot;</span>,  <span class="at">lags =</span> lags, <span class="at">selectlags =</span> selectlags)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  normal <span class="ot">&lt;-</span> <span class="fu">qnorm</span>(<span class="fl">0.05</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (tend<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau3&quot;</span>] <span class="sc">&lt;</span> tend<span class="sc">@</span>cval[<span class="st">&quot;tau3&quot;</span>, <span class="st">&quot;5pct&quot;</span>]) <span class="fu">return</span>(<span class="st">&quot;estacionária em torno de tendência&quot;</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (tend<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;phi3&quot;</span>] <span class="sc">&gt;</span> tend<span class="sc">@</span>cval[<span class="st">&quot;phi3&quot;</span>, <span class="st">&quot;5pct&quot;</span>])</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(<span class="cf">if</span> (tend<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau3&quot;</span>] <span class="sc">&lt;</span> normal) <span class="st">&quot;estacionária em torno de tendência&quot;</span> <span class="cf">else</span> <span class="st">&quot;raiz unitária com tendência&quot;</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (cons<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau2&quot;</span>] <span class="sc">&lt;</span> cons<span class="sc">@</span>cval[<span class="st">&quot;tau2&quot;</span>, <span class="st">&quot;5pct&quot;</span>]) <span class="fu">return</span>(<span class="st">&quot;estacionária em torno de média&quot;</span>)</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (cons<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;phi1&quot;</span>] <span class="sc">&gt;</span> cons<span class="sc">@</span>cval[<span class="st">&quot;phi1&quot;</span>, <span class="st">&quot;5pct&quot;</span>])</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(<span class="cf">if</span> (cons<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau2&quot;</span>] <span class="sc">&lt;</span> normal) <span class="st">&quot;estacionária em torno de média&quot;</span> <span class="cf">else</span> <span class="st">&quot;raiz unitária com deriva&quot;</span>)</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (nada<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau1&quot;</span>] <span class="sc">&lt;</span> nada<span class="sc">@</span>cval[<span class="st">&quot;tau1&quot;</span>, <span class="st">&quot;5pct&quot;</span>]) <span class="fu">return</span>(<span class="st">&quot;estacionária em torno de zero&quot;</span>)</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;raiz unitária sem deriva&quot;</span></span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>sequencia_k4 <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">sequencia_pfaff</span>(pss[, s], <span class="at">lags =</span> <span class="dv">4</span>))</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">resultado =</span> sequencia_k4))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-sequencia" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sequencia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -3785,34 +3793,28 @@ Tabela 3: Sequência de Pfaff com 4 defasagens: onde cada série para.
 <thead>
 <tr class="header">
 <th style="text-align: left;"></th>
-<th style="text-align: right;">tau1</th>
 <th style="text-align: left;">resultado</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">w</td>
-<td style="text-align: right;">3.84</td>
 <td style="text-align: left;">raiz unitária com deriva</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Prod</td>
-<td style="text-align: right;">2.99</td>
 <td style="text-align: left;">raiz unitária com deriva</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">UR</td>
-<td style="text-align: right;">0.22</td>
 <td style="text-align: left;">estacionária em torno de média</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Wedge</td>
-<td style="text-align: right;">-0.05</td>
 <td style="text-align: left;">raiz unitária sem deriva</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Union</td>
-<td style="text-align: right;">-0.95</td>
 <td style="text-align: left;">raiz unitária sem deriva</td>
 </tr>
 </tbody>
@@ -3822,8 +3824,8 @@ Tabela 3: Sequência de Pfaff com 4 defasagens: onde cada série para.
 </figure>
 </div>
 </div>
-<p><code>phi3</code> não rejeita em nenhuma série, e a tendência sai de todas as regressões. Isso não contradiz o gráfico de <code>w</code> e <code>Prod</code>: sob raiz unitária, quem produz o crescimento é a constante (a deriva), e <code>phi1</code> a mantém nas duas. A sequência para em <code>tau2</code> para o desemprego, que rejeita raiz unitária em torno de uma média: é a leitura de taxa natural. Cunha e sindicalização descem até a regressão sem termos, e <code>tau1</code> (crítico -1.95) não rejeita.</p>
-<p>O resultado vale para 4 defasagens. A decisão D-A1.3 continua aberta e pode mudar onde cada série para.</p>
+<p>Quando <code>phi3</code> ou <code>phi1</code> rejeita, o termo fica na regressão e a estatística tau passa a ser comparada com a normal (PFAFF p.75-77). Com 4 defasagens, <code>phi3</code> não rejeita em nenhuma série, e a tendência sai de todas as regressões. Isso não contradiz o gráfico de <code>w</code> e <code>Prod</code>: sob raiz unitária, quem produz o crescimento é a constante (a deriva), e <code>phi1</code> a mantém nas duas. A sequência para em <code>tau2</code> para o desemprego, que rejeita raiz unitária em torno de uma média: é a leitura de taxa natural. Cunha e sindicalização descem até a regressão sem termos, e <code>tau1</code> não rejeita.</p>
+<p>O resultado acima vale para 4 defasagens. Com a regra de defasagens escolhida em D-A1.3, a sequência é refeita em <a href="#sec-escolhida" class="quarto-xref">Seção 7.4</a>.</p>
 </section>
 </section>
 <section id="sec-defasagens" class="level2" data-number="7">
@@ -4117,6 +4119,139 @@ tau3 (BIC)              FALSE FALSE FALSE FALSE  TRUE
 tau3 (geral-específico) FALSE FALSE FALSE FALSE  TRUE</code></pre>
 </div>
 </div>
+</section>
+<section id="sec-escolhida" class="level3" data-number="7.4">
+<h3 data-number="7.4" class="anchored" data-anchor-id="sec-escolhida"><span class="header-section-number">7.4</span> A sequência com a regra escolhida</h3>
+<p>D-A1.3 foi fechada em 2026-12-19: máximo de Schwert (12) e redução por BIC, a regra dos scripts de aula. A sequência de <a href="#sec-sequencia" class="quarto-xref">Seção 6.3</a> é refeita com essa regra, e o teste é repetido na diferença para separar I(1) de I(2).</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># a regra escolhida (D-A1.3): máximo de Schwert, redução por BIC</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co"># com selectlags, todas as ordens são comparadas na mesma amostra (a que sobra depois de reservar k_max)</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>defasagens <span class="ot">&lt;-</span> <span class="cf">function</span>(m) <span class="fu">nrow</span>(m<span class="sc">@</span>testreg<span class="sc">$</span>coefficients) <span class="sc">-</span> <span class="fu">c</span>(<span class="at">none =</span> <span class="dv">1</span>, <span class="at">drift =</span> <span class="dv">2</span>, <span class="at">trend =</span> <span class="dv">3</span>)[[m<span class="sc">@</span>model]]</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>adf_bic_tend <span class="ot">&lt;-</span> <span class="fu">lapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>adf_bic_cons <span class="ot">&lt;-</span> <span class="fu">lapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>adf_bic_dif  <span class="ot">&lt;-</span> <span class="fu">lapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>escolhida <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">k_tend =</span> <span class="fu">sapply</span>(adf_bic_tend, defasagens),</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">tau3   =</span> <span class="fu">sapply</span>(adf_bic_tend, <span class="cf">function</span>(m) m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau3&quot;</span>]),</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">phi3   =</span> <span class="fu">sapply</span>(adf_bic_tend, <span class="cf">function</span>(m) m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;phi3&quot;</span>]),</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">k_cons =</span> <span class="fu">sapply</span>(adf_bic_cons, defasagens),</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">tau2   =</span> <span class="fu">sapply</span>(adf_bic_cons, <span class="cf">function</span>(m) m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau2&quot;</span>]),</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">phi1   =</span> <span class="fu">sapply</span>(adf_bic_cons, <span class="cf">function</span>(m) m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;phi1&quot;</span>]),</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">nivel  =</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">sequencia_pfaff</span>(pss[, s], <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)),</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">k_dif  =</span> <span class="fu">sapply</span>(adf_bic_dif, defasagens),</span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">tau2_dif =</span> <span class="fu">sapply</span>(adf_bic_dif, <span class="cf">function</span>(m) m<span class="sc">@</span>teststat[<span class="dv">1</span>, <span class="st">&quot;tau2&quot;</span>]),</span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> series</span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(escolhida, <span class="at">digits =</span> <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="tbl-escolhida" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-escolhida-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 6: Sequência de Pfaff com máximo de Schwert e BIC, e ADF com constante na primeira diferença.
+</figcaption>
+<div aria-describedby="tbl-escolhida-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 7%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 7%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 37%">
+<col style="width: 6%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">k_tend</th>
+<th style="text-align: right;">tau3</th>
+<th style="text-align: right;">phi3</th>
+<th style="text-align: right;">k_cons</th>
+<th style="text-align: right;">tau2</th>
+<th style="text-align: right;">phi1</th>
+<th style="text-align: left;">nivel</th>
+<th style="text-align: right;">k_dif</th>
+<th style="text-align: right;">tau2_dif</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">w</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-2.27</td>
+<td style="text-align: right;">2.64</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-0.66</td>
+<td style="text-align: right;">11.76</td>
+<td style="text-align: left;">raiz unitária com deriva</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">-8.60</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Prod</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-2.73</td>
+<td style="text-align: right;">4.46</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.55</td>
+<td style="text-align: right;">5.54</td>
+<td style="text-align: left;">raiz unitária com deriva</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-6.48</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">UR</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-2.81</td>
+<td style="text-align: right;">6.64</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-3.66</td>
+<td style="text-align: right;">6.91</td>
+<td style="text-align: left;">estacionária em torno de tendência</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">-1.64</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Wedge</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">-3.26</td>
+<td style="text-align: right;">5.61</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">-3.36</td>
+<td style="text-align: right;">5.82</td>
+<td style="text-align: left;">estacionária em torno de média</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">-3.49</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Union</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">-4.12</td>
+<td style="text-align: right;">11.22</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">-4.76</td>
+<td style="text-align: right;">11.93</td>
+<td style="text-align: left;">estacionária em torno de tendência</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-2.36</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Valores críticos de 5%: <code>tau3</code> -3.43, <code>phi3</code> 6.49, <code>tau2</code> -2.88, <code>phi1</code> 4.63.</p>
+<p>Salário e produtividade: raiz unitária com deriva no nível, e a diferença rejeita com folga. São I(1).</p>
+<p>As outras três saem como estacionárias pelo ADF, cada uma por um caminho. A sindicalização rejeita já em <code>tau3</code>. A cunha rejeita em <code>tau2</code>, em torno de uma média. O desemprego é o caso mais frágil: <code>tau3</code> não rejeita, mas <code>phi3</code> (6.64) passa do crítico por pouco, a tendência fica e <code>tau3</code> (-2.81) rejeita contra a normal.</p>
+<p>Para uma série que a sequência dá como estacionária no nível, o teste na diferença não entra na classificação. Ele fica registrado porque, para <code>UR</code>, o BIC escolhe 9 defasagens na diferença e a estatística não rejeita; o caso volta em <a href="#sec-casos" class="quarto-xref">Seção 9</a>, com o salto de 1972T3.</p>
+<p>Comparada com a tabela de 4 defasagens, a regra muda a leitura das três séries ambíguas e não muda a de <code>w</code> e <code>Prod</code>.</p>
 <p>Duas leituras. As regras escolhem ordens bem diferentes (para <code>UR</code>, de 1 a 12 defasagens), então o número reportado depende da regra. E o contraste com a <a href="#tbl-tau-por-k" class="quarto-xref">Tabela 4</a> importa: um k fixo “razoável”, como 4, dá para <code>Union</code> uma estatística de -1.38, enquanto as regras automáticas dão entre -4.12 e -6.07.</p>
 </section>
 </section>
@@ -4129,10 +4264,10 @@ tau3 (geral-específico) FALSE FALSE FALSE FALSE  TRUE</code></pre>
 <p><strong>H0:</strong> estacionária (em torno de tendência, <code>tau</code>, ou de média, <code>mu</code>). <strong>H1:</strong> raiz unitária. Rejeita H0 se a estatística &gt; valor crítico.</p>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># KPSS em nível, com tendência</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: estacionária em torno de tendência | rejeita se estatística &gt; valor crítico</span></span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>kpss_w <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)</span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(kpss_w)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># KPSS em nível, com tendência</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: estacionária em torno de tendência | rejeita se estatística &gt; valor crítico</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>kpss_w <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(kpss_w)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ####################### 
@@ -4150,17 +4285,17 @@ critical values 0.119 0.146  0.176 0.216</code></pre>
 </div>
 <p>O KPSS também tem uma escolha escondida: a janela da variância de longo prazo. <code>lags = &quot;short&quot;</code> usa 4 defasagens nesta amostra; <code>lags = &quot;long&quot;</code> usa 12.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>kpss <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;nível, tendência, short&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;nível, tendência, long&quot;</span>  <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;long&quot;</span>)<span class="sc">@</span>teststat),</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;diferença, média, short&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;diferença, média, long&quot;</span>  <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;long&quot;</span>)<span class="sc">@</span>teststat)</span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(kpss, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>kpss <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;nível, tendência, short&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;nível, tendência, long&quot;</span>  <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;long&quot;</span>)<span class="sc">@</span>teststat),</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;diferença, média, short&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;diferença, média, long&quot;</span>  <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.kpss</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;long&quot;</span>)<span class="sc">@</span>teststat)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(kpss, <span class="at">digits =</span> <span class="dv">3</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-kpss" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-kpss-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 6: KPSS: estatísticas em nível (com tendência) e na diferença (com média), para as duas janelas.
+Tabela 7: KPSS: estatísticas em nível (com tendência) e na diferença (com média), para as duas janelas.
 </figcaption>
 <div aria-describedby="tbl-kpss-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4216,9 +4351,9 @@ Tabela 6: KPSS: estatísticas em nível (com tendência) e na diferença (com m
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>cv_kpss_tau <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>cv_kpss_mu  <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">tau =</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>)<span class="sc">@</span>cval, <span class="at">mu =</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>)<span class="sc">@</span>cval)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>cv_kpss_tau <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>cv_kpss_mu  <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">tau =</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;tau&quot;</span>)<span class="sc">@</span>cval, <span class="at">mu =</span> <span class="fu">ur.kpss</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;mu&quot;</span>)<span class="sc">@</span>cval)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                10pct  5pct 2.5pct  1pct
 critical values 0.119 0.146  0.176 0.216
@@ -4235,19 +4370,19 @@ critical values 0.347 0.463  0.574 0.739</code></pre>
 <p><strong>H0:</strong> raiz unitária, como no ADF. Rejeita H0 se a estatística &lt; valor crítico.</p>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># PP (Z-tau) e DF-GLS, em nível e na diferença</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária | rejeita se estatística &lt; valor crítico</span></span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>pp_ers <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
-<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;PP, nível, tendência&quot;</span>         <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.pp</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;PP, diferença, constante&quot;</span>     <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.pp</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;DF-GLS, nível, tendência&quot;</span>     <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.ers</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>teststat),</span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;DF-GLS, diferença, constante&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.ers</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>teststat)</span>
-<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pp_ers, <span class="at">digits =</span> <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># PP (Z-tau) e DF-GLS, em nível e na diferença</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária | rejeita se estatística &lt; valor crítico</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>pp_ers <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;PP, nível, tendência&quot;</span>         <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.pp</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;PP, diferença, constante&quot;</span>     <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.pp</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)<span class="sc">@</span>teststat),</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;DF-GLS, nível, tendência&quot;</span>     <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.ers</span>(pss[, s], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>teststat),</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;DF-GLS, diferença, constante&quot;</span> <span class="ot">=</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.ers</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>teststat)</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(pp_ers, <span class="at">digits =</span> <span class="dv">2</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-pp-ers" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pp-ers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 7: Phillips-Perron (Z-tau) e DF-GLS (4 defasagens).
+Tabela 8: Phillips-Perron (Z-tau) e DF-GLS (4 defasagens).
 </figcaption>
 <div aria-describedby="tbl-pp-ers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4303,10 +4438,10 @@ Tabela 7: Phillips-Perron (Z-tau) e DF-GLS (4 defasagens).
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="st">&quot;PP tendência&quot;</span>     <span class="ot">=</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>)<span class="sc">@</span>cval,</span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;PP constante&quot;</span>     <span class="ot">=</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>)<span class="sc">@</span>cval,</span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;DF-GLS tendência&quot;</span> <span class="ot">=</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval,</span>
-<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;DF-GLS constante&quot;</span> <span class="ot">=</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="st">&quot;PP tendência&quot;</span>     <span class="ot">=</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>)<span class="sc">@</span>cval,</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;PP constante&quot;</span>     <span class="ot">=</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>)<span class="sc">@</span>cval,</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;DF-GLS tendência&quot;</span> <span class="ot">=</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval,</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>      <span class="st">&quot;DF-GLS constante&quot;</span> <span class="ot">=</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                  1pct   5pct 10pct
 critical values -4.043 -3.450 -3.15
@@ -4323,20 +4458,20 @@ critical values -2.580 -1.940 -1.62</code></pre>
 <h3 data-number="9.1" class="anchored" data-anchor-id="ur-um-degrau-em-1972t3"><span class="header-section-number">9.1</span> <code>UR</code>: um degrau em 1972T3</h3>
 <p>A série é o logaritmo de 100 vezes a taxa de desemprego no conceito da OIT (PSS p.20). Para ler em pontos percentuais, basta <code>exp()</code>.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># taxa de desemprego implícita, em %</span></span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">window</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1971</span>, <span class="dv">1</span>), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1973</span>, <span class="dv">4</span>))), <span class="dv">1</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># taxa de desemprego implícita, em %</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">window</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1971</span>, <span class="dv">1</span>), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1973</span>, <span class="dv">4</span>))), <span class="dv">1</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     Qtr1 Qtr2 Qtr3 Qtr4
 1971  1.2  1.2  1.1  1.1
 1972  1.1  1.1  3.9  3.7
 1973  3.2  3.0  2.8  2.6</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>d_ur <span class="ot">&lt;-</span> <span class="fu">diff</span>(pss[, <span class="st">&quot;UR&quot;</span>])</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="fu">as.yearqtr</span>(<span class="fu">time</span>(d_ur))[<span class="fu">which.max</span>(<span class="fu">abs</span>(d_ur))]</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>d_ur <span class="ot">&lt;-</span> <span class="fu">diff</span>(pss[, <span class="st">&quot;UR&quot;</span>])</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">as.yearqtr</span>(<span class="fu">time</span>(d_ur))[<span class="fu">which.max</span>(<span class="fu">abs</span>(d_ur))]</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] &quot;1972 Q3&quot;</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">salto =</span> <span class="fu">max</span>(<span class="fu">abs</span>(d_ur)), <span class="at">dp_demais =</span> <span class="fu">sd</span>(d_ur[<span class="sc">-</span><span class="fu">which.max</span>(<span class="fu">abs</span>(d_ur))]))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">salto =</span> <span class="fu">max</span>(<span class="fu">abs</span>(d_ur)), <span class="at">dp_demais =</span> <span class="fu">sd</span>(d_ur[<span class="sc">-</span><span class="fu">which.max</span>(<span class="fu">abs</span>(d_ur))]))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>    salto dp_demais 
   1.22091   0.05318 </code></pre>
@@ -4346,12 +4481,12 @@ critical values -2.580 -1.940 -1.62</code></pre>
 <p>O ponto importa porque um degrau não modelado empurra o ADF para a não rejeição, como mostrou Perron (PFAFF p.116-118). Um desemprego estacionário com uma quebra pode se passar por histerese.</p>
 <p>Primeira forma de olhar: testar só depois do degrau, com a especificação “taxa natural” (constante, sem tendência).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># só depois do degrau: nível com constante, diferença sem termos determinísticos</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária | rejeita se tau &lt; valor crítico</span></span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>ur_pos      <span class="ot">&lt;-</span> <span class="fu">window</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1972</span>, <span class="dv">4</span>))</span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>adf_ur_pos  <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(ur_pos, <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> <span class="dv">8</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)</span>
-<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>adf_dur_pos <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(<span class="fu">diff</span>(ur_pos), <span class="at">type =</span> <span class="st">&quot;none&quot;</span>, <span class="at">lags =</span> <span class="dv">8</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)</span>
-<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(adf_ur_pos)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># só depois do degrau: nível com constante, diferença sem termos determinísticos</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária | rejeita se tau &lt; valor crítico</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>ur_pos      <span class="ot">&lt;-</span> <span class="fu">window</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1972</span>, <span class="dv">4</span>))</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>adf_ur_pos  <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(ur_pos, <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> <span class="dv">8</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>adf_dur_pos <span class="ot">&lt;-</span> <span class="fu">ur.df</span>(<span class="fu">diff</span>(ur_pos), <span class="at">type =</span> <span class="st">&quot;none&quot;</span>, <span class="at">lags =</span> <span class="dv">8</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(adf_ur_pos)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ############################################### 
@@ -4388,7 +4523,7 @@ Critical values for test statistics:
 tau2 -3.46 -2.88 -2.57
 phi1  6.52  4.63  3.81</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(adf_dur_pos)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(adf_dur_pos)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ############################################### 
@@ -4430,10 +4565,10 @@ tau1 -2.6 -1.95 -1.61</code></pre>
 <p><strong>H0:</strong> raiz unitária sem quebra. <strong>H1:</strong> estacionária em torno de tendência com uma quebra. Rejeita H0 se a estatística &lt; valor crítico.</p>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Zivot-Andrews com quebra em nível e em tendência</span></span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária sem quebra | rejeita se estatística &lt; valor crítico</span></span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>za_ur <span class="ot">&lt;-</span> <span class="fu">ur.za</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">model =</span> <span class="st">&quot;both&quot;</span>, <span class="at">lag =</span> <span class="dv">4</span>)</span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(za_ur)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Zivot-Andrews com quebra em nível e em tendência</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="co"># H0: raiz unitária sem quebra | rejeita se estatística &lt; valor crítico</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>za_ur <span class="ot">&lt;-</span> <span class="fu">ur.za</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">model =</span> <span class="st">&quot;both&quot;</span>, <span class="at">lag =</span> <span class="dv">4</span>)</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(za_ur)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ################################ 
@@ -4473,7 +4608,7 @@ Critical values: 0.01= -5.57 0.05= -5.08 0.1= -4.82
 
 Potential break point at position: 10 </code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.yearqtr</span>(<span class="fu">time</span>(pss))[za_ur<span class="sc">@</span>bpoint]</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.yearqtr</span>(<span class="fu">time</span>(pss))[za_ur<span class="sc">@</span>bpoint]</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] &quot;1972 Q2&quot;</code></pre>
 </div>
@@ -4483,7 +4618,7 @@ Potential break point at position: 10 </code></pre>
 <section id="union-constante-desde-1981t1" class="level3" data-number="9.2">
 <h3 data-number="9.2" class="anchored" data-anchor-id="union-constante-desde-1981t1"><span class="header-section-number">9.2</span> <code>Union</code>: constante desde 1981T1</h3>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">window</span>(pss[, <span class="st">&quot;Union&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1979</span>, <span class="dv">1</span>), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1982</span>, <span class="dv">4</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">window</span>(pss[, <span class="st">&quot;Union&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1979</span>, <span class="dv">1</span>), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1982</span>, <span class="dv">4</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>        Qtr1    Qtr2    Qtr3    Qtr4
 1979 -0.6531 -0.6522 -0.6518 -0.6506
@@ -4491,7 +4626,7 @@ Potential break point at position: 10 </code></pre>
 1981 -0.6530 -0.6530 -0.6530 -0.6530
 1982 -0.6530 -0.6530 -0.6530 -0.6530</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="st">&quot;variação igual a zero&quot;</span> <span class="ot">=</span> <span class="fu">diff</span>(pss[, <span class="st">&quot;Union&quot;</span>]) <span class="sc">==</span> <span class="dv">0</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="st">&quot;variação igual a zero&quot;</span> <span class="ot">=</span> <span class="fu">diff</span>(pss[, <span class="st">&quot;Union&quot;</span>]) <span class="sc">==</span> <span class="dv">0</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>variação igual a zero
 FALSE  TRUE 
@@ -4500,8 +4635,8 @@ FALSE  TRUE
 </div>
 <p>Das 111 variações trimestrais, 67 são exatamente zero. No banco, a medida de poder sindical fica congelada a partir de 1981T1. Nenhum teste de raiz unitária foi desenhado para uma série que varia em um trecho e é constante no outro. A diferença tem variância positiva até 1980 e nula depois, o que ajuda a entender a rejeição do KPSS na diferença e a instabilidade do ADF (<a href="#sec-defasagens" class="quarto-xref">Seção 7</a>).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>union_ate80 <span class="ot">&lt;-</span> <span class="fu">window</span>(pss[, <span class="st">&quot;Union&quot;</span>], <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1980</span>, <span class="dv">4</span>))</span>
-<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">ur.df</span>(union_ate80, <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">4</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>union_ate80 <span class="ot">&lt;-</span> <span class="fu">window</span>(pss[, <span class="st">&quot;Union&quot;</span>], <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1980</span>, <span class="dv">4</span>))</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">ur.df</span>(union_ate80, <span class="at">type =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lags =</span> <span class="dv">4</span>, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ############################################### 
@@ -4548,32 +4683,32 @@ phi3  9.31  6.73  5.61</code></pre>
 <h2 data-number="10" class="anchored" data-anchor-id="sec-quadro"><span class="header-section-number">10</span> Quadro da evidência</h2>
 <p>Uma linha por teste, uma coluna por série. “R” indica rejeição a 5% da hipótese nula daquele teste; a nula do KPSS é a oposta da dos demais. Em nível, todas as regressões têm tendência; na diferença, constante. O ADF usa o máximo de 12 defasagens.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>adf_d_aic <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;AIC&quot;</span>)<span class="sc">@</span>teststat[<span class="dv">1</span>])</span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>adf_d_bic <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)<span class="sc">@</span>teststat[<span class="dv">1</span>])</span>
-<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>cv_pp_t   <span class="ot">&lt;-</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>cv_pp_c   <span class="ot">&lt;-</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>cv_ers_t  <span class="ot">&lt;-</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>cv_ers_c  <span class="ot">&lt;-</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
-<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>rejeita <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
-<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: ADF (AIC), H0 raiz unitária&quot;</span>     <span class="ot">=</span> regras[<span class="st">&quot;tau3 (AIC)&quot;</span>, ] <span class="sc">&lt;</span> cv_tau3,</span>
-<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: ADF (BIC), H0 raiz unitária&quot;</span>     <span class="ot">=</span> regras[<span class="st">&quot;tau3 (BIC)&quot;</span>, ] <span class="sc">&lt;</span> cv_tau3,</span>
-<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: PP, H0 raiz unitária&quot;</span>            <span class="ot">=</span> pp_ers[<span class="dv">1</span>, ] <span class="sc">&lt;</span> cv_pp_t,</span>
-<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: DF-GLS, H0 raiz unitária&quot;</span>        <span class="ot">=</span> pp_ers[<span class="dv">3</span>, ] <span class="sc">&lt;</span> cv_ers_t,</span>
-<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: KPSS short, H0 estacionária&quot;</span>     <span class="ot">=</span> kpss[<span class="dv">1</span>, ] <span class="sc">&gt;</span> cv_kpss_tau,</span>
-<span id="cb52-14"><a href="#cb52-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: KPSS long, H0 estacionária&quot;</span>      <span class="ot">=</span> kpss[<span class="dv">2</span>, ] <span class="sc">&gt;</span> cv_kpss_tau,</span>
-<span id="cb52-15"><a href="#cb52-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: ADF (AIC), H0 raiz unitária&quot;</span> <span class="ot">=</span> adf_d_aic <span class="sc">&lt;</span> cv_tau2,</span>
-<span id="cb52-16"><a href="#cb52-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: ADF (BIC), H0 raiz unitária&quot;</span> <span class="ot">=</span> adf_d_bic <span class="sc">&lt;</span> cv_tau2,</span>
-<span id="cb52-17"><a href="#cb52-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: PP, H0 raiz unitária&quot;</span>        <span class="ot">=</span> pp_ers[<span class="dv">2</span>, ] <span class="sc">&lt;</span> cv_pp_c,</span>
-<span id="cb52-18"><a href="#cb52-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: DF-GLS, H0 raiz unitária&quot;</span>    <span class="ot">=</span> pp_ers[<span class="dv">4</span>, ] <span class="sc">&lt;</span> cv_ers_c,</span>
-<span id="cb52-19"><a href="#cb52-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: KPSS short, H0 estacionária&quot;</span> <span class="ot">=</span> kpss[<span class="dv">3</span>, ] <span class="sc">&gt;</span> cv_kpss_mu,</span>
-<span id="cb52-20"><a href="#cb52-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: KPSS long, H0 estacionária&quot;</span>  <span class="ot">=</span> kpss[<span class="dv">4</span>, ] <span class="sc">&gt;</span> cv_kpss_mu</span>
-<span id="cb52-21"><a href="#cb52-21" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb52-22"><a href="#cb52-22" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">ifelse</span>(rejeita, <span class="st">&quot;R&quot;</span>, <span class="st">&quot;·&quot;</span>), <span class="at">align =</span> <span class="st">&quot;c&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>adf_d_aic <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;AIC&quot;</span>)<span class="sc">@</span>teststat[<span class="dv">1</span>])</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>adf_d_bic <span class="ot">&lt;-</span> <span class="fu">sapply</span>(series, <span class="cf">function</span>(s) <span class="fu">ur.df</span>(<span class="fu">diff</span>(pss[, s]), <span class="at">type =</span> <span class="st">&quot;drift&quot;</span>, <span class="at">lags =</span> k_max, <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>)<span class="sc">@</span>teststat[<span class="dv">1</span>])</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>cv_pp_t   <span class="ot">&lt;-</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>cv_pp_c   <span class="ot">&lt;-</span> <span class="fu">ur.pp</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>cv_ers_t  <span class="ot">&lt;-</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;trend&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>cv_ers_c  <span class="ot">&lt;-</span> <span class="fu">ur.ers</span>(pss[, <span class="st">&quot;w&quot;</span>], <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>]</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>rejeita <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: ADF (AIC), H0 raiz unitária&quot;</span>     <span class="ot">=</span> regras[<span class="st">&quot;tau3 (AIC)&quot;</span>, ] <span class="sc">&lt;</span> cv_tau3,</span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: ADF (BIC), H0 raiz unitária&quot;</span>     <span class="ot">=</span> regras[<span class="st">&quot;tau3 (BIC)&quot;</span>, ] <span class="sc">&lt;</span> cv_tau3,</span>
+<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: PP, H0 raiz unitária&quot;</span>            <span class="ot">=</span> pp_ers[<span class="dv">1</span>, ] <span class="sc">&lt;</span> cv_pp_t,</span>
+<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: DF-GLS, H0 raiz unitária&quot;</span>        <span class="ot">=</span> pp_ers[<span class="dv">3</span>, ] <span class="sc">&lt;</span> cv_ers_t,</span>
+<span id="cb53-13"><a href="#cb53-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: KPSS short, H0 estacionária&quot;</span>     <span class="ot">=</span> kpss[<span class="dv">1</span>, ] <span class="sc">&gt;</span> cv_kpss_tau,</span>
+<span id="cb53-14"><a href="#cb53-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Nível: KPSS long, H0 estacionária&quot;</span>      <span class="ot">=</span> kpss[<span class="dv">2</span>, ] <span class="sc">&gt;</span> cv_kpss_tau,</span>
+<span id="cb53-15"><a href="#cb53-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: ADF (AIC), H0 raiz unitária&quot;</span> <span class="ot">=</span> adf_d_aic <span class="sc">&lt;</span> cv_tau2,</span>
+<span id="cb53-16"><a href="#cb53-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: ADF (BIC), H0 raiz unitária&quot;</span> <span class="ot">=</span> adf_d_bic <span class="sc">&lt;</span> cv_tau2,</span>
+<span id="cb53-17"><a href="#cb53-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: PP, H0 raiz unitária&quot;</span>        <span class="ot">=</span> pp_ers[<span class="dv">2</span>, ] <span class="sc">&lt;</span> cv_pp_c,</span>
+<span id="cb53-18"><a href="#cb53-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: DF-GLS, H0 raiz unitária&quot;</span>    <span class="ot">=</span> pp_ers[<span class="dv">4</span>, ] <span class="sc">&lt;</span> cv_ers_c,</span>
+<span id="cb53-19"><a href="#cb53-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: KPSS short, H0 estacionária&quot;</span> <span class="ot">=</span> kpss[<span class="dv">3</span>, ] <span class="sc">&gt;</span> cv_kpss_mu,</span>
+<span id="cb53-20"><a href="#cb53-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Diferença: KPSS long, H0 estacionária&quot;</span>  <span class="ot">=</span> kpss[<span class="dv">4</span>, ] <span class="sc">&gt;</span> cv_kpss_mu</span>
+<span id="cb53-21"><a href="#cb53-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb53-22"><a href="#cb53-22" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">ifelse</span>(rejeita, <span class="st">&quot;R&quot;</span>, <span class="st">&quot;·&quot;</span>), <span class="at">align =</span> <span class="st">&quot;c&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div id="tbl-quadro" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-quadro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 8: Rejeição a 5% (R) por teste e por série, com todo o banco.
+Tabela 9: Rejeição a 5% (R) por teste e por série, com todo o banco.
 </figcaption>
 <div aria-describedby="tbl-quadro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4702,9 +4837,9 @@ Tabela 8: Rejeição a 5% (R) por teste e por série, com todo o banco.
 </div>
 <p>O padrão de livro-texto de uma série I(1) é: em nível, “·” nas quatro primeiras linhas e “R” nas duas de KPSS; na diferença, “R” nas quatro primeiras e “·” nas duas últimas.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># quantos dos 12 testes concordam com o padrão I(1)</span></span>
-<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>padrao_I1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>)</span>
-<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(rejeita <span class="sc">==</span> padrao_I1)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="co"># quantos dos 12 testes concordam com o padrão I(1)</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>padrao_I1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>)</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(rejeita <span class="sc">==</span> padrao_I1)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>    w  Prod    UR Wedge Union 
    10    11     9    11     5 </code></pre>
@@ -4741,7 +4876,7 @@ Tabela 8: Rejeição a 5% (R) por teste e por série, com todo o banco.
 <p>Em termos econômicos: um salário real I(1) não pode estar ancorado, no longo prazo, em uma variável cuja <em>taxa de variação</em> vaga sem rumo. Por isso o pré-teste exigido é mais fraco que o usual. Não é preciso saber se cada série é I(0) ou I(1); basta descartar I(2), e o teste relevante é o da <strong>diferença</strong>.</p>
 </div>
 <div class="resposta pendente">
-<p><strong>Item (c), segunda parte.</strong> O quadro (<a href="#tbl-quadro" class="quarto-xref">Tabela 8</a>) aponta onde olhar: as linhas “Diferença” de <code>UR</code> e <code>Union</code>. Se o que aparece ali é I(2) de fato ou efeito do degrau de 1972T3 e do trecho constante depois de 1981 depende de D-A1.5 e D-A1.6.</p>
+<p><strong>Item (c), segunda parte.</strong> O quadro (<a href="#tbl-quadro" class="quarto-xref">Tabela 9</a>) aponta onde olhar: as linhas “Diferença” de <code>UR</code> e <code>Union</code>. Se o que aparece ali é I(2) de fato ou efeito do degrau de 1972T3 e do trecho constante depois de 1981 depende de D-A1.5 e D-A1.6.</p>
 </div>
 </section>
 

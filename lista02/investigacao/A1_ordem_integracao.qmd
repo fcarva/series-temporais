@@ -236,31 +236,40 @@ A sequência inteira, com 4 defasagens e 5%, é esta.
 ```{r}
 #| label: tbl-sequencia
 #| tbl-cap: "Sequência de Pfaff com 4 defasagens: onde cada série para."
-# sequência de Pfaff, 4 defasagens, 5%: do modelo mais geral para o mais restrito
-# 1. tendência: tau3 rejeita -> estacionária em torno de tendência; senão, phi3 decide se a tendência fica
-# 2. constante: tau2 rejeita -> estacionária em torno de média;     senão, phi1 decide se a constante fica
-# 3. sem termos: tau1 rejeita -> estacionária em torno de zero;      senão, raiz unitária sem deriva
-adf_none <- sapply(series, function(s) ur.df(pss[, s], type = "none", lags = 4)@teststat[1])
-cv_tau1  <- ur.df(pss[, "w"], type = "none", lags = 4)@cval["tau1", "5pct"]
+# sequência de Pfaff (PFAFF p.75-77), a 5%: do modelo mais geral para o mais restrito
+# 1. tendência: tau3 rejeita -> estacionária em torno de tendência
+#    senão phi3: se rejeita, a tendência fica e tau3 é comparado com a normal (-1,645)
+# 2. constante: tau2 rejeita -> estacionária em torno de média
+#    senão phi1: se rejeita, a constante fica e tau2 é comparado com a normal
+# 3. sem termos: tau1 rejeita -> estacionária em torno de zero; senão, raiz unitária sem deriva
+sequencia_pfaff <- function(y, lags, selectlags = "Fixed") {
+  tend <- ur.df(y, type = "trend", lags = lags, selectlags = selectlags)
+  cons <- ur.df(y, type = "drift", lags = lags, selectlags = selectlags)
+  nada <- ur.df(y, type = "none",  lags = lags, selectlags = selectlags)
+  normal <- qnorm(0.05)
 
-sequencia <- sapply(series, function(s) {
-  if (adf_trend["tau3", s] < cv_tau3)                  return("estacionária em torno de tendência")
-  if (adf_trend["phi3", s] > cv_trend["phi3", "5pct"]) return("raiz unitária, com tendência na regressão")
-  if (adf_drift["tau2", s] < cv_tau2)                  return("estacionária em torno de média")
-  if (adf_drift["phi1", s] > cv_drift["phi1", "5pct"]) return("raiz unitária com deriva")
-  if (adf_none[s] < cv_tau1)                           return("estacionária em torno de zero")
+  if (tend@teststat[1, "tau3"] < tend@cval["tau3", "5pct"]) return("estacionária em torno de tendência")
+  if (tend@teststat[1, "phi3"] > tend@cval["phi3", "5pct"])
+    return(if (tend@teststat[1, "tau3"] < normal) "estacionária em torno de tendência" else "raiz unitária com tendência")
+  if (cons@teststat[1, "tau2"] < cons@cval["tau2", "5pct"]) return("estacionária em torno de média")
+  if (cons@teststat[1, "phi1"] > cons@cval["phi1", "5pct"])
+    return(if (cons@teststat[1, "tau2"] < normal) "estacionária em torno de média" else "raiz unitária com deriva")
+  if (nada@teststat[1, "tau1"] < nada@cval["tau1", "5pct"]) return("estacionária em torno de zero")
   "raiz unitária sem deriva"
-})
-knitr::kable(data.frame(tau1 = round(adf_none, 2), resultado = sequencia))
+}
+
+sequencia_k4 <- sapply(series, function(s) sequencia_pfaff(pss[, s], lags = 4))
+knitr::kable(data.frame(resultado = sequencia_k4))
 ```
 
-`phi3` não rejeita em nenhuma série, e a tendência sai de todas as regressões.
+Quando `phi3` ou `phi1` rejeita, o termo fica na regressão e a estatística tau passa a ser comparada com a normal (PFAFF p.75-77).
+Com 4 defasagens, `phi3` não rejeita em nenhuma série, e a tendência sai de todas as regressões.
 Isso não contradiz o gráfico de `w` e `Prod`: sob raiz unitária, quem produz o crescimento é a constante (a deriva), e `phi1` a mantém nas duas.
 A sequência para em `tau2` para o desemprego, que rejeita raiz unitária em torno de uma média: é a leitura de taxa natural.
-Cunha e sindicalização descem até a regressão sem termos, e `tau1` (crítico `r cv_tau1`) não rejeita.
+Cunha e sindicalização descem até a regressão sem termos, e `tau1` não rejeita.
 
-O resultado vale para 4 defasagens.
-A decisão D-A1.3 continua aberta e pode mudar onde cada série para.
+O resultado acima vale para 4 defasagens.
+Com a regra de defasagens escolhida em D-A1.3, a sequência é refeita em @sec-escolhida.
 
 ## Defasagens do ADF {#sec-defasagens}
 
@@ -352,6 +361,52 @@ Rejeições de raiz unitária a 5% sob cada regra:
 #| label: regras-rejeicao
 regras[c("tau3 (AIC)", "tau3 (BIC)", "tau3 (geral-específico)"), ] < cv_tau3
 ```
+
+### A sequência com a regra escolhida {#sec-escolhida}
+
+D-A1.3 foi fechada em 2026-12-19: máximo de Schwert (`r k_max`) e redução por BIC, a regra dos scripts de aula.
+A sequência de @sec-sequencia é refeita com essa regra, e o teste é repetido na diferença para separar I(1) de I(2).
+
+```{r}
+#| label: tbl-escolhida
+#| tbl-cap: "Sequência de Pfaff com máximo de Schwert e BIC, e ADF com constante na primeira diferença."
+# a regra escolhida (D-A1.3): máximo de Schwert, redução por BIC
+# com selectlags, todas as ordens são comparadas na mesma amostra (a que sobra depois de reservar k_max)
+defasagens <- function(m) nrow(m@testreg$coefficients) - c(none = 1, drift = 2, trend = 3)[[m@model]]
+
+adf_bic_tend <- lapply(series, function(s) ur.df(pss[, s], type = "trend", lags = k_max, selectlags = "BIC"))
+adf_bic_cons <- lapply(series, function(s) ur.df(pss[, s], type = "drift", lags = k_max, selectlags = "BIC"))
+adf_bic_dif  <- lapply(series, function(s) ur.df(diff(pss[, s]), type = "drift", lags = k_max, selectlags = "BIC"))
+
+escolhida <- data.frame(
+  k_tend = sapply(adf_bic_tend, defasagens),
+  tau3   = sapply(adf_bic_tend, function(m) m@teststat[1, "tau3"]),
+  phi3   = sapply(adf_bic_tend, function(m) m@teststat[1, "phi3"]),
+  k_cons = sapply(adf_bic_cons, defasagens),
+  tau2   = sapply(adf_bic_cons, function(m) m@teststat[1, "tau2"]),
+  phi1   = sapply(adf_bic_cons, function(m) m@teststat[1, "phi1"]),
+  nivel  = sapply(series, function(s) sequencia_pfaff(pss[, s], lags = k_max, selectlags = "BIC")),
+  k_dif  = sapply(adf_bic_dif, defasagens),
+  tau2_dif = sapply(adf_bic_dif, function(m) m@teststat[1, "tau2"]),
+  row.names = series
+)
+knitr::kable(escolhida, digits = 2)
+```
+
+Valores críticos de 5%: `tau3` `r cv_tau3`, `phi3` `r cv_trend["phi3", "5pct"]`, `tau2` `r cv_tau2`, `phi1` `r cv_drift["phi1", "5pct"]`.
+
+Salário e produtividade: raiz unitária com deriva no nível, e a diferença rejeita com folga.
+São I(1).
+
+As outras três saem como estacionárias pelo ADF, cada uma por um caminho.
+A sindicalização rejeita já em `tau3`.
+A cunha rejeita em `tau2`, em torno de uma média.
+O desemprego é o caso mais frágil: `tau3` não rejeita, mas `phi3` (`r round(escolhida["UR", "phi3"], 2)`) passa do crítico por pouco, a tendência fica e `tau3` (`r round(escolhida["UR", "tau3"], 2)`) rejeita contra a normal.
+
+Para uma série que a sequência dá como estacionária no nível, o teste na diferença não entra na classificação.
+Ele fica registrado porque, para `UR`, o BIC escolhe `r escolhida["UR", "k_dif"]` defasagens na diferença e a estatística não rejeita; o caso volta em @sec-casos, com o salto de 1972T3.
+
+Comparada com a tabela de 4 defasagens, a regra muda a leitura das três séries ambíguas e não muda a de `w` e `Prod`.
 
 Duas leituras.
 As regras escolhem ordens bem diferentes (para `UR`, de `r regras["k (BIC)", "UR"]` a `r regras["k (geral-específico)", "UR"]` defasagens), então o número reportado depende da regra.
