@@ -242,17 +242,52 @@ knitr::kable(velocidade, digits = c(3, 3, 2, 1))
 No modelo principal, `r round(-100 * velocidade[2, 1])`% do desvio é corrigido por trimestre, e metade dele some em `r round(velocidade[2, 4], 1)` trimestres.
 No do BIC, são `r round(-100 * velocidade[1, 1])`% por trimestre e meia-vida de `r round(velocidade[1, 4], 1)` trimestres.
 
-A meia-vida trata o ajuste como se dependesse só do termo de correção.
-Com cinco defasagens de $\Delta w$ no modelo, a trajetória efetiva depois de um choque também passa pela dinâmica de curto prazo, e a meia-vida é uma medida resumida, não a resposta exata.
+### O limite da fórmula da meia-vida
+
+A fórmula trata o ajuste como se dependesse só do termo de correção, como em um modelo com uma única defasagem.
+Com seis defasagens do salário, a trajetória depois de um desvio também passa pela dinâmica de curto prazo.
+Dá para ver isso direto nos coeficientes autorregressivos do modelo principal.
+
+```{r}
+#| label: raizes
+# raízes do polinômio autorregressivo de w: o módulo da maior dita a velocidade final do ajuste
+phi    <- coef(ardl_aic)[paste0("L(w, ", 1:6, ")")]
+raizes <- sort(Mod(polyroot(c(-rev(phi), 1))), decreasing = TRUE)
+round(raizes, 3)
+```
+
+```{r}
+#| label: fig-trajetoria
+#| fig-cap: "Modelo principal: fração do desvio que resta, com os regressores parados. Linha cheia: trajetória do modelo, partindo de um salário 1 acima do equilíbrio há seis trimestres. Tracejada: o que a fórmula da meia-vida supõe."
+#| fig-height: 3.8
+# o salário parte 1 acima do equilíbrio em todas as defasagens e segue a recursão do ARDL
+desvio <- rep(1, 6)
+for (h in 1:24) desvio <- c(desvio, sum(phi * rev(tail(desvio, 6))))
+desvio <- desvio[-(1:6)]
+formula_h <- (1 + velocidade[2, 1])^(1:24)
+plot(1:24, desvio, type = "l", col = 1, ylim = c(0, 1), xlab = "trimestres", ylab = "fração do desvio")
+lines(1:24, formula_h, lty = 2, col = 2)
+abline(h = 0.5, lty = 3)
+meia_vida_modelo <- which(desvio < 0.5)[1]
+```
+
+As duas maiores raízes têm módulo `r round(raizes[1], 2)`, as mesmas que PSS relatam (0,92 e 0,91, p.25), e é delas que depende a velocidade final.
+Na trajetória do modelo, o desvio cai abaixo da metade no trimestre `r meia_vida_modelo`, contra `r round(velocidade[2, 4], 1)` da fórmula.
+O primeiro passo é igual nos dois (`r round(desvio[1], 2)`): o coeficiente de ajuste mede bem a correção imediata, e a fórmula exagera a rapidez do que vem depois.
+PSS descrevem o mesmo: um processo com ciclos no início e convergência lenta ao equilíbrio (p.25).
 
 ::: {.resposta}
 **Item (c).** No RECM do modelo principal, o coeficiente do termo de correção de erros é `r round(velocidade[2, 1], 3)`.
 
 - **Sinal.** É negativo: quando o salário está acima do nível de equilíbrio, ele cai no trimestre seguinte. É a correção que a A.3 testou e confirmou pelo teste t dos limites.
-- **Magnitude.** Está entre $-1$ e 0, o que caracteriza ajuste parcial e sem oscilação em torno do equilíbrio: cerca de `r round(-100 * velocidade[2, 1])`% do desvio é eliminado a cada trimestre. O valor fica próximo do publicado por PSS, $-0{,}229$.
-- **Meia-vida.** $h = \ln(0{,}5) / \ln(1 `r sprintf("%+.3f", velocidade[2, 1])`)$ = `r round(velocidade[2, 4], 1)` trimestres: metade de um desvio some em pouco mais de meio ano, e quase todo ele em cerca de dois anos.
+- **Magnitude.** Está entre $-1$ e 0, o que caracteriza ajuste parcial, sem ultrapassar o equilíbrio no primeiro passo: cerca de `r round(-100 * velocidade[2, 1])`% do desvio é eliminado a cada trimestre. O valor fica próximo do publicado por PSS, $-0{,}229$.
+- **Meia-vida.** $h = \ln(0{,}5) / \ln(1 `r sprintf("%+.3f", velocidade[2, 1])`)$ = `r round(velocidade[2, 4], 1)` trimestres, pela fórmula do enunciado.
 
-É o retrato de um mercado de trabalho com contratos e rodadas de negociação: o salário volta ao equilíbrio, mas não de imediato.
+A fórmula supõe que só o termo de correção atua.
+O modelo tem seis defasagens do salário, e as maiores raízes do seu polinômio autorregressivo têm módulo `r round(raizes[1], 2)`: seguindo a dinâmica completa, o desvio leva cerca de `r meia_vida_modelo` trimestres para cair à metade (@fig-trajetoria).
+A meia-vida de `r round(velocidade[2, 4], 1)` trimestres é, assim, um limite inferior: descreve bem a correção do primeiro trimestre e subestima a duração total do ajuste.
+
+É o retrato de um mercado de trabalho com contratos e rodadas de negociação: o salário volta ao equilíbrio, mas aos poucos.
 No modelo do BIC o ajuste é mais lento, `r round(velocidade[1, 1], 3)` por trimestre e meia-vida de `r round(velocidade[1, 4], 1)` trimestres, e a conclusão qualitativa é a mesma.
 :::
 

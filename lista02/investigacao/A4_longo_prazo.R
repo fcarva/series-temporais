@@ -98,6 +98,18 @@ ajuste <- function(r) {
 velocidade <- rbind("BIC: ARDL(4, 0, 0, 4, 2)" = ajuste(recm_bic), "AIC: ARDL(6, 0, 5, 4, 5)" = ajuste(recm_aic))
 print(velocidade, digits = 3)
 
+# o limite da fórmula da meia-vida: raízes do polinômio autorregressivo de w no modelo principal
+phi    <- coef(ardl_aic)[paste0("L(w, ", 1:6, ")")]
+raizes <- sort(Mod(polyroot(c(-rev(phi), 1))), decreasing = TRUE)
+round(raizes, 3)
+
+# trajetória do desvio com os regressores parados: o salário parte 1 acima do equilíbrio
+desvio <- rep(1, 6)
+for (h in 1:24) desvio <- c(desvio, sum(phi * rev(tail(desvio, 6))))
+desvio <- desvio[-(1:6)]
+round(desvio[1:12], 2)
+which(desvio < 0.5)[1]   # trimestre em que o desvio cai abaixo da metade
+
 # ==============================================================================
 # ROBUSTEZ: COM E SEM A DENSIDADE SINDICAL (D-A1.6)
 # ==============================================================================
