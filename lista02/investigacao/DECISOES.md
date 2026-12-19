@@ -37,7 +37,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | ID | Decisão | Opções | 1ª passada | Evidência | Estado |
 |---|---|---|---|---|---|
 | D-B1.1 | Testes e termos determinísticos por série | roteiro RS-VECM (PFAFF tab. 8.12); bateria própria | roteiro RS-VECM | `B1_especificacao`, "Item (a), passo 1 do script" e "Além do script: outras defasagens e o KPSS" | fechada (2026-12-19): só o roteiro de aula (PFAFF tab. 8.12); a Parte B segue os scripts do professor, e as quatro séries entram no Johansen como I(1) |
-| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | `B1_especificacao`, "Item (b), passo 2 do script" e "Além do script: testes de autocorrelação de ordem baixa" | aberta |
+| D-B1.2 | K do VAR em nível | 1 (SC); 2 (HQ); 3 (AIC/FPE) | 3 | `B1_especificacao`, "Item (b), passo 2 do script" e "Além do script: testes de autocorrelação de ordem baixa" | fechada (2026-12-19): K = 3 (AIC/FPE), como no script de aula; é a única ordem sem autocorrelação residual a 5% e o posto do Johansen não muda entre K = 2, 3 e 4 |
 | D-B1.3 | Termo determinístico no Johansen | `const`; `trend`; `none` | `trend` | `B1_especificacao`, "Item (b), passo 3 do script" e "Além do script: K, termo determinístico e spec" | aberta |
 | D-B1.4 | `spec` do VECM | `transitory`; `longrun` | `transitory` | `B1_especificacao`, "Além do script: K, termo determinístico e spec" | aberta |
 | D-B1.5 | Posto r | 1; 2 | 1 | `B1_especificacao`, "Item (b), passo 3 do script" | aberta |
