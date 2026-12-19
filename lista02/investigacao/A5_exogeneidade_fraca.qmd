@@ -10,9 +10,11 @@ source("_tema.R")
 options(digits = 4, width = 96)
 ```
 
-::: {.callout-important title="Nada está decidido"}
-Tudo é feito para os **dois candidatos** da A.2, com os multiplicadores da A.4.
-As decisões desta questão são D-A5.1 e D-A5.2.
+::: {.callout-important title="Decisões fechadas em 2026-12-19"}
+As duas escolhas da A.5 (D-A5.1 e D-A5.2, em `DECISOES.md`) estão fechadas, e com elas toda a Parte A.
+O termo de correção de erros vem do modelo principal, ARDL(6, 0, 5, 4, 5); as equações marginais usam $k = 5$, com $k$ de 1 a 4 como sensibilidade, e o teste é reportado com três erros-padrão.
+O modelo do BIC acompanha como robustez.
+As respostas finais estão em @sec-ect e @sec-quadro.
 :::
 
 ```{r}
@@ -20,8 +22,8 @@ As decisões desta questão são D-A5.1 e D-A5.2.
 library(ARDL)      # ardl(), multipliers()
 library(zoo)       # coredata()
 library(dynlm)     # regressões com L() e d()
-library(lmtest)    # coeftest(), bgtest()
-library(sandwich)  # vcovHC()
+library(lmtest)    # coeftest(), bgtest(), bptest()
+library(sandwich)  # vcovHC(), NeweyWest()
 library(vars)      # VARselect()
 ```
 
@@ -67,12 +69,12 @@ A equação única deixa de contar a história inteira, e o que ela chama de "eq
 
 ## O que precisa ser decidido
 
-| ID | Decisão | Opções na mesa |
-|---|---|---|
-| D-A5.1 | $k$ das equações marginais | fixo, coerente com o ARDL ($p - 1$); por critério de informação em um VAR das diferenças; reportar sensibilidade |
-| D-A5.2 | Erros-padrão do teste de $\lambda_j$ | MQO; robustos (HC1) |
+| ID | Decisão | Opções na mesa | Escolha |
+|---|---|---|---|
+| D-A5.1 | $k$ das equações marginais | fixo, coerente com o ARDL ($p - 1$); por critério de informação em um VAR das diferenças; reportar sensibilidade | $k = 5$, com 1 a 4 como sensibilidade |
+| D-A5.2 | Erros-padrão do teste de $\lambda_j$ | MQO; robustos (HC1); robustos a autocorrelação (Newey-West) | os três, lado a lado |
 
-Herdadas e ainda abertas: D-A2.1 (critério), que define $\widehat{\theta}$ e portanto o ECT.
+Herdada: AIC como principal e BIC como robustez (D-A2.1), o que define $\widehat{\theta}$ e portanto o ECT.
 
 ## O termo de correção de erros {#sec-ect}
 
@@ -85,7 +87,7 @@ regressores <- c("Prod", "UR", "Wedge", "Union")
 ardl_bic <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(1972, 1))
 ardl_aic <- ardl(eq_salarios, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
 
-# multiplicadores de longo prazo de cada candidato (A.4)
+# multiplicadores de longo prazo de cada modelo (A.4)
 theta_bic <- setNames(multipliers(ardl_bic, type = "lr")$Estimate, c("const", regressores))
 theta_aic <- setNames(multipliers(ardl_aic, type = "lr")$Estimate, c("const", regressores))
 ```
@@ -109,13 +111,18 @@ colnames(base) <- c(colnames(pss), "ect_bic", "ect_aic")
 centrar <- function(x) window(x, start = c(1972, 1)) - mean(window(x, start = c(1972, 1)))
 ts.plot(centrar(base[, "ect_bic"]), centrar(base[, "ect_aic"]), col = 1:2, lwd = 1.6, xlab = "", ylab = "")
 abline(h = 0, lty = 2, col = tinta)
-legend("topright", legend = c("candidato BIC", "candidato AIC"), col = 1:2, lty = 1, bty = "n", text.col = tinta)
+legend("topright", legend = c("robustez (BIC)", "principal (AIC)"), col = 1:2, lty = 1, bty = "n", text.col = tinta)
 ```
 
-::: {.resposta .pendente}
-**Item (a).** O ECT depende de $\widehat{\theta}$, logo de D-A2.1.
-A construção é a mesma nos dois casos: $\widehat{ECT}_t = w_t - \widehat{\theta}_1 Prod_t - \widehat{\theta}_2 UR_t - \widehat{\theta}_3 Wedge_t - \widehat{\theta}_4 Union_t$.
-As duas séries (@fig-ect) têm correlação de `r round(cor(window(base[, "ect_bic"], start = c(1972, 1)), window(base[, "ect_aic"], start = c(1972, 1))), 2)` na amostra de estimação.
+::: {.resposta}
+**Item (a).** O termo de correção de erros é o desvio do salário em relação ao nível de equilíbrio estimado na A.4, com os multiplicadores do modelo principal:
+
+$$
+\widehat{ECT}_t = w_t - `r round(theta_aic[["Prod"]], 3)`\, Prod_t `r sprintf("%+.3f", -theta_aic[["UR"]])`\, UR_t `r sprintf("%+.3f", -theta_aic[["Wedge"]])`\, Wedge_t `r sprintf("%+.3f", -theta_aic[["Union"]])`\, Union_t .
+$$
+
+A constante fica de fora porque é absorvida pelo intercepto de cada equação marginal.
+A série construída com os multiplicadores do modelo do BIC tem correlação de `r round(cor(window(base[, "ect_bic"], start = c(1972, 1)), window(base[, "ect_aic"], start = c(1972, 1))), 2)` com esta na amostra de estimação (@fig-ect).
 :::
 
 ## Quantas defasagens nas equações marginais {#sec-k}
@@ -123,7 +130,7 @@ As duas séries (@fig-ect) têm correlação de `r round(cor(window(base[, "ect_
 Duas formas de justificar $k$.
 
 A primeira é a coerência com o ARDL: um modelo com $p$ defasagens em nível tem $p - 1$ em diferença.
-Isso dá $k = 3$ para o candidato do BIC e $k = 5$ para o do AIC.
+Isso dá $k = 5$ para o modelo principal e $k = 3$ para o do BIC.
 
 A segunda é deixar um critério escolher em um VAR das diferenças das cinco variáveis.
 
@@ -134,6 +141,9 @@ dummies   <- window(pss[, c("D7475", "D7579")], start = c(1970, 2))
 VARselect(diff(pss[, variaveis]), lag.max = 6, type = "const", exogen = dummies)$selection
 ```
 
+Os critérios pedem menos defasagens do que a coerência com o ARDL.
+Pela D-A5.1, fica $k = 5$, a dinâmica do modelo principal, e os $k$ menores entram como sensibilidade.
+
 ## As equações marginais {#sec-marginais}
 
 ::: {.hipoteses}
@@ -142,23 +152,24 @@ VARselect(diff(pss[, variaveis]), lag.max = 6, type = "const", exogen = dummies)
 Se há relação de nível, o ECT é I(0) e todas as variáveis da equação são estacionárias: o *t* usual vale.
 :::
 
-Por extenso, a equação do desemprego com o ECT do candidato do BIC e $k = 3$:
+Por extenso, a equação da cunha com o ECT do modelo principal e $k = 5$, com os três erros-padrão da D-A5.2.
 
 ```{r}
-#| label: marginal-ur
-# d(UR) em: ECT defasado, 3 defasagens das variações das cinco variáveis, dummies
-marginal_ur <- dynlm(d(UR) ~ L(ect_bic, 1) + L(d(w), 1:3) + L(d(Prod), 1:3) + L(d(UR), 1:3) +
-                       L(d(Wedge), 1:3) + L(d(Union), 1:3) + D7475 + D7579,
-                     data = base, start = c(1972, 1))
-coeftest(marginal_ur)["L(ect_bic, 1)", ]
-coeftest(marginal_ur, vcov. = vcovHC(marginal_ur, type = "HC1"))["L(ect_bic, 1)", ]
+#| label: marginal-wedge
+# d(Wedge) em: ECT defasado, 5 defasagens das variações das cinco variáveis, dummies
+marginal_wedge <- dynlm(d(Wedge) ~ L(ect_aic, 1) + L(d(w), 1:5) + L(d(Prod), 1:5) + L(d(UR), 1:5) +
+                          L(d(Wedge), 1:5) + L(d(Union), 1:5) + D7475 + D7579,
+                        data = base, start = c(1972, 1))
+rbind("MQO"        = coeftest(marginal_wedge)["L(ect_aic, 1)", ],
+      "White"      = coeftest(marginal_wedge, vcov. = vcovHC(marginal_wedge, type = "HC1"))["L(ect_aic, 1)", ],
+      "Newey-West" = coeftest(marginal_wedge, vcov. = NeweyWest(marginal_wedge, lag = 4, prewhite = FALSE))["L(ect_aic, 1)", ])
 ```
 
-Agora para os quatro regressores, os dois candidatos e $k$ de 1 a 5.
+Agora para os quatro regressores, os dois modelos e $k$ de 1 a 5.
 
 ```{r}
 #| label: tbl-marginais
-#| tbl-cap: "Teste de exogeneidade fraca: lambda, estatística t (MQO e robusta HC1) e p-valores, por regressor, candidato e k."
+#| tbl-cap: "Teste de exogeneidade fraca com o ECT do modelo principal e k = 5: lambda, p-valores com três erros-padrão e diagnóstico da equação marginal."
 # monta e estima a equação marginal do regressor v, com o ECT indicado e k defasagens
 marginal <- function(v, ect, k) {
   dinamica <- paste(sprintf("L(d(%s), 1:%d)", variaveis, k), collapse = " + ")
@@ -169,47 +180,48 @@ linha <- function(v, ect, k) {
   m   <- marginal(v, ect, k)
   mqo <- coeftest(m)[2, ]
   hc  <- coeftest(m, vcov. = vcovHC(m, type = "HC1"))[2, ]
-  data.frame(candidato = toupper(sub("ect_", "", ect)), regressor = v, k = k, lambda = mqo[[1]],
-             "t (MQO)" = mqo[[3]], "p (MQO)" = mqo[[4]], "t (HC1)" = hc[[3]], "p (HC1)" = hc[[4]],
-             "BG(4), p" = bgtest(m, order = 4)$p.value, check.names = FALSE)
+  nw  <- coeftest(m, vcov. = NeweyWest(m, lag = 4, prewhite = FALSE))[2, ]
+  data.frame(modelo = toupper(sub("ect_", "", ect)), regressor = v, k = k, lambda = mqo[[1]],
+             "t (MQO)" = mqo[[3]], "p (MQO)" = mqo[[4]], "p (HC1)" = hc[[4]], "p (NW)" = nw[[4]],
+             "BG(4), p" = bgtest(m, order = 4)$p.value, "BP, p" = bptest(m)$p.value, check.names = FALSE)
 }
-grade <- expand.grid(v = regressores, ect = c("ect_bic", "ect_aic"), k = 1:5, stringsAsFactors = FALSE)
+grade <- expand.grid(v = regressores, ect = c("ect_aic", "ect_bic"), k = 1:5, stringsAsFactors = FALSE)
 marginais <- do.call(rbind, Map(linha, grade$v, grade$ect, grade$k))
 
-# a tabela mostra os k coerentes com cada ARDL: 3 para o BIC, 5 para o AIC
-principal <- subset(marginais, (candidato == "BIC" & k == 3) | (candidato == "AIC" & k == 5))
-knitr::kable(principal, digits = c(0, 0, 0, 3, 2, 3, 2, 3, 3), row.names = FALSE)
+principal <- subset(marginais, modelo == "AIC" & k == 5)
+tabela_principal <- cbind(regressor = principal$regressor, round(principal[, -(1:3)], 3))
+knitr::kable(tabela_principal, row.names = FALSE)
 ```
+
+As duas últimas colunas dizem por que o erro-padrão usual não basta.
+A equação da cunha rejeita ausência de autocorrelação e variância constante; a da produtividade tem autocorrelação; a da densidade sindical, heterocedasticidade.
+Nenhuma decisão a 5% muda entre os três erros-padrão.
 
 ### Sensibilidade a k
 
 ```{r}
 #| label: tbl-sensibilidade
-#| tbl-cap: "p-valor (MQO) de H0: lambda = 0, para k de 1 a 5."
-sens <- reshape(marginais[, c("candidato", "regressor", "k", "p (MQO)")], idvar = c("candidato", "regressor"),
+#| tbl-cap: "p-valor (MQO) de H0: lambda = 0, para k de 1 a 5, com o ECT de cada modelo."
+sens <- reshape(marginais[, c("modelo", "regressor", "k", "p (MQO)")], idvar = c("modelo", "regressor"),
                 timevar = "k", direction = "wide")
-colnames(sens) <- c("candidato", "regressor", paste("k =", 1:5))
+colnames(sens) <- c("modelo", "regressor", paste("k =", 1:5))
 knitr::kable(sens, digits = 3, row.names = FALSE)
 ```
 
 ```{r}
 #| label: rejeicoes
-# em quantos dos 5 valores de k cada regressor rejeita exogeneidade fraca a 5%?
-rej <- with(marginais, tapply(`p (MQO)` < 0.05, list(regressor, candidato), sum))
-rej_hc <- with(marginais, tapply(`p (HC1)` < 0.05, list(regressor, candidato), sum))
-cbind(MQO = rej, HC1 = rej_hc)
+# em quantos dos 5 valores de k cada regressor rejeita exogeneidade fraca a 5%, por modelo e erro-padrão?
+conta <- function(coluna) with(marginais, tapply(marginais[[coluna]] < 0.05, list(regressor, modelo), sum))
+contagem <- cbind(conta("p (MQO)"), conta("p (HC1)"), conta("p (NW)"))
+colnames(contagem) <- paste(rep(c("MQO", "White", "Newey-West"), each = 2), colnames(contagem), sep = ", ")
+contagem
 ```
 
-Leitura da contagem: cada célula vai de 0 (nunca rejeita) a 5 (rejeita para todo $k$).
-Um regressor que rejeita em todos os $k$, nos dois candidatos e com os dois erros-padrão, viola a exogeneidade fraca sem depender de nenhuma decisão aberta.
-
-```{r}
-#| label: robustos
-# regressores que rejeitam em todas as 20 combinações (2 candidatos x 5 k x 2 erros-padrão)
-sempre <- rownames(rej)[rowSums(cbind(rej, rej_hc)) == 20]
-nunca  <- rownames(rej)[rowSums(cbind(rej, rej_hc)) == 0]
-list(sempre_rejeita = sempre, nunca_rejeita = nunca)
-```
+Cada célula vai de 0 (nunca rejeita) a 5 (rejeita para todo $k$).
+Com o ECT do modelo principal, a cunha rejeita em todos os $k$ e com os três erros-padrão.
+O desemprego nunca rejeita, em nenhuma combinação.
+A densidade sindical também não.
+A produtividade rejeita para alguns $k$ e não para outros: é um resultado frágil.
 
 ### E o próprio salário?
 
@@ -218,30 +230,51 @@ Ela é a forma reduzida: sem os regressores contemporâneos, diferente do RECM d
 
 ```{r}
 #| label: marginal-w
-rbind("BIC, k = 3" = coeftest(marginal("w", "ect_bic", 3))[2, ],
-      "AIC, k = 5" = coeftest(marginal("w", "ect_aic", 5))[2, ])
+rbind("AIC, k = 5" = coeftest(marginal("w", "ect_aic", 5))[2, ],
+      "BIC, k = 3" = coeftest(marginal("w", "ect_bic", 3))[2, ])
 ```
 
-## Quadro da evidência {#sec-quadro}
+## Quadro da evidência e respostas {#sec-quadro}
 
 ```{r}
 #| label: tbl-quadro
-#| tbl-cap: "Decisão a 5% nas especificações principais (k = p - 1), com erro-padrão de MQO e robusto."
-quadro <- data.frame(candidato = principal$candidato, regressor = principal$regressor,
-                     lambda = round(principal$lambda, 3),
-                     MQO = ifelse(principal$`p (MQO)` < 0.05, "rejeita", "não rejeita"),
-                     HC1 = ifelse(principal$`p (HC1)` < 0.05, "rejeita", "não rejeita"))
+#| tbl-cap: "Decisão a 5% com o ECT do modelo principal e k = 5, por erro-padrão; na última coluna, em quantos dos 5 valores de k o teste rejeita com MQO."
+decide <- function(p) ifelse(p < 0.05, "rejeita", "não rejeita")
+quadro <- data.frame(regressor = principal$regressor, lambda = round(principal$lambda, 3),
+                     MQO = decide(principal$`p (MQO)`), White = decide(principal$`p (HC1)`),
+                     "Newey-West" = decide(principal$`p (NW)`),
+                     "rejeições em k = 1 a 5" = contagem[principal$regressor, "MQO, AIC"], check.names = FALSE)
 knitr::kable(quadro, row.names = FALSE)
 ```
 
-::: {.resposta .pendente}
-**Itens (b) e (c).** Dependem de D-A2.1, D-A5.1 e D-A5.2.
-O que a evidência mostra sem depender delas está na listagem do chunk `robustos`, acima: regressores que rejeitam em todas as 20 combinações: `r if (length(sempre)) paste(sempre, collapse = ", ") else "nenhum"`; que não rejeitam em nenhuma: `r if (length(nunca)) paste(nunca, collapse = ", ") else "nenhum"`.
-Para os demais, a conclusão muda com $k$, com o candidato ou com o erro-padrão (@tbl-sensibilidade).
+```{r}
+#| label: robustez-bic
+# o mesmo teste com o ECT do modelo do BIC e k = 3
+bic <- subset(marginais, modelo == "BIC" & k == 3)
+cbind(regressor = bic$regressor, round(bic[, c("lambda", "p (MQO)", "p (HC1)", "p (NW)")], 3))
+```
+
+::: {.resposta}
+**Item (b).** Para cada regressor, estima-se a variação dele contra o ECT defasado, $k$ defasagens das variações das cinco variáveis e as dummies, e testa-se $H_0: \lambda_j = 0$.
+Usa-se $k = 5$, o número de defasagens em variação do modelo principal, que tem seis em nível: assim as equações marginais têm a mesma dinâmica da equação de salários.
+Um critério de informação pediria menos (entre 1 e 3), e por isso o teste é repetido para $k$ de 1 a 4.
+Como as equações marginais têm autocorrelação ou heterocedasticidade nos resíduos, o teste vai com três erros-padrão: usual, de White e de Newey-West (@tbl-marginais).
+
+**Item (c).** A cunha viola a exogeneidade fraca.
+O coeficiente é `r round(principal$lambda[principal$regressor == "Wedge"], 3)`, com p-valor de `r format(round(principal[principal$regressor == "Wedge", "p (MQO)"], 3), nsmall = 3)` (usual), `r format(round(principal[principal$regressor == "Wedge", "p (HC1)"], 3), nsmall = 3)` (White) e `r format(round(principal[principal$regressor == "Wedge", "p (NW)"], 3), nsmall = 3)` (Newey-West), e a rejeição se repete para todo $k$ de 1 a 5 (@tbl-sensibilidade).
+Em termos econômicos: quando o salário está acima do equilíbrio, a cunha cai no trimestre seguinte; parte do retorno ao equilíbrio é feita por impostos ou preços relativos, e não só pelo salário.
+
+O desemprego não rejeita em nenhuma especificação, e a densidade sindical não rejeita com $k = 5$.
+A produtividade não rejeita com $k = 5$, mas rejeita com $k = 1$ e $k = 3$: o resultado dela é frágil e não permite afirmar exogeneidade com segurança.
+Com o ECT do modelo do BIC, o quadro é o mesmo: só a cunha rejeita.
+
+Duas ressalvas.
+A equação de $\Delta Union$ tem variável dependente igual a zero em dois terços da amostra, e o teste nela vale pouco (D-A1.6).
+E o teste é em duas etapas: o ECT vem de uma equação única cuja validade depende, em parte, do que se está testando.
 :::
 
 ::: {.resposta}
-**Item (d), parte conceitual.** Se algum regressor reage ao desequilíbrio, três conclusões das questões anteriores ficam comprometidas.
+**Item (d).** A cunha reage ao desequilíbrio, e isso atinge três conclusões das questões anteriores.
 
 Primeiro, o *bounds test* da A.3.
 Os limites críticos foram derivados sob a hipótese de que o nível de $y$ não entra nas equações dos regressores (PSS p.5-6).
@@ -252,17 +285,11 @@ O condicionamento em $\Delta q_t$ deixa de ser inócuo: parte da informação so
 
 Terceiro, a leitura econômica.
 A velocidade de ajuste $\pi_y$ mede só o ajuste feito pelo salário.
-Se o desemprego ou a cunha também se movem, o retorno ao equilíbrio é mais rápido e tem outro mecanismo do que a equação única sugere, e a hipótese que identifica a teoria de barganha contra a de salário de eficiência (PSS p.20) fica em xeque.
+Como a cunha também se move, o retorno ao equilíbrio é mais rápido e tem outro mecanismo do que a equação única sugere, e a hipótese que identifica a teoria de barganha contra a de salário de eficiência (PSS p.20) fica em xeque.
 
 A abordagem mais adequada é tratar as cinco variáveis como um **sistema**: o procedimento de Johansen e um VECM.
 Ele estima o número de relações de cointegração em vez de supor uma, permite que qualquer variável se ajuste, e transforma a exogeneidade fraca em uma hipótese testável sobre os coeficientes de ajuste $\alpha$ (PFAFF p.142).
 É o caminho da Parte B.
+
+As conclusões da A.3 e da A.4 não são descartadas, mas passam a valer com essa ressalva: a relação de nível existe, e a sua leitura como equação de salários, com o salário fazendo todo o ajuste, é uma aproximação.
 :::
-
-## Em aberto
-
-**D-A5.1, k.** Usar $p - 1$ mantém a coerência com o ARDL, mas dá $k$ diferente para cada candidato. Um $k$ comum escolhido por critério no VAR das diferenças é independente de D-A2.1. Reportar a sensibilidade de 1 a 5 mostra quais conclusões são sólidas.
-
-**D-A5.2, erros-padrão.** As equações marginais atravessam o mesmo período de variância instável da A.2; a coluna `BG(4), p` da @tbl-marginais mostra se sobra autocorrelação. Robustos são a escolha conservadora.
-
-**Um cuidado com `UR` e `Union`.** A A.1 mostrou que a variação de `UR` tem um ponto extremo em 1972T3 e que a de `Union` é zero desde 1981. A amostra aqui começa em 1972T1, então o salto de `UR` entra nas defasagens. A equação de $\Delta Union$ tem variável dependente constante em dois terços da amostra, e o teste nela merece pouca confiança (D-A1.5, D-A1.6).

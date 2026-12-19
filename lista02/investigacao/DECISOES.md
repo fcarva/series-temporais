@@ -7,7 +7,7 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: 17 fechadas (A.1 a A.4 e D-A5.1), 15 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 18 fechadas (toda a Parte A), 14 abertas (Parte B).** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
@@ -30,7 +30,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | `A4_longo_prazo`, "Erros-padrão: MQO ou robustos" | fechada (2026-12-19): método delta com a variância usual como principal e a robusta (HC1) ao lado, na mesma tabela; segue da D-A2.5, e nenhum multiplicador muda de significância a 5% |
 | D-A4.2 | Relação de nível reportada | a do modelo escolhido; também a de PSS | as duas | `A4_longo_prazo`, "Multiplicadores de longo prazo" | fechada (2026-12-19): reportar a do modelo principal, a do BIC como robustez e a publicada por PSS (p.25, equação 31) como referência; a coluna de PSS mostra que a estimativa reproduz o artigo até a segunda casa |
 | D-A5.1 | k das equações marginais | fixo; por critério em cada equação; igual ao do ARDL | 3 | `A5_exogeneidade_fraca`, "Quantas defasagens nas equações marginais" e "Sensibilidade a k" | fechada (2026-12-19): k = 5 (p - 1 do modelo principal), com k de 1 a 4 como sensibilidade; coerente com o ARDL(6, 0, 5, 4, 5), e a conclusão sobre a cunha não depende de k |
-| D-A5.2 | Erros-padrão do teste de λ | MQO; HC; HAC | MQO e HC | `A5_exogeneidade_fraca`, "As equações marginais" | aberta |
+| D-A5.2 | Erros-padrão do teste de λ | MQO; HC; HAC | MQO e HC | `A5_exogeneidade_fraca`, "As equações marginais" | fechada (2026-12-19): os três, lado a lado: usual, White (HC1) e Newey-West; as equações marginais têm autocorrelação ou heterocedasticidade nos resíduos, e nenhuma decisão a 5% muda entre os três |
 
 ## Parte B
 

@@ -4,15 +4,17 @@
 # Roda sozinho, de qualquer pasta. Mesmo código do caderno A5_exogeneidade_fraca.qmd, sem o texto.
 # Parte das decisões já fechadas (DECISOES.md):
 #   principal: ARDL(6, 0, 5, 4, 5), do AIC; robustez: ARDL(4, 0, 0, 4, 2), do BIC; caso III.
-# Decisões desta questão: D-A5.1 (k das equações marginais) e D-A5.2 (erro-padrão do teste).
+# Decisões desta questão, fechadas em 2026-12-19:
+#   D-A5.1: k = 5 nas equações marginais (p - 1 do modelo principal), com k de 1 a 4 como sensibilidade.
+#   D-A5.2: teste com três erros-padrão: usual, de White (HC1) e de Newey-West.
 #
 # Pacotes: install.packages(c("ARDL", "zoo", "dynlm", "lmtest", "sandwich", "vars"))
 
 library(ARDL)      # ardl(), multipliers()
 library(zoo)       # coredata()
 library(dynlm)     # regressões com L() e d()
-library(lmtest)    # coeftest(), bgtest()
-library(sandwich)  # vcovHC()
+library(lmtest)    # coeftest(), bgtest(), bptest()
+library(sandwich)  # vcovHC(), NeweyWest()
 library(vars)      # VARselect()
 
 options(digits = 4, width = 110)
@@ -65,9 +67,10 @@ VARselect(diff(pss[, variaveis]), lag.max = 6, type = "const", exogen = dummies)
 marginal_wedge <- dynlm(d(Wedge) ~ L(ect_aic, 1) + L(d(w), 1:5) + L(d(Prod), 1:5) + L(d(UR), 1:5) +
                           L(d(Wedge), 1:5) + L(d(Union), 1:5) + D7475 + D7579,
                         data = base, start = c(1972, 1))
-coeftest(marginal_wedge)["L(ect_aic, 1)", ]
-# D-A5.2: o mesmo teste com erro-padrão robusto a heterocedasticidade
-coeftest(marginal_wedge, vcov. = vcovHC(marginal_wedge, type = "HC1"))["L(ect_aic, 1)", ]
+# D-A5.2: o mesmo teste com os três erros-padrão
+rbind("MQO"        = coeftest(marginal_wedge)["L(ect_aic, 1)", ],
+      "White"      = coeftest(marginal_wedge, vcov. = vcovHC(marginal_wedge, type = "HC1"))["L(ect_aic, 1)", ],
+      "Newey-West" = coeftest(marginal_wedge, vcov. = NeweyWest(marginal_wedge, lag = 4, prewhite = FALSE))["L(ect_aic, 1)", ])
 
 # monta e estima a equação marginal do regressor v, com o ECT indicado e k defasagens
 marginal <- function(v, ect, k) {
@@ -79,25 +82,28 @@ linha <- function(v, ect, k) {
   m   <- marginal(v, ect, k)
   mqo <- coeftest(m)[2, ]
   hc  <- coeftest(m, vcov. = vcovHC(m, type = "HC1"))[2, ]
+  nw  <- coeftest(m, vcov. = NeweyWest(m, lag = 4, prewhite = FALSE))[2, ]
   data.frame(modelo = toupper(sub("ect_", "", ect)), regressor = v, k = k, lambda = mqo[[1]],
-             "t (MQO)" = mqo[[3]], "p (MQO)" = mqo[[4]], "t (HC1)" = hc[[3]], "p (HC1)" = hc[[4]],
-             "BG(4), p" = bgtest(m, order = 4)$p.value, check.names = FALSE)
+             "t (MQO)" = mqo[[3]], "p (MQO)" = mqo[[4]], "p (HC1)" = hc[[4]], "p (NW)" = nw[[4]],
+             "BG(4), p" = bgtest(m, order = 4)$p.value, "BP, p" = bptest(m)$p.value, check.names = FALSE)
 }
 grade <- expand.grid(v = regressores, ect = c("ect_aic", "ect_bic"), k = 1:5, stringsAsFactors = FALSE)
 marginais <- do.call(rbind, Map(linha, grade$v, grade$ect, grade$k))
-marginais[, 4:9] <- round(marginais[, 4:9], 3)
+marginais[, 4:10] <- round(marginais[, 4:10], 3)
 
-# os k coerentes com cada ARDL: 5 para o principal, 3 para o de robustez
-print(subset(marginais, (modelo == "AIC" & k == 5) | (modelo == "BIC" & k == 3)), row.names = FALSE)
+# resultado principal: ECT do modelo principal, k = 5; BG(4) e BP são diagnósticos da equação marginal
+print(subset(marginais, modelo == "AIC" & k == 5), row.names = FALSE)
 
-# modelo principal, todos os k: lambda, p-valores e autocorrelação residual da equação marginal
-print(subset(marginais, modelo == "AIC")[, c("regressor", "k", "lambda", "p (MQO)", "p (HC1)", "BG(4), p")], row.names = FALSE)
+# robustez: ECT do modelo do BIC, k = 3
+print(subset(marginais, modelo == "BIC" & k == 3), row.names = FALSE)
+
+# sensibilidade a k no modelo principal
+print(subset(marginais, modelo == "AIC")[, c("regressor", "k", "lambda", "p (MQO)", "p (HC1)", "p (NW)")], row.names = FALSE)
 
 # em quantos dos 5 valores de k cada regressor rejeita exogeneidade fraca a 5%?
-rej    <- with(marginais, tapply(`p (MQO)` < 0.05, list(regressor, modelo), sum))
-rej_hc <- with(marginais, tapply(`p (HC1)` < 0.05, list(regressor, modelo), sum))
-contagem <- cbind(rej, rej_hc)
-colnames(contagem) <- c("AIC, MQO", "BIC, MQO", "AIC, HC1", "BIC, HC1")
+conta <- function(coluna) with(marginais, tapply(marginais[[coluna]] < 0.05, list(regressor, modelo), sum))
+contagem <- cbind(conta("p (MQO)"), conta("p (HC1)"), conta("p (NW)"))
+colnames(contagem) <- paste(rep(c("MQO", "White", "Newey-West"), each = 2), colnames(contagem), sep = ", ")
 contagem
 
 # comparação: a mesma equação para o próprio salário (forma reduzida)
