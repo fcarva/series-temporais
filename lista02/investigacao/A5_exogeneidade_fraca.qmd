@@ -106,7 +106,7 @@ colnames(base) <- c(colnames(pss), "ect_bic", "ect_aic")
 
 ```{r}
 #| label: fig-ect
-#| fig-cap: "Desvio do salário em relação ao equilíbrio (ECT), centrado na média de 1972T1-1997T4, para os dois candidatos."
+#| fig-cap: "Desvio do salário em relação ao equilíbrio (ECT), centrado na média de 1972T1-1997T4, para os dois modelos."
 #| fig-height: 4
 centrar <- function(x) window(x, start = c(1972, 1)) - mean(window(x, start = c(1972, 1)))
 ts.plot(centrar(base[, "ect_bic"]), centrar(base[, "ect_aic"]), col = 1:2, lwd = 1.6, xlab = "", ylab = "")
@@ -234,6 +234,45 @@ rbind("AIC, k = 5" = coeftest(marginal("w", "ect_aic", 5))[2, ],
       "BIC, k = 3" = coeftest(marginal("w", "ect_bic", 3))[2, ])
 ```
 
+## Duas checagens além do teste pedido {#sec-checagens}
+
+O teste em duas etapas tem dois pontos cegos, e os dois podem ser examinados com a mesma regressão.
+
+O primeiro é uma rejeição mecânica.
+O ECT contém o nível defasado do próprio regressor.
+Se o regressor for estacionário, a sua variação se correlaciona com o seu nível defasado, e portanto com o ECT, mesmo que ele não reaja em nada ao salário.
+A checagem é acrescentar o nível defasado do próprio regressor à equação marginal e ver se $\lambda_j$ sobrevive.
+
+O segundo é o contrário: o teste só enxerga reação à combinação $\widehat{\theta}$.
+A hipótese de PSS é mais ampla, a de que o nível do salário não entra na equação de nenhum regressor (PSS p.5-6).
+A checagem é pôr os cinco níveis defasados, livres, na equação marginal e olhar o coeficiente do salário.
+
+```{r}
+#| label: tbl-checagens
+#| tbl-cap: "Equações marginais com k = 5. À esquerda, lambda quando o nível defasado do próprio regressor entra na equação. À direita, o coeficiente do salário defasado quando os cinco níveis entram livres."
+dinamica_5 <- paste(sprintf("L(d(%s), 1:5)", variaveis), collapse = " + ")
+checagem <- function(v) {
+  proprio <- dynlm(as.formula(sprintf("d(%s) ~ L(ect_aic, 1) + L(%s, 1) + %s + D7475 + D7579", v, v, dinamica_5)),
+                   data = base, start = c(1972, 1))
+  livre   <- dynlm(as.formula(sprintf("d(%s) ~ L(w, 1) + L(Prod, 1) + L(UR, 1) + L(Wedge, 1) + L(Union, 1) + %s + D7475 + D7579",
+                                      v, dinamica_5)), data = base, start = c(1972, 1))
+  data.frame(regressor = v,
+             "lambda" = coeftest(proprio)[2, 1], "p de lambda" = coeftest(proprio)[2, 4],
+             "coef. de w(-1)" = coeftest(livre)["L(w, 1)", 1], "t de w(-1)" = coeftest(livre)["L(w, 1)", 3],
+             check.names = FALSE)
+}
+checagens <- do.call(rbind, lapply(regressores, checagem))
+knitr::kable(checagens, digits = c(0, 3, 3, 3, 2), row.names = FALSE)
+```
+
+Na cunha, $\lambda$ não muda quando o nível dela entra na equação (`r round(checagens[checagens$regressor == "Wedge", 2], 3)`, p-valor de `r format(round(checagens[checagens$regressor == "Wedge", 3], 3), nsmall = 3)`): a rejeição não é mecânica.
+
+No desemprego aparece o outro ponto cego.
+O teste com o ECT não rejeita, mas, com os níveis livres, o salário defasado entra na equação do desemprego com coeficiente positivo e *t* de `r round(checagens[checagens$regressor == "UR", 5], 2)`.
+A leitura econômica é a da demanda por trabalho: salário real alto, desemprego em alta no trimestre seguinte.
+Esse *t* não tem distribuição padrão, porque a equação mistura níveis que podem ser I(1), e não serve como teste formal; é um indício.
+Ele sugere que o nível do salário afeta o desemprego por uma combinação diferente de $\widehat{\theta}$, isto é, que pode haver mais de uma relação de nível entre as cinco variáveis.
+
 ## Quadro da evidência e respostas {#sec-quadro}
 
 ```{r}
@@ -268,6 +307,9 @@ O desemprego não rejeita em nenhuma especificação, e a densidade sindical nã
 A produtividade não rejeita com $k = 5$, mas rejeita com $k = 1$ e $k = 3$: o resultado dela é frágil e não permite afirmar exogeneidade com segurança.
 Com o ECT do modelo do BIC, o quadro é o mesmo: só a cunha rejeita.
 
+A rejeição da cunha não é efeito mecânico de o ECT conter o nível dela: o coeficiente fica igual quando esse nível entra na equação (@tbl-checagens).
+E o "não rejeita" do desemprego tem alcance limitado: o teste só detecta reação à combinação $\widehat{\theta}$, e há indício de que o nível do salário afeta o desemprego por outro caminho (@sec-checagens).
+
 Duas ressalvas.
 A equação de $\Delta Union$ tem variável dependente igual a zero em dois terços da amostra, e o teste nela vale pouco (D-A1.6).
 E o teste é em duas etapas: o ECT vem de uma equação única cuja validade depende, em parte, do que se está testando.
@@ -290,6 +332,8 @@ Como a cunha também se move, o retorno ao equilíbrio é mais rápido e tem out
 A abordagem mais adequada é tratar as cinco variáveis como um **sistema**: o procedimento de Johansen e um VECM.
 Ele estima o número de relações de cointegração em vez de supor uma, permite que qualquer variável se ajuste, e transforma a exogeneidade fraca em uma hipótese testável sobre os coeficientes de ajuste $\alpha$ (PFAFF p.142).
 É o caminho da Parte B.
+
+O indício de que o salário defasado entra na equação do desemprego aponta na mesma direção: se houver uma segunda relação de nível, do tipo demanda por trabalho, só o sistema consegue separá-la da equação de salários.
 
 As conclusões da A.3 e da A.4 não são descartadas, mas passam a valer com essa ressalva: a relação de nível existe, e a sua leitura como equação de salários, com o salário fazendo todo o ajuste, é uma aproximação.
 :::

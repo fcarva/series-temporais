@@ -109,3 +109,24 @@ contagem
 # comparação: a mesma equação para o próprio salário (forma reduzida)
 rbind("AIC, k = 5" = coeftest(marginal("w", "ect_aic", 5))[2, ],
       "BIC, k = 3" = coeftest(marginal("w", "ect_bic", 3))[2, ])
+
+# ==============================================================================
+# DUAS CHECAGENS ALÉM DO TESTE PEDIDO (modelo principal, k = 5)
+# ==============================================================================
+
+# 1. a rejeição é mecânica? lambda com o nível defasado do próprio regressor na equação
+# 2. o nível do salário entra na equação do regressor? os cinco níveis defasados, livres
+#    (o t de w(-1) não tem distribuição padrão: é um indício, não um teste formal)
+dinamica_5 <- paste(sprintf("L(d(%s), 1:5)", variaveis), collapse = " + ")
+checagem <- function(v) {
+  proprio <- dynlm(as.formula(sprintf("d(%s) ~ L(ect_aic, 1) + L(%s, 1) + %s + D7475 + D7579", v, v, dinamica_5)),
+                   data = base, start = c(1972, 1))
+  livre   <- dynlm(as.formula(sprintf("d(%s) ~ L(w, 1) + L(Prod, 1) + L(UR, 1) + L(Wedge, 1) + L(Union, 1) + %s + D7475 + D7579",
+                                      v, dinamica_5)), data = base, start = c(1972, 1))
+  data.frame(regressor = v,
+             "lambda" = coeftest(proprio)[2, 1], "p de lambda" = coeftest(proprio)[2, 4],
+             "coef. de w(-1)" = coeftest(livre)["L(w, 1)", 1], "t de w(-1)" = coeftest(livre)["L(w, 1)", 3],
+             check.names = FALSE)
+}
+checagens <- do.call(rbind, lapply(regressores, checagem))
+print(cbind(checagens[1], round(checagens[-1], 3)), row.names = FALSE)
