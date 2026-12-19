@@ -7,7 +7,7 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: 9 fechadas (toda a A.1, D-A2.1 e D-A2.2), 23 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 10 fechadas (toda a A.1, D-A2.1 a D-A2.3), 22 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
@@ -22,7 +22,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A1.7 | Como reportar série ambígua | classificar pelo ADF; reportar "indefinida" e apoiar-se no bounds test | indefinida | "Quadro da evidência" e "A classificação, com as decisões fechadas" | fechada (2026-12-19): reportar como indefinida entre I(0) e I(1); é o que PSS fazem (p.21), e o bounds test só exige afastar I(2) |
 | D-A2.1 | Critério de informação | AIC; BIC | BIC | `A2_especificacao_ardl`, "A rota de PSS" e "A busca completa"; `A0_economia_do_artigo`; `C1_caminhos`, "Parte A" | fechada (2026-12-19): AIC como principal, ARDL(6,0,5,4,5), e BIC como robustez, ARDL(4,0,0,4,2); o bounds test exige erros sem autocorrelação e sobrar defasagem custa menos que faltar, que é o argumento de PSS (p.22-25) |
 | D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | "A busca completa" | fechada (2026-12-19): máximo 6; é o teto de PSS (16.807 modelos, p.24), o AIC da ordem comum é mínimo em p = 6 e com 4 ou 8 o AIC encosta no teto; 4 e 8 ficam como sensibilidade |
-| D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | aberta |
+| D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | fechada (2026-12-19): sem tendência no modelo principal (caso III), com o caso IV como checagem na A.3; a tendência não é significativa nos dois modelos e piora os critérios, e é o roteiro de PSS (p.19 e p.22-25) |
 | D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | "Diagnóstico dos resíduos" | aberta |
 | D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | "Diagnóstico dos resíduos" | aberta |
 | D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | `A3_bounds_test`, "O caso dos termos determinísticos" | aberta |
