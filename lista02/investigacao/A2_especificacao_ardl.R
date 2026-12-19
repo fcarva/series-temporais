@@ -2,16 +2,19 @@
 # Econometria II, PPGEco/UFES 2026
 #
 # Roda sozinho, de qualquer pasta. Mesmo código do caderno A2_especificacao_ardl.qmd,
-# sem o texto. Os blocos seguem as decisões de DECISOES.md (D-A2.1 a D-A2.5), ainda abertas:
-# o script mostra as alternativas lado a lado.
+# sem o texto. Os blocos seguem as decisões de DECISOES.md (D-A2.1 a D-A2.5), fechadas em 2026-12-19:
+# AIC como principal, ARDL(6,0,5,4,5), e BIC como robustez, ARDL(4,0,0,4,2); ordem máxima 6;
+# sem tendência; bateria completa de diagnóstico; erros robustos para as falhas de variância.
+# O script continua mostrando as alternativas lado a lado.
 #
-# Pacotes: install.packages(c("ARDL", "zoo", "lmtest", "tseries", "strucchange"))
+# Pacotes: install.packages(c("ARDL", "zoo", "lmtest", "tseries", "strucchange", "sandwich"))
 
 library(ARDL)        # ardl(), auto_ardl(), to_lm()
 library(zoo)         # coredata()
 library(lmtest)      # bgtest(), bptest(), resettest()
 library(tseries)     # jarque.bera.test()
 library(strucchange) # efp(), sctest(), recresid()
+library(sandwich)    # vcovHC(), NeweyWest()
 
 options(digits = 4, width = 110)
 
@@ -201,6 +204,24 @@ print(round(diag, 3))
 # testes que rejeitam a 5% em cada candidato (CUSUMSQ: razão acima de 1)
 rejeita <- rbind(diag[1:8, ] < 0.05, diag[9, , drop = FALSE] > 1)
 lapply(as.data.frame(rejeita), function(x) rownames(rejeita)[x])
+
+# ==============================================================================
+# D-A2.5  ERROS-PADRÃO ROBUSTOS NO MODELO PRINCIPAL
+# ==============================================================================
+
+# desvio-padrão do resíduo do modelo principal, antes e depois de 1980
+residuo <- residuals(ardl_aic)
+tapply(residuo, ifelse(time(residuo) < 1980, "1972-1979", "1980-1997"), sd)
+
+# estatística t dos termos de nível com erro-padrão usual, de White e de Newey-West
+uecm_aic <- uecm(ardl_aic)   # mesma regressão, escrita em níveis defasados e diferenças
+niveis   <- c("L(w, 1)", "Prod", "L(UR, 1)", "L(Wedge, 1)", "L(Union, 1)")
+robusto  <- cbind(
+  "usual"      = coeftest(uecm_aic)[niveis, "t value"],
+  "White"      = coeftest(uecm_aic, vcov = vcovHC(uecm_aic, type = "HC1"))[niveis, "t value"],
+  "Newey-West" = coeftest(uecm_aic, vcov = NeweyWest(uecm_aic, lag = 4, prewhite = FALSE))[niveis, "t value"]
+)
+print(round(robusto, 2))
 
 # ==============================================================================
 # QUADRO: OS CANDIDATOS EM RESUMO

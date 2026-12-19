@@ -10,10 +10,11 @@ source("_tema.R")
 options(digits = 4, width = 96)
 ```
 
-::: {.callout-important title="Nada está decidido"}
-Este caderno mostra o que muda na especificação do ARDL quando cada escolha muda.
-As escolhas estão em `DECISOES.md` (D-A2.1 a D-A2.5) e continuam abertas.
-As decisões da A.1 também estão abertas; aqui usamos a amostra de estimação de PSS, 1972T1-1997T4.
+::: {.callout-important title="Decisões fechadas em 2026-12-19"}
+As cinco escolhas da A.2 (D-A2.1 a D-A2.5, em `DECISOES.md`) estão fechadas.
+O modelo principal é o ARDL(6, 0, 5, 4, 5), escolhido pelo AIC; o ARDL(4, 0, 0, 4, 2), escolhido pelo BIC, fica como robustez.
+O caderno continua mostrando **o que muda quando cada escolha muda**; as respostas finais estão em @sec-quadro.
+A amostra de estimação é a de PSS, 1972T1-1997T4.
 :::
 
 ```{r}
@@ -23,6 +24,7 @@ library(zoo)         # coredata()
 library(lmtest)      # bgtest(), bptest(), resettest()
 library(tseries)     # jarque.bera.test()
 library(strucchange) # efp(), sctest(), recresid()
+library(sandwich)    # vcovHC(), NeweyWest()
 ```
 
 ## O que a questão pede
@@ -65,13 +67,13 @@ A especificação não é um fim: é a base do teste de relação de nível.
 
 ## O que precisa ser decidido
 
-| ID | Decisão | Opções na mesa |
-|---|---|---|
-| D-A2.1 | Critério de informação | AIC; BIC |
-| D-A2.2 | Ordem máxima da busca | 4; 6; 8 |
-| D-A2.3 | Tendência no ARDL | sem; com |
-| D-A2.4 | Testes de diagnóstico e suas ordens | BG (1, 4, 8), BP, ARCH, JB, RESET, CUSUM, CUSUMSQ |
-| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério; manter e ressalvar |
+| ID | Decisão | Opções na mesa | Escolha |
+|---|---|---|---|
+| D-A2.1 | Critério de informação | AIC; BIC | AIC como principal, BIC como robustez |
+| D-A2.2 | Ordem máxima da busca | 4; 6; 8 | 6, com 4 e 8 como sensibilidade |
+| D-A2.3 | Tendência no ARDL | sem; com | sem (caso III), com o caso IV como checagem na A.3 |
+| D-A2.4 | Testes de diagnóstico e suas ordens | BG (1, 4, 8), BP, ARCH, JB, RESET, CUSUM, CUSUMSQ | bateria completa, com a de PSS como núcleo |
+| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério; manter e ressalvar | manter o modelo e reportar erros robustos |
 
 ## Dados e um primeiro modelo {#sec-dados}
 
@@ -451,7 +453,48 @@ O que a bateria mostra:
 Heterocedasticidade não torna o MQO inconsistente, mas invalida os erros-padrão usuais, e os valores críticos do *bounds test* foram derivados sob erros homocedásticos.
 Em termos econômicos, variância instável em uma equação de salários que atravessa os anos 1970 não surpreende: no gráfico das diferenças de `w` (caderno da A.1), os reajustes dos anos 1970 parecem mais voláteis que os posteriores.
 
-## Quadro da evidência {#sec-quadro}
+## Erros-padrão robustos {#sec-robusto}
+
+Os dois modelos rejeitam variância constante (Breusch-Pagan) e saem da banda do CUSUMSQ.
+Nenhuma das duas falhas mexe na consistência dos coeficientes; o que fica em dúvida são os erros-padrão.
+A resposta escolhida (D-A2.5) é manter o modelo e refazer a inferência dos termos de nível com erros robustos.
+
+```{r}
+#| label: variancia-por-periodo
+# desvio-padrão do resíduo do modelo principal, antes e depois de 1980
+residuo <- residuals(ardl_aic)
+dp_periodo <- tapply(residuo, ifelse(time(residuo) < 1980, "1972-1979", "1980-1997"), sd)
+dp_periodo
+```
+
+O resíduo é mais disperso na década das políticas de rendas e da inflação alta (`r round(dp_periodo[1], 4)`) do que depois (`r round(dp_periodo[2], 4)`).
+A instabilidade de variância tem, portanto, data e leitura econômica.
+
+::: {.hipoteses}
+**H0:** coeficiente do termo de nível igual a zero. A comparação é entre a estatística *t* com erro-padrão usual, com o de White (HC1, robusto a heterocedasticidade) e com o de Newey-West (4 defasagens, robusto também a autocorrelação).
+:::
+
+```{r}
+#| label: tbl-robusto
+#| tbl-cap: "Termos de nível do modelo principal na forma de correção de erros: estatística t com três erros-padrão."
+uecm_aic <- uecm(ardl_aic)   # mesma regressão, escrita em níveis defasados e diferenças
+niveis   <- c("L(w, 1)", "Prod", "L(UR, 1)", "L(Wedge, 1)", "L(Union, 1)")
+robusto  <- cbind(
+  "usual"      = coeftest(uecm_aic)[niveis, "t value"],
+  "White"      = coeftest(uecm_aic, vcov = vcovHC(uecm_aic, type = "HC1"))[niveis, "t value"],
+  "Newey-West" = coeftest(uecm_aic, vcov = NeweyWest(uecm_aic, lag = 4, prewhite = FALSE))[niveis, "t value"]
+)
+knitr::kable(robusto, digits = 2)
+```
+
+Nenhum termo de nível muda de sinal nem perde significância: o menor valor absoluto de *t* com erros robustos é `r round(min(abs(robusto[, 2:3])), 2)`.
+A produtividade aparece sem defasagem porque sua ordem no ARDL é zero.
+
+Duas ressalvas ficam registradas.
+Os valores críticos do *bounds test* foram tabulados para erros homocedásticos, então na A.3 o teste é feito do jeito usual e a correção robusta vale para a inferência sobre os coeficientes.
+E aumentar defasagens ou trocar de critério não resolveria: a autocorrelação já passa, e o modelo do BIC falha nos mesmos dois testes.
+
+## Quadro da evidência e respostas {#sec-quadro}
 
 ```{r}
 #| label: tbl-quadro
@@ -469,27 +512,36 @@ colnames(quadro) <- c("candidato BIC", "candidato AIC")
 knitr::kable(quadro, align = "rr")
 ```
 
-::: {.resposta .pendente}
-**Item (a).** Depende de D-A2.1, D-A2.2 e D-A2.3.
-O que já é firme: com amostra fixa em 1972T1-1997T4 e máximo 6, a busca completa leva ao ARDL(`r ordem(grade_bic_6)`) pelo BIC e ao ARDL(`r ordem(grade_aic_6)`) pelo AIC; a tendência linear não é significativa em nenhum dos dois; e os dois critérios concordam que salário e cunha precisam de pelo menos quatro defasagens e que a produtividade entra sem defasagens.
+::: {.resposta}
+**Item (a).** O critério é o AIC, com ordem máxima de 6 defasagens e sem tendência linear.
+A busca completa, sobre as 16.807 combinações, leva ao ARDL(`r ordem(grade_aic_6)`), com `r length(coef(ardl_aic))` coeficientes para `r nobs(ardl_aic)` observações; é a mesma especificação que PSS usam para a relação de nível (PSS p.24-25).
+
+A razão da escolha é o custo assimétrico do erro.
+O *bounds test* exige erros sem autocorrelação: sobrar defasagem custa precisão, faltar defasagem invalida o teste.
+O AIC erra para o lado que custa menos, e é esse o argumento de PSS para preferir ordens altas (p.22-25).
+
+A ordem máxima de 6 é o teto do artigo, e o AIC da rota de ordem comum é mínimo em $p$ = `r which.min(rota_pss[, "AIC"])` (@tbl-rota-pss); com máximo 4 a escolha encosta no teto (@tbl-maximo).
+A tendência fica fora porque não é significativa (p-valor de `r round(tendencia[2, 2], 2)` no modelo principal) e piora os dois critérios (@tbl-tendencia); a produtividade já carrega a tendência do salário.
+
+O ARDL(`r ordem(grade_bic_6)`), escolhido pelo BIC, com `r length(coef(ardl_bic))` coeficientes, acompanha o principal como robustez nas questões seguintes.
+Os dois critérios concordam que salário e cunha precisam de pelo menos quatro defasagens e que a produtividade entra sem defasagens.
 :::
 
-::: {.resposta .pendente}
-**Item (c).** Depende do modelo escolhido em (a) e de D-A2.4 e D-A2.5.
-O que já é firme: nos dois candidatos não há evidência de autocorrelação até a ordem 8, nem de não normalidade ou erro de forma funcional; os sinais de problema estão na variância do erro (@tbl-diagnostico).
+::: {.resposta}
+**Item (c).** No modelo principal não há evidência de autocorrelação nas ordens 1, 4 e 8 (p-valores de `r paste(format(round(diag[1:3, 2], 3), nsmall = 3), collapse = ", ")`), que é a condição que o *bounds test* exige.
+Também não se rejeitam normalidade, forma funcional correta, ausência de efeito ARCH e estabilidade dos coeficientes pelo CUSUM (@tbl-diagnostico).
+
+Dois testes rejeitam, e os dois falam da variância do erro: o de Breusch-Pagan (p-valor de `r round(diag[4, 2], 3)`) e o CUSUMSQ, que sai da banda de 5% por pouco (razão de `r round(diag[9, 2], 2)`).
+A origem está na amostra: o resíduo é mais disperso entre 1972 e 1979, anos de políticas de rendas e inflação alta, do que de 1980 em diante.
+
+Essas falhas não tornam os coeficientes inconsistentes, mas põem em dúvida os erros-padrão usuais.
+Por isso o modelo é mantido e a inferência sobre os termos de nível é refeita com erros de White e de Newey-West: nenhum perde significância (@tbl-robusto).
+Fica a ressalva de que os valores críticos do *bounds test* supõem erros homocedásticos.
+O modelo de robustez, do BIC, rejeita nos mesmos dois testes e passa nos demais.
 :::
 
-## Em aberto
+## O que estas escolhas arrastam
 
-**D-A2.1, critério.** O BIC dá um modelo com `r length(coef(ardl_bic))` coeficientes; o AIC, um com `r length(coef(ardl_aic))`. A favor do BIC: parcimônia com 104 observações, e é o critério do script de aula. A favor do AIC: é o que PSS usam para a relação de nível, protege mais contra autocorrelação residual e torna a comparação com o artigo direta. Os dois passam no teste de autocorrelação, então o argumento de PSS contra ordens baixas não elimina nenhum deles.
-
-**D-A2.2, ordem máxima.** Com máximo 4, as escolhas encostam no teto; com 6, o BIC não muda e o AIC ainda encosta em uma ordem. Máximo 8 em busca completa custa caro em tempo e usaria todas as oito observações de pré-amostra.
-
-**D-A2.3, tendência.** Não significativa nos dois candidatos e piora os critérios. Mantê-la fora é coerente com a ideia de que a produtividade já carrega a tendência do salário. Incluí-la só se justificaria como robustez, e muda o caso do *bounds test*.
-
-**D-A2.4, bateria.** A lista pede autocorrelação, heterocedasticidade, normalidade, CUSUM e CUSUMSQ. RESET e ARCH são acréscimos. A escolha das ordens do BG (1, 4, 8) segue a frequência trimestral.
-
-**D-A2.5, se o diagnóstico falhar.** Para a variância instável, as saídas são: erros-padrão robustos (HC ou HAC) na inferência da A.4 e da A.5; manter e ressalvar na leitura do *bounds test*; ou investigar se a instabilidade vem do período das políticas de renda. Aumentar defasagens não resolve heterocedasticidade.
-
-O que estas escolhas alteram adiante: o UECM e as estatísticas F e t (A.3), os multiplicadores de longo prazo e a velocidade de ajuste (A.4) e a ordem das equações marginais (A.5).
-Na primeira passada, o candidato do BIC rejeitava a ausência de relação de nível a 5% só pelo teste F, e o do AIC rejeitava pelos dois testes: a decisão aqui pesa na conclusão da lista.
+- **A.3.** O UECM parte do ARDL(`r ordem(grade_aic_6)`) e o *bounds test* usa o caso III; o caso IV entra como checagem (D-A2.3). O modelo do BIC é reportado ao lado.
+- **A.4.** Os multiplicadores de longo prazo e a velocidade de ajuste saem do modelo principal, com erros robustos como checagem (D-A2.5) e o modelo do BIC como robustez.
+- **A.5.** A ordem das equações marginais segue a do modelo principal.

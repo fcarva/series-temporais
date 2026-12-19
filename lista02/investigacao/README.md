@@ -56,7 +56,7 @@ resolução final  reescrita no estilo de ESTILO_R.md, só com decisões fechada
 | `B0_var_vecm_svar_do_zero.qmd` | Os três modelos da Parte B como três jeitos de olhar o mesmo sistema: o que cada um pergunta, entrega e supõe, com os pontos pouco óbvios de cada um (coeficientes ilegíveis do VAR, normalização do vetor, choques permanentes no VECM, ordem não testável no SVAR). Ler antes de B.1. |
 | `A1_ordem_integracao.qmd` | Questão A.1: ordem de integração. |
 | `A1_ordem_integracao.R` | O código da A.1 sem o texto, para rodar sozinho no R (só `ARDL`, `zoo`, `urca`): um bloco por decisão, D-A1.1 a D-A1.7. |
-| `A2_especificacao_ardl.R` | O código da A.2 sem o texto (`ARDL`, `zoo`, `lmtest`, `tseries`, `strucchange`): rota de PSS, candidatos do AIC e do BIC, tendência e diagnóstico. Roda em menos de um minuto; `busca_completa <- TRUE` refaz a busca nos 16.807 modelos. |
+| `A2_especificacao_ardl.R` | O código da A.2 sem o texto (`ARDL`, `zoo`, `lmtest`, `tseries`, `strucchange`, `sandwich`): rota de PSS, candidatos do AIC e do BIC, tendência, diagnóstico e erros robustos. Roda em menos de um minuto; `busca_completa <- TRUE` refaz a busca nos 16.807 modelos. |
 | `A2_especificacao_ardl.qmd` | Questão A.2: especificação do ARDL. A busca completa leva cerca de 20 minutos na primeira renderização; depois fica em cache. |
 | `A3_bounds_test.qmd` | Questão A.3: *bounds test*, casos III, IV e V, para os dois candidatos da A.2. |
 | `A4_longo_prazo.qmd` | Questão A.4: multiplicadores de longo prazo, elasticidade unitária e velocidade de ajuste. |

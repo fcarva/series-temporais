@@ -18,7 +18,8 @@ Pronto:
 - **Código de entrega provisório:** `../lista02_ardl_var_svar.R`, que roda do início ao fim com as escolhas da primeira passada.
 
 Em 2026-12-19 a A.1 foi fechada: sete decisões (D-A1.1 a D-A1.7), respostas (a), (b) e (c) em texto final e script `A1_ordem_integracao.R`.
-Em aberto: as outras 21 decisões de `DECISOES.md`, e por isso as respostas discursivas da A.2 em diante, marcadas como pendentes nos cadernos.
+No mesmo dia a A.2 foi fechada: cinco decisões (D-A2.1 a D-A2.5), respostas (a), (b) e (c) em texto final e script `A2_especificacao_ardl.R`.
+Em aberto: as outras 20 decisões de `DECISOES.md`, e por isso as respostas discursivas da A.3 em diante, marcadas como pendentes nos cadernos.
 
 ## O que falta, em uma frase
 

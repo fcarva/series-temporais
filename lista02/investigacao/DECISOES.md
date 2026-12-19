@@ -7,7 +7,7 @@ tags: [lista02, harness, decisoes]
 
 A lista não fixa testes, termos determinísticos, defasagens, critério de informação, replicações nem horizontes: cada uma dessas escolhas precisa de justificativa (LST02 p.1). Este arquivo lista as escolhas, as opções e onde está a evidência.
 
-**Estado: 11 fechadas (toda a A.1, D-A2.1 a D-A2.4), 21 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
+**Estado: 12 fechadas (toda a A.1 e toda a A.2), 20 abertas.** A coluna "1ª passada" mostra o que a resolução provisória usou, só para referência. Uma decisão só muda para *fechada* quando você escolher; aí entram a opção, a data e a justificativa em uma frase.
 
 ## Parte A
 
@@ -24,7 +24,7 @@ A lista não fixa testes, termos determinísticos, defasagens, critério de info
 | D-A2.2 | Ordem máxima da grade | 4; 6; 8 | 6 | "A busca completa" | fechada (2026-12-19): máximo 6; é o teto de PSS (16.807 modelos, p.24), o AIC da ordem comum é mínimo em p = 6 e com 4 ou 8 o AIC encosta no teto; 4 e 8 ficam como sensibilidade |
 | D-A2.3 | Tendência no ARDL | sem; com | sem | "Tendência no ARDL" | fechada (2026-12-19): sem tendência no modelo principal (caso III), com o caso IV como checagem na A.3; a tendência não é significativa nos dois modelos e piora os critérios, e é o roteiro de PSS (p.19 e p.22-25) |
 | D-A2.4 | Testes de diagnóstico e defasagens de cada um | BG (ordens), BP ou White, ARCH, JB, RESET, CUSUM, CUSUMSQ | todos | "Diagnóstico dos resíduos" | fechada (2026-12-19): bateria completa (BG 1, 4 e 8, Breusch-Pagan, ARCH-LM, Jarque-Bera, RESET, CUSUM e CUSUMSQ), com a de PSS (p.25-26) como núcleo; a estabilidade importa porque a amostra atravessa as políticas de rendas e a mudança sindical |
-| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | "Diagnóstico dos resíduos" | aberta |
+| D-A2.5 | O que fazer se o diagnóstico falhar | aumentar defasagens; erros robustos; trocar de critério | manter e ressalvar | "Diagnóstico dos resíduos" e "Erros-padrão robustos" | fechada (2026-12-19): manter o modelo e reportar erros robustos (White e Newey-West) como checagem; as falhas são de variância (Breusch-Pagan e CUSUMSQ), a autocorrelação passa, e nenhum termo de nível perde significância; o bounds test segue do jeito usual, com ressalva |
 | D-A3.1 | Caso do bounds test | III; IV; V; reportar mais de um | III e V | `A3_bounds_test`, "O caso dos termos determinísticos" | aberta |
 | D-A3.2 | Valores críticos | assintóticos de PSS; exatos por simulação (`exact = TRUE`) | assintóticos | `A3_bounds_test`, "Valores críticos: assintóticos ou exatos" | aberta |
 | D-A4.1 | Erro-padrão dos multiplicadores | método delta (`multipliers()`); Bewley | delta | `A4_longo_prazo`, "Erros-padrão: MQO ou robustos" | aberta |
