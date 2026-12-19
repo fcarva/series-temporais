@@ -329,7 +329,7 @@ Se a escolha encosta no teto, o teto está decidindo.
 **Para mostrar domínio.**
 
 - Com dados trimestrais, o teto natural é um múltiplo de quatro, para capturar a sazonalidade das negociações anuais.
-- A busca completa com cinco variáveis e teto 6 percorre $7^5 = 16\,807$ modelos; com teto 8, $9^5 = 59\,049$.
+- A busca completa com cinco variáveis e teto 6 percorre $6 \times 7^4 = 14\,406$ modelos (a variável dependente tem pelo menos uma defasagem); com teto 8, $8 \times 9^4 = 52\,488$.
 - Encostar no teto é um sintoma a relatar: sugere dinâmica mais longa do que a permitida ou, com o AIC, a tendência dele de incluir demais.
 - O banco começa em 1970T1 e a estimação em 1972T1: há exatamente oito trimestres de pré-amostra, o que fixa o teto possível.
 

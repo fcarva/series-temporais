@@ -228,6 +228,23 @@ Se a escolha de um critério encosta no teto (alguma ordem igual ao máximo), o 
 Com máximo 4, isso acontece em `r sum(grade_aic_4$best_order == 4)` das 5 ordens do AIC e em `r sum(grade_bic_4$best_order == 4)` das do BIC.
 Com máximo 6, em `r sum(grade_aic_6$best_order == 6)` das do AIC e em `r sum(grade_bic_6$best_order == 6)` das do BIC.
 
+No AIC, a ordem que encosta no teto 6 é a do próprio salário.
+Um teste direto: manter as outras ordens e dar mais defasagens a `w`.
+
+```{r}
+#| label: tbl-teto
+#| tbl-cap: "O teto de 6 no modelo do AIC: critérios quando o salário ganha a sétima e a oitava defasagens."
+teto <- t(sapply(6:8, function(p) {
+  m <- ardl(eq_salarios, data = pss, order = c(p, 0, 5, 4, 5), start = c(1972, 1))
+  c("defasagens de w" = p, coeficientes = length(coef(m)), AIC = AIC(m), BIC = BIC(m))
+}))
+knitr::kable(teto, digits = c(0, 0, 2, 2))
+```
+
+O AIC continua caindo com a sétima e a oitava defasagens do salário (de `r round(teto[1, "AIC"], 1)` para `r round(teto[3, "AIC"], 1)`), enquanto o BIC fica parado e depois piora.
+O teto de 6, portanto, limita a escolha do AIC: ele não é um ponto em que o critério para sozinho.
+A justificativa do teto é outra: é o de PSS, o que permite comparar com o artigo, e cada defasagem a mais custa graus de liberdade em uma amostra de `r nobs(ardl_aic)` observações que já sustenta `r length(coef(ardl_aic))` coeficientes.
+
 ## Busca heurística contra busca completa {#sec-heuristica}
 
 Sem `grid = TRUE`, o `auto_ardl()` não estima todos os modelos.
@@ -314,7 +331,7 @@ A decisão também se liga à A.3: com tendência, o *bounds test* passa a ser o
 ## Diagnóstico dos resíduos {#sec-diagnostico}
 
 O diagnóstico é feito para os dois candidatos, lado a lado.
-Primeiro por extenso, para o candidato do BIC.
+Primeiro por extenso, para o modelo principal, o do AIC.
 
 ### Autocorrelação
 
@@ -326,9 +343,9 @@ Com $y$ defasado entre os regressores, o Durbin-Watson não vale; o teste LM val
 ```{r}
 #| label: bg
 # ordens 1 (trimestre), 4 (um ano) e 8 (dois anos)
-bgtest(ardl_bic, order = 1)
-bgtest(ardl_bic, order = 4)
-bgtest(ardl_bic, order = 8)
+bgtest(ardl_aic, order = 1)
+bgtest(ardl_aic, order = 4)
+bgtest(ardl_aic, order = 8)
 ```
 
 ### Heterocedasticidade
@@ -341,10 +358,10 @@ Rejeita H0 se p-valor < 0,05.
 
 ```{r}
 #| label: heterocedasticidade
-bptest(ardl_bic)
+bptest(ardl_aic)
 
 # ARCH-LM de ordem 4: regressão de e² em quatro defasagens; estatística = n * R²
-e2      <- embed(residuals(ardl_bic)^2, 5)
+e2      <- embed(residuals(ardl_aic)^2, 5)
 arch    <- lm(e2[, 1] ~ e2[, -1])
 arch_lm <- nrow(e2) * summary(arch)$r.squared
 c(estatistica = arch_lm, p_valor = pchisq(arch_lm, df = 4, lower.tail = FALSE))
@@ -360,8 +377,8 @@ Rejeita H0 se p-valor < 0,05.
 
 ```{r}
 #| label: normalidade-reset
-jarque.bera.test(residuals(ardl_bic))
-resettest(ardl_bic)
+jarque.bera.test(residuals(ardl_aic))
+resettest(ardl_aic)
 ```
 
 ### Estabilidade: CUSUM e CUSUMSQ
@@ -376,9 +393,9 @@ A amostra atravessa as políticas de renda dos anos 1970 e as reformas do mercad
 
 ```{r}
 #| label: cusum
-ardl_bic_lm <- to_lm(ardl_bic)   # mesma regressão, como objeto lm
-cusum_bic   <- efp(formula(ardl_bic_lm), data = ardl_bic_lm$model, type = "Rec-CUSUM")
-sctest(cusum_bic)
+ardl_aic_lm <- to_lm(ardl_aic)   # mesma regressão, como objeto lm
+cusum_aic   <- efp(formula(ardl_aic_lm), data = ardl_aic_lm$model, type = "Rec-CUSUM")
+sctest(cusum_aic)
 ```
 
 O `strucchange` não traz o CUSUMSQ; ele sai dos resíduos recursivos em poucas linhas.
@@ -386,7 +403,7 @@ A banda de 5% usa a aproximação de Edgerton e Wells (1994) para os valores cr�
 
 ```{r}
 #| label: cusumsq
-w_rec   <- recresid(formula(ardl_bic_lm), data = ardl_bic_lm$model)
+w_rec   <- recresid(formula(ardl_aic_lm), data = ardl_aic_lm$model)
 cusumsq <- cumsum(w_rec^2) / sum(w_rec^2)
 esperado <- seq_along(w_rec) / length(w_rec)
 
@@ -398,10 +415,10 @@ c(maior_desvio = max(abs(cusumsq - esperado)), banda = c0)
 
 ```{r}
 #| label: fig-cusum
-#| fig-cap: "Candidato do BIC: CUSUM (esquerda) e CUSUMSQ (direita), com bandas de 5%."
+#| fig-cap: "Modelo principal, ARDL(6, 0, 5, 4, 5): CUSUM (esquerda) e CUSUMSQ (direita), com bandas de 5%."
 #| fig-height: 4
 par(mfrow = c(1, 2))
-plot(cusum_bic, main = "CUSUM recursivo", xlab = "", ylab = "", col = 1)
+plot(cusum_aic, main = "CUSUM recursivo", xlab = "", ylab = "", col = 1)
 datas <- as.numeric(tail(time(pss), length(w_rec)))
 plot(datas, cusumsq, type = "l", col = 1, ylim = c(-0.2, 1.2), main = "CUSUMSQ", xlab = "", ylab = "")
 lines(datas, esperado + c0, lty = 2, col = 2)
@@ -451,7 +468,7 @@ O que a bateria mostra:
 - **Normalidade e forma funcional.** Sem rejeição nos dois.
 
 Heterocedasticidade não torna o MQO inconsistente, mas invalida os erros-padrão usuais, e os valores críticos do *bounds test* foram derivados sob erros homocedásticos.
-Em termos econômicos, variância instável em uma equação de salários que atravessa os anos 1970 não surpreende: no gráfico das diferenças de `w` (caderno da A.1), os reajustes dos anos 1970 parecem mais voláteis que os posteriores.
+Em termos econômicos, variância instável em uma equação de salários que atravessa as políticas de rendas dos anos 1970 e a recessão do início dos anos 1980 não surpreende; a @sec-robusto procura onde ela está.
 
 ## Erros-padrão robustos {#sec-robusto}
 
@@ -467,8 +484,21 @@ dp_periodo <- tapply(residuo, ifelse(time(residuo) < 1980, "1972-1979", "1980-19
 dp_periodo
 ```
 
+```{r}
+#| label: variancia-teste
+# H0: variâncias iguais nos dois períodos
+teste_var <- var.test(residuo[time(residuo) < 1980], residuo[time(residuo) >= 1980])
+c(razao = unname(teste_var$estimate), p_valor = teste_var$p.value)
+```
+
 O resíduo é mais disperso na década das políticas de rendas e da inflação alta (`r round(dp_periodo[1], 4)`) do que depois (`r round(dp_periodo[2], 4)`).
-A instabilidade de variância tem, portanto, data e leitura econômica.
+A diferença vai na direção esperada, mas um teste F simples de igualdade de variâncias não a confirma (p-valor de `r round(teste_var$p.value, 2)`).
+A divisão em 1980 é uma leitura possível da falha, não a sua causa demonstrada.
+
+Há ainda um limite do próprio CUSUMSQ.
+Os resíduos recursivos só existem depois que há observações para estimar os `r length(coef(ardl_aic))` coeficientes: no modelo principal a trajetória começa em `r format(zoo::as.yearqtr(min(datas)), "%YT%q")`, e quase toda a década de 1970 fica fora do teste.
+O que a @fig-cusum mostra é um salto da soma acumulada entre 1982 e 1984, que a leva à borda superior da banda por volta de `r floor(datas[which.max(abs(cusumsq - esperado))])`.
+A instabilidade que o teste acusa é, assim, do início dos anos 1980, o período da recessão e das reformas do mercado de trabalho.
 
 ::: {.hipoteses}
 **H0:** coeficiente do termo de nível igual a zero. A comparação é entre a estatística *t* com erro-padrão usual, com o de White (HC1, robusto a heterocedasticidade) e com o de Newey-West (4 defasagens, robusto também a autocorrelação).
@@ -514,13 +544,14 @@ knitr::kable(quadro, align = "rr")
 
 ::: {.resposta}
 **Item (a).** O critério é o AIC, com ordem máxima de 6 defasagens e sem tendência linear.
-A busca completa, sobre as 16.807 combinações, leva ao ARDL(`r ordem(grade_aic_6)`), com `r length(coef(ardl_aic))` coeficientes para `r nobs(ardl_aic)` observações; é a mesma especificação que PSS usam para a relação de nível (PSS p.24-25).
+A busca completa, sobre as 14.406 combinações, leva ao ARDL(`r ordem(grade_aic_6)`), com `r length(coef(ardl_aic))` coeficientes para `r nobs(ardl_aic)` observações; é a mesma especificação que PSS usam para a relação de nível (PSS p.24-25).
 
 A razão da escolha é o custo assimétrico do erro.
 O *bounds test* exige erros sem autocorrelação: sobrar defasagem custa precisão, faltar defasagem invalida o teste.
 O AIC erra para o lado que custa menos, e é esse o argumento de PSS para preferir ordens altas (p.22-25).
 
-A ordem máxima de 6 é o teto do artigo, e o AIC da rota de ordem comum é mínimo em $p$ = `r which.min(rota_pss[, "AIC"])` (@tbl-rota-pss); com máximo 4 a escolha encosta no teto (@tbl-maximo).
+A ordem máxima de 6 é o teto do artigo, e o AIC da rota de ordem comum é mínimo em $p$ = `r which.min(rota_pss[, "AIC"])` (@tbl-rota-pss).
+O teto limita a escolha: com mais defasagens do salário o AIC ainda cairia (@tbl-teto), ao custo de um modelo maior para a mesma amostra; ele é mantido pela comparação com o artigo e pela parcimônia.
 A tendência fica fora porque não é significativa (p-valor de `r round(tendencia[2, 2], 2)` no modelo principal) e piora os dois critérios (@tbl-tendencia); a produtividade já carrega a tendência do salário.
 
 O ARDL(`r ordem(grade_bic_6)`), escolhido pelo BIC, com `r length(coef(ardl_bic))` coeficientes, acompanha o principal como robustez nas questões seguintes.
@@ -532,7 +563,8 @@ Os dois critérios concordam que salário e cunha precisam de pelo menos quatro 
 Também não se rejeitam normalidade, forma funcional correta, ausência de efeito ARCH e estabilidade dos coeficientes pelo CUSUM (@tbl-diagnostico).
 
 Dois testes rejeitam, e os dois falam da variância do erro: o de Breusch-Pagan (p-valor de `r round(diag[4, 2], 3)`) e o CUSUMSQ, que sai da banda de 5% por pouco (razão de `r round(diag[9, 2], 2)`).
-A origem está na amostra: o resíduo é mais disperso entre 1972 e 1979, anos de políticas de rendas e inflação alta, do que de 1980 em diante.
+O CUSUMSQ só cobre a amostra de `r format(zoo::as.yearqtr(min(datas)), "%YT%q")` em diante, porque os primeiros anos são gastos para estimar os coeficientes, e a saída da banda vem de um salto no início dos anos 1980 (@fig-cusum).
+O resíduo também é mais disperso entre 1972 e 1979 do que depois, mas essa diferença não é significativa em um teste simples (@sec-robusto).
 
 Essas falhas não tornam os coeficientes inconsistentes, mas põem em dúvida os erros-padrão usuais.
 Por isso o modelo é mantido e a inferência sobre os termos de nível é refeita com erros de White e de Newey-West: nenhum perde significância (@tbl-robusto).

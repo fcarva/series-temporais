@@ -18,7 +18,7 @@ library(sandwich)    # vcovHC(), NeweyWest()
 
 options(digits = 4, width = 110)
 
-# A busca completa percorre 7^5 = 16.807 modelos por critério e leva dezenas de minutos.
+# A busca completa percorre 6 x 7^4 = 14.406 modelos por critério e leva dezenas de minutos.
 # Com FALSE, o script usa direto as duas ordens que ela encontra e roda em menos de um minuto.
 busca_completa <- FALSE
 
@@ -61,6 +61,13 @@ ardl_bic <- ardl(eq_salarios, data = pss, order = c(4, 0, 0, 4, 2), start = c(19
 ardl_aic <- ardl(eq_salarios, data = pss, order = c(6, 0, 5, 4, 5), start = c(1972, 1))
 ordem <- function(m) paste(if (is.null(m$best_order)) m$order else m$best_order, collapse = ", ")
 c(BIC = length(coef(ardl_bic)), AIC = length(coef(ardl_aic)))   # número de coeficientes
+
+# o teto de 6 limita o AIC? mesmas ordens, com a sétima e a oitava defasagens de w
+teto <- t(sapply(6:8, function(p) {
+  m <- ardl(eq_salarios, data = pss, order = c(p, 0, 5, 4, 5), start = c(1972, 1))
+  c("defasagens de w" = p, coeficientes = length(coef(m)), AIC = AIC(m), BIC = BIC(m))
+}))
+print(round(teto, 2))
 
 # busca heurística (padrão do pacote): rápida, mas não garante o melhor modelo
 heur <- function(maximo, criterio) auto_ardl(eq_salarios, data = pss, max_order = maximo,
@@ -134,34 +141,34 @@ tendencia <- rbind(
 print(round(tendencia, 3))
 
 # ==============================================================================
-# D-A2.4  DIAGNÓSTICO DOS RESÍDUOS (candidato do BIC, por extenso)
+# D-A2.4  DIAGNÓSTICO DOS RESÍDUOS (modelo principal, por extenso)
 # ==============================================================================
 
 # autocorrelação (Breusch-Godfrey). H0: sem autocorrelação até a ordem indicada
 # ordens 1 (trimestre), 4 (um ano) e 8 (dois anos)
-bgtest(ardl_bic, order = 1)
-bgtest(ardl_bic, order = 4)
-bgtest(ardl_bic, order = 8)
+bgtest(ardl_aic, order = 1)
+bgtest(ardl_aic, order = 4)
+bgtest(ardl_aic, order = 8)
 
 # heterocedasticidade: Breusch-Pagan e ARCH-LM(4). H0: variância constante
-bptest(ardl_bic)
+bptest(ardl_aic)
 
 # ARCH-LM de ordem 4: regressão de e² em quatro defasagens; estatística = n * R²
-e2      <- embed(residuals(ardl_bic)^2, 5)
+e2      <- embed(residuals(ardl_aic)^2, 5)
 arch    <- lm(e2[, 1] ~ e2[, -1])
 arch_lm <- nrow(e2) * summary(arch)$r.squared
 c(estatistica = arch_lm, p_valor = pchisq(arch_lm, df = 4, lower.tail = FALSE))
 
 # normalidade (Jarque-Bera) e forma funcional (RESET). H0: normal; H0: forma correta
-jarque.bera.test(residuals(ardl_bic))
-resettest(ardl_bic)
+jarque.bera.test(residuals(ardl_aic))
+resettest(ardl_aic)
 
 # estabilidade: CUSUM e CUSUMSQ. H0: coeficientes e variância estáveis
-ardl_bic_lm <- to_lm(ardl_bic)   # mesma regressão, como objeto lm
-cusum_bic   <- efp(formula(ardl_bic_lm), data = ardl_bic_lm$model, type = "Rec-CUSUM")
-sctest(cusum_bic)
+ardl_aic_lm <- to_lm(ardl_aic)   # mesma regressão, como objeto lm
+cusum_aic   <- efp(formula(ardl_aic_lm), data = ardl_aic_lm$model, type = "Rec-CUSUM")
+sctest(cusum_aic)
 
-w_rec   <- recresid(formula(ardl_bic_lm), data = ardl_bic_lm$model)
+w_rec   <- recresid(formula(ardl_aic_lm), data = ardl_aic_lm$model)
 cusumsq <- cumsum(w_rec^2) / sum(w_rec^2)
 esperado <- seq_along(w_rec) / length(w_rec)
 
@@ -171,7 +178,7 @@ c0   <- 1.358015 / sqrt(n_ew) - 0.6701218 / n_ew - 0.8858694 / n_ew^1.5
 c(maior_desvio = max(abs(cusumsq - esperado)), banda = c0)
 
 par(mfrow = c(1, 2))
-plot(cusum_bic, main = "CUSUM recursivo", xlab = "", ylab = "", col = 1)
+plot(cusum_aic, main = "CUSUM recursivo", xlab = "", ylab = "", col = 1)
 datas <- as.numeric(tail(time(pss), length(w_rec)))
 plot(datas, cusumsq, type = "l", col = 1, ylim = c(-0.2, 1.2), main = "CUSUMSQ", xlab = "", ylab = "")
 lines(datas, esperado + c0, lty = 2, col = 2)
@@ -212,6 +219,7 @@ lapply(as.data.frame(rejeita), function(x) rownames(rejeita)[x])
 # desvio-padrão do resíduo do modelo principal, antes e depois de 1980
 residuo <- residuals(ardl_aic)
 tapply(residuo, ifelse(time(residuo) < 1980, "1972-1979", "1980-1997"), sd)
+var.test(residuo[time(residuo) < 1980], residuo[time(residuo) >= 1980])   # H0: variâncias iguais
 
 # estatística t dos termos de nível com erro-padrão usual, de White e de Newey-West
 uecm_aic <- uecm(ardl_aic)   # mesma regressão, escrita em níveis defasados e diferenças
