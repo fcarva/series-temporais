@@ -3,7 +3,8 @@
 #
 # Roda sozinho, de qualquer pasta. Mesmo código do caderno A1_ordem_integracao.qmd,
 # sem o texto. Cada bloco corresponde a uma decisão de DECISOES.md (D-A1.1 a D-A1.7);
-# nenhuma está fechada: o script mostra as alternativas lado a lado.
+# as sete foram fechadas em 2026-12-19; as alternativas ficam como sensibilidade
+# e o último bloco aplica só as regras escolhidas.
 #
 # Pacotes: install.packages(c("ARDL", "zoo", "urca"))
 
@@ -276,3 +277,52 @@ print(noquote(ifelse(rejeita, "R", ".")))
 # quantos dos 12 testes concordam com o padrão I(1)
 padrao_I1 <- c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE)
 colSums(rejeita == padrao_I1)
+
+# ==============================================================================
+# CLASSIFICAÇÃO COM AS SETE DECISÕES FECHADAS (item b)
+# ==============================================================================
+
+# amostra de cada série: banco inteiro (D-A1.1); UR de 1972T4 em diante (D-A1.5)
+amostra <- list(w = pss[, "w"], Prod = pss[, "Prod"], UR = window(pss[, "UR"], start = c(1972, 4)),
+                Wedge = pss[, "Wedge"], Union = pss[, "Union"])
+schwert <- function(y) floor(12 * (length(y) / 100)^(1/4))
+
+# ADF: sequência de Pfaff (D-A1.2) com máximo de Schwert e BIC (D-A1.3), no nível e na diferença
+adf_nivel <- sapply(amostra, function(y) sequencia_pfaff(y, lags = schwert(y), selectlags = "BIC"))
+adf_dif   <- sapply(amostra, function(y) sequencia_pfaff(diff(y), lags = schwert(y), selectlags = "BIC"))
+
+# PP, DF-GLS e KPSS (D-A1.4): com tendência se o ADF manteve tendência ou deriva; senão, com constante
+com_tendencia <- grepl("tendência|com deriva", adf_nivel)
+um_teste <- function(y, tendencia) {
+  pp   <- ur.pp(y, type = "Z-tau", model = if (tendencia) "trend" else "constant", lags = "short")
+  ers  <- ur.ers(y, type = "DF-GLS", model = if (tendencia) "trend" else "constant", lag.max = 4)
+  kpss <- ur.kpss(y, type = if (tendencia) "tau" else "mu", lags = "short")
+  c(PP = pp@teststat < pp@cval[1, "5pct"], "DF-GLS" = ers@teststat < ers@cval[1, "5pct"],
+    KPSS = kpss@teststat > kpss@cval[1, "5pct"])
+}
+nivel <- mapply(um_teste, amostra, com_tendencia)
+dif   <- sapply(amostra, function(y) um_teste(diff(y), tendencia = FALSE))
+
+# regra de D-A1.7
+# I(1): nenhum teste rejeita raiz unitária no nível, o KPSS rejeita estacionariedade, e ADF e PP rejeitam na diferença
+# I(2) afastada: ADF e PP rejeitam raiz unitária na diferença
+raiz_nivel <- !grepl("^estacionária", adf_nivel) & !nivel["PP", ] & !nivel["DF-GLS", ]
+dif_estac  <- grepl("^estacionária", adf_dif) & dif["PP", ]
+classe     <- ifelse(raiz_nivel & nivel["KPSS", ] & dif_estac, "I(1)", "indefinida entre I(0) e I(1)")
+classe["Union"] <- "caso à parte (D-A1.6)"
+
+marca <- function(x) ifelse(x, "R", "·")
+final <- data.frame(
+  "ADF, nível"      = adf_nivel,
+  "PP"              = marca(nivel["PP", ]),
+  "DF-GLS"          = marca(nivel["DF-GLS", ]),
+  "KPSS"            = marca(nivel["KPSS", ]),
+  "ADF, diferença"  = marca(grepl("^estacionária", adf_dif)),
+  "PP, dif."        = marca(dif["PP", ]),
+  "DF-GLS, dif."    = marca(dif["DF-GLS", ]),
+  "KPSS, dif."      = marca(dif["KPSS", ]),
+  "I(2)"            = ifelse(dif_estac, "afastada", "ver texto"),
+  "classificação"   = classe,
+  check.names = FALSE
+)
+print(final)

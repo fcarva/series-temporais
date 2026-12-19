@@ -3236,7 +3236,7 @@ window.Quarto = {
   <li><a href="#sec-outros" id="toc-sec-outros" class="nav-link" data-scroll-target="#sec-outros"><span class="header-section-number">8</span> Outros testes</a></li>
   <li><a href="#sec-casos" id="toc-sec-casos" class="nav-link" data-scroll-target="#sec-casos"><span class="header-section-number">9</span> Dois casos difíceis: desemprego e densidade sindical</a></li>
   <li><a href="#sec-quadro" id="toc-sec-quadro" class="nav-link" data-scroll-target="#sec-quadro"><span class="header-section-number">10</span> Quadro da evidência</a></li>
-  <li><a href="#em-aberto" id="toc-em-aberto" class="nav-link" data-scroll-target="#em-aberto"><span class="header-section-number">11</span> Em aberto</a></li>
+  <li><a href="#sec-final" id="toc-sec-final" class="nav-link" data-scroll-target="#sec-final"><span class="header-section-number">11</span> A classificação, com as decisões fechadas</a></li>
   <li><a href="#item-c-por-que-não-i2" id="toc-item-c-por-que-não-i2" class="nav-link" data-scroll-target="#item-c-por-que-não-i2"><span class="header-section-number">12</span> Item (c): por que não I(2)</a></li>
   </ul>
 </nav>
@@ -3263,17 +3263,17 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled" title="Nada está decidido">
+<div class="callout callout-style-default callout-important callout-titled" title="Decisões fechadas em 2026-12-19">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-Nada está decidido
+Decisões fechadas em 2026-12-19
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Este caderno mostra <strong>o que muda no resultado quando cada escolha muda</strong>. As escolhas estão em <code>DECISOES.md</code> (D-A1.1 a D-A1.7) e continuam abertas.</p>
+<p>As sete escolhas da A.1 (D-A1.1 a D-A1.7, em <code>DECISOES.md</code>) estão fechadas. O caderno continua mostrando <strong>o que muda no resultado quando cada escolha muda</strong>; a classificação final, só com as regras escolhidas, está em <a href="#sec-final" class="quarto-xref">Seção 11</a>.</p>
 </div>
 </div>
 <p>O professor pede duas coisas na entrega: <strong>código comentado</strong> e <strong>texto com as respostas discursivas</strong>. O caderno já nasce nesse formato:</p>
@@ -4560,6 +4560,7 @@ tau1 -2.6 -1.95 -1.61</code></pre>
 </div>
 </div>
 <p>Depois do degrau, o ADF em nível dá -3.42 contra um valor crítico de 5% de -2.88, e o da diferença dá -3.44 contra -1.95. Compare com as linhas de <code>UR</code> nas tabelas anteriores: a leitura da série muda quando o degrau sai da amostra.</p>
+<p>Esse resultado em nível é frágil. O máximo aqui é de 8 defasagens; com o máximo de Schwert, que é a regra fechada em D-A1.3, a amostra efetiva perde mais quatro trimestres e o ADF em nível deixa de rejeitar (<a href="#tbl-final" class="quarto-xref">Tabela 10</a>). O que não muda de uma regra para a outra é a rejeição na diferença.</p>
 <p>Segunda forma: o teste de Zivot e Andrews, que estima a data da quebra (PFAFF p.119-121).</p>
 <div class="hipoteses">
 <p><strong>H0:</strong> raiz unitária sem quebra. <strong>H1:</strong> estacionária em torno de tendência com uma quebra. Rejeita H0 se a estatística &lt; valor crítico.</p>
@@ -4847,20 +4848,219 @@ Tabela 9: Rejeição a 5% (R) por teste e por série, com todo o banco.
 </div>
 <p>Nenhuma série fecha os 12. Em <code>w</code>, destoam o KPSS de janela longa em nível e o DF-GLS na diferença (com 4 defasagens fixas), embora ADF e PP rejeitem raiz unitária na diferença com folga. Um teste isolado em desacordo não derruba uma classificação, mas mostra por que a bateria (D-A1.4) e a regra para lidar com desacordos (D-A1.7) precisam ser escolhidas antes de olhar o resultado.</p>
 <p>PSS relatam que os ADF deles favorecem raiz unitária apenas para salário real e produtividade (PSS p.21). É coerente com a leitura macroeconômica: as duas séries com tendência de crescimento são as únicas claramente I(1), e as variáveis de mercado de trabalho e de instituição ficam na zona cinzenta.</p>
-<div class="resposta pendente">
-<p><strong>Item (b).</strong> A tabela final e a classificação de cada série dependem de D-A1.1 a D-A1.7. O que já é firme, sob qualquer combinação examinada: salário real e produtividade têm raiz unitária em nível e diferença estacionária. Para desemprego, cunha e densidade sindical, a classificação muda com a amostra, com os termos determinísticos e com as defasagens.</p>
-</div>
 </section>
-<section id="em-aberto" class="level2" data-number="11">
-<h2 data-number="11" class="anchored" data-anchor-id="em-aberto"><span class="header-section-number">11</span> Em aberto</h2>
-<p><strong>D-A1.1, amostra.</strong> Todo o banco aproveita oito observações a mais; 1972T1 em diante alinha os testes com a amostra em que o ARDL será estimado. Com 4 defasagens, a conclusão sobre <code>Union</code> muda de uma amostra para a outra (<a href="#tbl-amostra" class="quarto-xref">Tabela 1</a>).</p>
-<p><strong>D-A1.2, termos determinísticos.</strong> Tendência para todas é o mais simples e é o roteiro de RS-EG. Decidir série a série segue Pfaff e RS-VECM e conversa melhor com a teoria (taxa natural para o desemprego), mas pede uma justificativa para <code>UR</code>, <code>Wedge</code> e <code>Union</code> (<a href="#sec-deterministicos" class="quarto-xref">Seção 6</a>).</p>
-<p><strong>D-A1.3, defasagens.</strong> Para <code>w</code> e <code>Prod</code>, tanto faz. Para as outras três, o número de defasagens muda a estatística a ponto de inverter a conclusão em alguns valores de k (<a href="#sec-defasagens" class="quarto-xref">Seção 7</a>). BIC é o que os scripts de aula usam; AIC e geral-para-específico protegem mais contra autocorrelação residual, ao custo de potência. Uma saída é reportar a sensibilidade em vez de um único número.</p>
-<p><strong>D-A1.4, bateria.</strong> ADF + KPSS reproduz o critério ensinado em aula. PP e DF-GLS acrescentam robustez, e também mais linhas em desacordo para explicar.</p>
-<p><strong>D-A1.5, desemprego.</strong> Ignorar o degrau é o que um teste padrão faz. Cortar a amostra em 1972T4 é transparente e fácil de justificar. Zivot-Andrews é o tratamento formal, mas a quebra está na borda da amostra.</p>
-<p><strong>D-A1.6, densidade sindical.</strong> Tratá-la como as demais gera estatísticas instáveis. Declará-la caso à parte é mais honesto, e a pergunta relevante deixa de ser “I(0) ou I(1)?” e passa a ser “há risco de I(2)?”.</p>
-<p><strong>D-A1.7, séries ambíguas.</strong> Forçar uma classificação dá uma tabela limpa. Reportar “indefinida entre I(0) e I(1)” é compatível com a lógica do <em>bounds test</em>, que existe para esse caso; aí só precisa ficar demonstrada a ausência de I(2).</p>
-<p>O que estas escolhas alteram adiante: a tendência no ARDL (D-A2.3), o caso do <em>bounds test</em> (D-A3.1) e a leitura das zonas inconclusivas em A.3.</p>
+<section id="sec-final" class="level2" data-number="11">
+<h2 data-number="11" class="anchored" data-anchor-id="sec-final"><span class="header-section-number">11</span> A classificação, com as decisões fechadas</h2>
+<p>As sete decisões da A.1 foram fechadas em 2026-12-19. O quadro acima fica como evidência de sensibilidade; a tabela abaixo aplica só as regras escolhidas.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Decisão</th>
+<th>Regra</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D-A1.1</td>
+<td>banco inteiro, 1970T1-1997T4</td>
+</tr>
+<tr class="even">
+<td>D-A1.2</td>
+<td>termos determinísticos pela sequência de Pfaff, série a série</td>
+</tr>
+<tr class="odd">
+<td>D-A1.3</td>
+<td>máximo de Schwert e redução por BIC</td>
+</tr>
+<tr class="even">
+<td>D-A1.4</td>
+<td>ADF, Phillips-Perron, DF-GLS e KPSS</td>
+</tr>
+<tr class="odd">
+<td>D-A1.5</td>
+<td><code>UR</code> testada de 1972T4 em diante</td>
+</tr>
+<tr class="even">
+<td>D-A1.6</td>
+<td><code>Union</code> fica no modelo e é caso à parte nos testes</td>
+</tr>
+<tr class="odd">
+<td>D-A1.7</td>
+<td>série com testes em desacordo é reportada como indefinida entre I(0) e I(1)</td>
+</tr>
+</tbody>
+</table>
+<div class="hipoteses">
+<p><strong>ADF, PP e DF-GLS.</strong> H0: raiz unitária. “R” = rejeita a 5%.</p>
+<p><strong>KPSS.</strong> H0: estacionária. “R” = rejeita a 5%.</p>
+<p>O padrão de uma I(1) é: no nível, “·” em PP e DF-GLS e “R” no KPSS; na diferença, o contrário.</p>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="co"># amostra de cada série: banco inteiro (D-A1.1); UR de 1972T4 em diante (D-A1.5)</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>amostra <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">w =</span> pss[, <span class="st">&quot;w&quot;</span>], <span class="at">Prod =</span> pss[, <span class="st">&quot;Prod&quot;</span>], <span class="at">UR =</span> <span class="fu">window</span>(pss[, <span class="st">&quot;UR&quot;</span>], <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1972</span>, <span class="dv">4</span>)),</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">Wedge =</span> pss[, <span class="st">&quot;Wedge&quot;</span>], <span class="at">Union =</span> pss[, <span class="st">&quot;Union&quot;</span>])</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>schwert <span class="ot">&lt;-</span> <span class="cf">function</span>(y) <span class="fu">floor</span>(<span class="dv">12</span> <span class="sc">*</span> (<span class="fu">length</span>(y) <span class="sc">/</span> <span class="dv">100</span>)<span class="sc">^</span>(<span class="dv">1</span><span class="sc">/</span><span class="dv">4</span>))</span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a><span class="co"># ADF: sequência de Pfaff (D-A1.2) com máximo de Schwert e BIC (D-A1.3), no nível e na diferença</span></span>
+<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a>adf_nivel <span class="ot">&lt;-</span> <span class="fu">sapply</span>(amostra, <span class="cf">function</span>(y) <span class="fu">sequencia_pfaff</span>(y, <span class="at">lags =</span> <span class="fu">schwert</span>(y), <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span>
+<span id="cb56-8"><a href="#cb56-8" aria-hidden="true" tabindex="-1"></a>adf_dif   <span class="ot">&lt;-</span> <span class="fu">sapply</span>(amostra, <span class="cf">function</span>(y) <span class="fu">sequencia_pfaff</span>(<span class="fu">diff</span>(y), <span class="at">lags =</span> <span class="fu">schwert</span>(y), <span class="at">selectlags =</span> <span class="st">&quot;BIC&quot;</span>))</span>
+<span id="cb56-9"><a href="#cb56-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-10"><a href="#cb56-10" aria-hidden="true" tabindex="-1"></a><span class="co"># PP, DF-GLS e KPSS (D-A1.4): com tendência se o ADF manteve tendência ou deriva; senão, com constante</span></span>
+<span id="cb56-11"><a href="#cb56-11" aria-hidden="true" tabindex="-1"></a>com_tendencia <span class="ot">&lt;-</span> <span class="fu">grepl</span>(<span class="st">&quot;tendência|com deriva&quot;</span>, adf_nivel)</span>
+<span id="cb56-12"><a href="#cb56-12" aria-hidden="true" tabindex="-1"></a>um_teste <span class="ot">&lt;-</span> <span class="cf">function</span>(y, tendencia) {</span>
+<span id="cb56-13"><a href="#cb56-13" aria-hidden="true" tabindex="-1"></a>  pp   <span class="ot">&lt;-</span> <span class="fu">ur.pp</span>(y, <span class="at">type =</span> <span class="st">&quot;Z-tau&quot;</span>, <span class="at">model =</span> <span class="cf">if</span> (tendencia) <span class="st">&quot;trend&quot;</span> <span class="cf">else</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)</span>
+<span id="cb56-14"><a href="#cb56-14" aria-hidden="true" tabindex="-1"></a>  ers  <span class="ot">&lt;-</span> <span class="fu">ur.ers</span>(y, <span class="at">type =</span> <span class="st">&quot;DF-GLS&quot;</span>, <span class="at">model =</span> <span class="cf">if</span> (tendencia) <span class="st">&quot;trend&quot;</span> <span class="cf">else</span> <span class="st">&quot;constant&quot;</span>, <span class="at">lag.max =</span> <span class="dv">4</span>)</span>
+<span id="cb56-15"><a href="#cb56-15" aria-hidden="true" tabindex="-1"></a>  kpss <span class="ot">&lt;-</span> <span class="fu">ur.kpss</span>(y, <span class="at">type =</span> <span class="cf">if</span> (tendencia) <span class="st">&quot;tau&quot;</span> <span class="cf">else</span> <span class="st">&quot;mu&quot;</span>, <span class="at">lags =</span> <span class="st">&quot;short&quot;</span>)</span>
+<span id="cb56-16"><a href="#cb56-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">PP =</span> pp<span class="sc">@</span>teststat <span class="sc">&lt;</span> pp<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>], <span class="st">&quot;DF-GLS&quot;</span> <span class="ot">=</span> ers<span class="sc">@</span>teststat <span class="sc">&lt;</span> ers<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>],</span>
+<span id="cb56-17"><a href="#cb56-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">KPSS =</span> kpss<span class="sc">@</span>teststat <span class="sc">&gt;</span> kpss<span class="sc">@</span>cval[<span class="dv">1</span>, <span class="st">&quot;5pct&quot;</span>])</span>
+<span id="cb56-18"><a href="#cb56-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb56-19"><a href="#cb56-19" aria-hidden="true" tabindex="-1"></a>nivel <span class="ot">&lt;-</span> <span class="fu">mapply</span>(um_teste, amostra, com_tendencia)</span>
+<span id="cb56-20"><a href="#cb56-20" aria-hidden="true" tabindex="-1"></a>dif   <span class="ot">&lt;-</span> <span class="fu">sapply</span>(amostra, <span class="cf">function</span>(y) <span class="fu">um_teste</span>(<span class="fu">diff</span>(y), <span class="at">tendencia =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb56-21"><a href="#cb56-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-22"><a href="#cb56-22" aria-hidden="true" tabindex="-1"></a><span class="co"># regra de D-A1.7</span></span>
+<span id="cb56-23"><a href="#cb56-23" aria-hidden="true" tabindex="-1"></a><span class="co"># I(1): nenhum teste rejeita raiz unitária no nível, o KPSS rejeita estacionariedade, e ADF e PP rejeitam na diferença</span></span>
+<span id="cb56-24"><a href="#cb56-24" aria-hidden="true" tabindex="-1"></a><span class="co"># I(2) afastada: ADF e PP rejeitam raiz unitária na diferença</span></span>
+<span id="cb56-25"><a href="#cb56-25" aria-hidden="true" tabindex="-1"></a>raiz_nivel <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">grepl</span>(<span class="st">&quot;^estacionária&quot;</span>, adf_nivel) <span class="sc">&amp;</span> <span class="sc">!</span>nivel[<span class="st">&quot;PP&quot;</span>, ] <span class="sc">&amp;</span> <span class="sc">!</span>nivel[<span class="st">&quot;DF-GLS&quot;</span>, ]</span>
+<span id="cb56-26"><a href="#cb56-26" aria-hidden="true" tabindex="-1"></a>dif_estac  <span class="ot">&lt;-</span> <span class="fu">grepl</span>(<span class="st">&quot;^estacionária&quot;</span>, adf_dif) <span class="sc">&amp;</span> dif[<span class="st">&quot;PP&quot;</span>, ]</span>
+<span id="cb56-27"><a href="#cb56-27" aria-hidden="true" tabindex="-1"></a>classe     <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(raiz_nivel <span class="sc">&amp;</span> nivel[<span class="st">&quot;KPSS&quot;</span>, ] <span class="sc">&amp;</span> dif_estac, <span class="st">&quot;I(1)&quot;</span>, <span class="st">&quot;indefinida entre I(0) e I(1)&quot;</span>)</span>
+<span id="cb56-28"><a href="#cb56-28" aria-hidden="true" tabindex="-1"></a>classe[<span class="st">&quot;Union&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;caso à parte (D-A1.6)&quot;</span></span>
+<span id="cb56-29"><a href="#cb56-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-30"><a href="#cb56-30" aria-hidden="true" tabindex="-1"></a>marca <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">ifelse</span>(x, <span class="st">&quot;R&quot;</span>, <span class="st">&quot;·&quot;</span>)</span>
+<span id="cb56-31"><a href="#cb56-31" aria-hidden="true" tabindex="-1"></a>final <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb56-32"><a href="#cb56-32" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;ADF, nível&quot;</span>      <span class="ot">=</span> adf_nivel,</span>
+<span id="cb56-33"><a href="#cb56-33" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;PP&quot;</span>              <span class="ot">=</span> <span class="fu">marca</span>(nivel[<span class="st">&quot;PP&quot;</span>, ]),</span>
+<span id="cb56-34"><a href="#cb56-34" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;DF-GLS&quot;</span>          <span class="ot">=</span> <span class="fu">marca</span>(nivel[<span class="st">&quot;DF-GLS&quot;</span>, ]),</span>
+<span id="cb56-35"><a href="#cb56-35" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;KPSS&quot;</span>            <span class="ot">=</span> <span class="fu">marca</span>(nivel[<span class="st">&quot;KPSS&quot;</span>, ]),</span>
+<span id="cb56-36"><a href="#cb56-36" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;ADF, diferença&quot;</span>  <span class="ot">=</span> <span class="fu">marca</span>(<span class="fu">grepl</span>(<span class="st">&quot;^estacionária&quot;</span>, adf_dif)),</span>
+<span id="cb56-37"><a href="#cb56-37" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;PP, dif.&quot;</span>        <span class="ot">=</span> <span class="fu">marca</span>(dif[<span class="st">&quot;PP&quot;</span>, ]),</span>
+<span id="cb56-38"><a href="#cb56-38" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;DF-GLS, dif.&quot;</span>    <span class="ot">=</span> <span class="fu">marca</span>(dif[<span class="st">&quot;DF-GLS&quot;</span>, ]),</span>
+<span id="cb56-39"><a href="#cb56-39" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;KPSS, dif.&quot;</span>      <span class="ot">=</span> <span class="fu">marca</span>(dif[<span class="st">&quot;KPSS&quot;</span>, ]),</span>
+<span id="cb56-40"><a href="#cb56-40" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;I(2)&quot;</span>            <span class="ot">=</span> <span class="fu">ifelse</span>(dif_estac, <span class="st">&quot;afastada&quot;</span>, <span class="st">&quot;ver texto&quot;</span>),</span>
+<span id="cb56-41"><a href="#cb56-41" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;classificação&quot;</span>   <span class="ot">=</span> classe,</span>
+<span id="cb56-42"><a href="#cb56-42" aria-hidden="true" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span></span>
+<span id="cb56-43"><a href="#cb56-43" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb56-44"><a href="#cb56-44" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(final, <span class="at">align =</span> <span class="st">&quot;lccccccccl&quot;</span>)</span></code><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="tbl-final" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-final-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 10: Classificação das cinco séries com as regras escolhidas. R = rejeita a 5%.
+</figcaption>
+<div aria-describedby="tbl-final-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 4%">
+<col style="width: 23%">
+<col style="width: 2%">
+<col style="width: 5%">
+<col style="width: 4%">
+<col style="width: 10%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 8%">
+<col style="width: 6%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">ADF, nível</th>
+<th style="text-align: center;">PP</th>
+<th style="text-align: center;">DF-GLS</th>
+<th style="text-align: center;">KPSS</th>
+<th style="text-align: center;">ADF, diferença</th>
+<th style="text-align: center;">PP, dif.</th>
+<th style="text-align: center;">DF-GLS, dif.</th>
+<th style="text-align: center;">KPSS, dif.</th>
+<th style="text-align: center;">I(2)</th>
+<th style="text-align: left;">classificação</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">w</td>
+<td style="text-align: left;">raiz unitária com deriva</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">afastada</td>
+<td style="text-align: left;">I(1)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Prod</td>
+<td style="text-align: left;">raiz unitária com deriva</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">afastada</td>
+<td style="text-align: left;">I(1)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">UR</td>
+<td style="text-align: left;">raiz unitária sem deriva</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">afastada</td>
+<td style="text-align: left;">I(1)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Wedge</td>
+<td style="text-align: left;">estacionária em torno de média</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">afastada</td>
+<td style="text-align: left;">indefinida entre I(0) e I(1)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Union</td>
+<td style="text-align: left;">estacionária em torno de tendência</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">·</td>
+<td style="text-align: center;">R</td>
+<td style="text-align: center;">afastada</td>
+<td style="text-align: left;">caso à parte (D-A1.6)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="resposta">
+<p><strong>Item (b).</strong> Com todo o banco, termos determinísticos escolhidos pela sequência de Pfaff, defasagens pelo máximo de Schwert com BIC e quatro testes, a classificação é a da <a href="#tbl-final" class="quarto-xref">Tabela 10</a>.</p>
+<p>Salário real e produtividade são I(1): raiz unitária com deriva no nível e diferença estacionária. É o resultado que não muda sob nenhuma das alternativas examinadas neste caderno.</p>
+<p>O desemprego, testado depois do degrau de 1972T3, também se comporta como I(1) pelas regras escolhidas. A conclusão é menos firme que a das duas primeiras. Com máximo de 8 defasagens em vez de 12, a amostra efetiva ganha quatro trimestres e o ADF no nível rejeita raiz unitária (<a href="#sec-casos" class="quarto-xref">Seção 9</a>); além disso, uma taxa é limitada por construção. O que se sustenta é que a série é no máximo I(1).</p>
+<p>A cunha é reportada como indefinida entre I(0) e I(1): ADF e DF-GLS rejeitam raiz unitária no nível, Phillips-Perron não rejeita e o KPSS rejeita estacionariedade. A leitura do ADF também muda com a regra de defasagens (<a href="#sec-escolhida" class="quarto-xref">Seção 7.4</a>).</p>
+<p>A densidade sindical é caso à parte. A série é construída, constante desde 1980T4 (PSS p.20, nota 22), e os testes de raiz unitária não são confiáveis para ela; a linha da tabela fica registrada, sem classificação.</p>
+<p>PSS relatam o mesmo quadro: evidência forte de raiz unitária só para salário e produtividade (PSS p.21). A indefinição das demais não compromete o passo seguinte, porque o teste de limites dispensa essa classificação; ele só exige que nenhuma série seja I(2).</p>
+</div>
 </section>
 <section id="item-c-por-que-não-i2" class="level2" data-number="12">
 <h2 data-number="12" class="anchored" data-anchor-id="item-c-por-que-não-i2"><span class="header-section-number">12</span> Item (c): por que não I(2)</h2>
@@ -4875,8 +5075,10 @@ Tabela 9: Rejeição a 5% (R) por teste e por série, com todo o banco.
 </ol>
 <p>Em termos econômicos: um salário real I(1) não pode estar ancorado, no longo prazo, em uma variável cuja <em>taxa de variação</em> vaga sem rumo. Por isso o pré-teste exigido é mais fraco que o usual. Não é preciso saber se cada série é I(0) ou I(1); basta descartar I(2), e o teste relevante é o da <strong>diferença</strong>.</p>
 </div>
-<div class="resposta pendente">
-<p><strong>Item (c), segunda parte.</strong> O quadro (<a href="#tbl-quadro" class="quarto-xref">Tabela 9</a>) aponta onde olhar: as linhas “Diferença” de <code>UR</code> e <code>Union</code>. Se o que aparece ali é I(2) de fato ou efeito do degrau de 1972T3 e do trecho constante depois de 1981 depende de D-A1.5 e D-A1.6.</p>
+<div class="resposta">
+<p><strong>Item (c), segunda parte.</strong> Nenhuma série da base ameaça a hipótese.</p>
+<p>Com as regras escolhidas, ADF e Phillips-Perron rejeitam raiz unitária na primeira diferença das cinco séries (<a href="#tbl-final" class="quarto-xref">Tabela 10</a>): nenhuma é I(2).</p>
+<p>Duas séries pareciam ameaçar a hipótese no quadro de sensibilidade (<a href="#tbl-quadro" class="quarto-xref">Tabela 9</a>), e as duas têm explicação. No desemprego, a não rejeição na diferença com o banco inteiro vem de uma única observação, o degrau de 1972T3, e some quando o teste começa em 1972T4. Na densidade sindical, dois terços das variações são exatamente zero, e o teste na diferença informa pouco, rejeite ou não. O argumento para ela não depende de teste: uma série que fica constante não acumula tendência estocástica de segunda ordem.</p>
 </div>
 </section>
 

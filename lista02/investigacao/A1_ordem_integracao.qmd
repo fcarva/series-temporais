@@ -10,9 +10,9 @@ source("_tema.R")
 options(digits = 4, width = 96)
 ```
 
-::: {.callout-important title="Nada está decidido"}
-Este caderno mostra **o que muda no resultado quando cada escolha muda**.
-As escolhas estão em `DECISOES.md` (D-A1.1 a D-A1.7) e continuam abertas.
+::: {.callout-important title="Decisões fechadas em 2026-12-19"}
+As sete escolhas da A.1 (D-A1.1 a D-A1.7, em `DECISOES.md`) estão fechadas.
+O caderno continua mostrando **o que muda no resultado quando cada escolha muda**; a classificação final, só com as regras escolhidas, está em @sec-final.
 :::
 
 O professor pede duas coisas na entrega: **código comentado** e **texto com as respostas discursivas**.
@@ -532,6 +532,10 @@ summary(adf_dur_pos)
 Depois do degrau, o ADF em nível dá `r round(adf_ur_pos@teststat[1], 2)` contra um valor crítico de 5% de `r adf_ur_pos@cval["tau2", "5pct"]`, e o da diferença dá `r round(adf_dur_pos@teststat[1], 2)` contra `r adf_dur_pos@cval["tau1", "5pct"]`.
 Compare com as linhas de `UR` nas tabelas anteriores: a leitura da série muda quando o degrau sai da amostra.
 
+Esse resultado em nível é frágil.
+O máximo aqui é de 8 defasagens; com o máximo de Schwert, que é a regra fechada em D-A1.3, a amostra efetiva perde mais quatro trimestres e o ADF em nível deixa de rejeitar (@tbl-final).
+O que não muda de uma regra para a outra é a rejeição na diferença.
+
 Segunda forma: o teste de Zivot e Andrews, que estima a data da quebra (PFAFF p.119-121).
 
 ::: {.hipoteses}
@@ -621,29 +625,98 @@ Um teste isolado em desacordo não derruba uma classificação, mas mostra por q
 PSS relatam que os ADF deles favorecem raiz unitária apenas para salário real e produtividade (PSS p.21).
 É coerente com a leitura macroeconômica: as duas séries com tendência de crescimento são as únicas claramente I(1), e as variáveis de mercado de trabalho e de instituição ficam na zona cinzenta.
 
-::: {.resposta .pendente}
-**Item (b).** A tabela final e a classificação de cada série dependem de D-A1.1 a D-A1.7.
-O que já é firme, sob qualquer combinação examinada: salário real e produtividade têm raiz unitária em nível e diferença estacionária.
-Para desemprego, cunha e densidade sindical, a classificação muda com a amostra, com os termos determinísticos e com as defasagens.
+## A classificação, com as decisões fechadas {#sec-final}
+
+As sete decisões da A.1 foram fechadas em 2026-12-19.
+O quadro acima fica como evidência de sensibilidade; a tabela abaixo aplica só as regras escolhidas.
+
+| Decisão | Regra |
+|---|---|
+| D-A1.1 | banco inteiro, 1970T1-1997T4 |
+| D-A1.2 | termos determinísticos pela sequência de Pfaff, série a série |
+| D-A1.3 | máximo de Schwert e redução por BIC |
+| D-A1.4 | ADF, Phillips-Perron, DF-GLS e KPSS |
+| D-A1.5 | `UR` testada de 1972T4 em diante |
+| D-A1.6 | `Union` fica no modelo e é caso à parte nos testes |
+| D-A1.7 | série com testes em desacordo é reportada como indefinida entre I(0) e I(1) |
+
+::: {.hipoteses}
+**ADF, PP e DF-GLS.** H0: raiz unitária. "R" = rejeita a 5%.
+
+**KPSS.** H0: estacionária. "R" = rejeita a 5%.
+
+O padrão de uma I(1) é: no nível, "·" em PP e DF-GLS e "R" no KPSS; na diferença, o contrário.
 :::
 
-## Em aberto
+```{r}
+#| label: tbl-final
+#| tbl-cap: "Classificação das cinco séries com as regras escolhidas. R = rejeita a 5%."
+# amostra de cada série: banco inteiro (D-A1.1); UR de 1972T4 em diante (D-A1.5)
+amostra <- list(w = pss[, "w"], Prod = pss[, "Prod"], UR = window(pss[, "UR"], start = c(1972, 4)),
+                Wedge = pss[, "Wedge"], Union = pss[, "Union"])
+schwert <- function(y) floor(12 * (length(y) / 100)^(1/4))
 
-**D-A1.1, amostra.** Todo o banco aproveita oito observações a mais; 1972T1 em diante alinha os testes com a amostra em que o ARDL será estimado. Com 4 defasagens, a conclusão sobre `Union` muda de uma amostra para a outra (@tbl-amostra).
+# ADF: sequência de Pfaff (D-A1.2) com máximo de Schwert e BIC (D-A1.3), no nível e na diferença
+adf_nivel <- sapply(amostra, function(y) sequencia_pfaff(y, lags = schwert(y), selectlags = "BIC"))
+adf_dif   <- sapply(amostra, function(y) sequencia_pfaff(diff(y), lags = schwert(y), selectlags = "BIC"))
 
-**D-A1.2, termos determinísticos.** Tendência para todas é o mais simples e é o roteiro de RS-EG. Decidir série a série segue Pfaff e RS-VECM e conversa melhor com a teoria (taxa natural para o desemprego), mas pede uma justificativa para `UR`, `Wedge` e `Union` (@sec-deterministicos).
+# PP, DF-GLS e KPSS (D-A1.4): com tendência se o ADF manteve tendência ou deriva; senão, com constante
+com_tendencia <- grepl("tendência|com deriva", adf_nivel)
+um_teste <- function(y, tendencia) {
+  pp   <- ur.pp(y, type = "Z-tau", model = if (tendencia) "trend" else "constant", lags = "short")
+  ers  <- ur.ers(y, type = "DF-GLS", model = if (tendencia) "trend" else "constant", lag.max = 4)
+  kpss <- ur.kpss(y, type = if (tendencia) "tau" else "mu", lags = "short")
+  c(PP = pp@teststat < pp@cval[1, "5pct"], "DF-GLS" = ers@teststat < ers@cval[1, "5pct"],
+    KPSS = kpss@teststat > kpss@cval[1, "5pct"])
+}
+nivel <- mapply(um_teste, amostra, com_tendencia)
+dif   <- sapply(amostra, function(y) um_teste(diff(y), tendencia = FALSE))
 
-**D-A1.3, defasagens.** Para `w` e `Prod`, tanto faz. Para as outras três, o número de defasagens muda a estatística a ponto de inverter a conclusão em alguns valores de k (@sec-defasagens). BIC é o que os scripts de aula usam; AIC e geral-para-específico protegem mais contra autocorrelação residual, ao custo de potência. Uma saída é reportar a sensibilidade em vez de um único número.
+# regra de D-A1.7
+# I(1): nenhum teste rejeita raiz unitária no nível, o KPSS rejeita estacionariedade, e ADF e PP rejeitam na diferença
+# I(2) afastada: ADF e PP rejeitam raiz unitária na diferença
+raiz_nivel <- !grepl("^estacionária", adf_nivel) & !nivel["PP", ] & !nivel["DF-GLS", ]
+dif_estac  <- grepl("^estacionária", adf_dif) & dif["PP", ]
+classe     <- ifelse(raiz_nivel & nivel["KPSS", ] & dif_estac, "I(1)", "indefinida entre I(0) e I(1)")
+classe["Union"] <- "caso à parte (D-A1.6)"
 
-**D-A1.4, bateria.** ADF + KPSS reproduz o critério ensinado em aula. PP e DF-GLS acrescentam robustez, e também mais linhas em desacordo para explicar.
+marca <- function(x) ifelse(x, "R", "·")
+final <- data.frame(
+  "ADF, nível"      = adf_nivel,
+  "PP"              = marca(nivel["PP", ]),
+  "DF-GLS"          = marca(nivel["DF-GLS", ]),
+  "KPSS"            = marca(nivel["KPSS", ]),
+  "ADF, diferença"  = marca(grepl("^estacionária", adf_dif)),
+  "PP, dif."        = marca(dif["PP", ]),
+  "DF-GLS, dif."    = marca(dif["DF-GLS", ]),
+  "KPSS, dif."      = marca(dif["KPSS", ]),
+  "I(2)"            = ifelse(dif_estac, "afastada", "ver texto"),
+  "classificação"   = classe,
+  check.names = FALSE
+)
+knitr::kable(final, align = "lccccccccl")
+```
 
-**D-A1.5, desemprego.** Ignorar o degrau é o que um teste padrão faz. Cortar a amostra em 1972T4 é transparente e fácil de justificar. Zivot-Andrews é o tratamento formal, mas a quebra está na borda da amostra.
+::: {.resposta}
+**Item (b).** Com todo o banco, termos determinísticos escolhidos pela sequência de Pfaff, defasagens pelo máximo de Schwert com BIC e quatro testes, a classificação é a da @tbl-final.
 
-**D-A1.6, densidade sindical.** Tratá-la como as demais gera estatísticas instáveis. Declará-la caso à parte é mais honesto, e a pergunta relevante deixa de ser "I(0) ou I(1)?" e passa a ser "há risco de I(2)?".
+Salário real e produtividade são I(1): raiz unitária com deriva no nível e diferença estacionária.
+É o resultado que não muda sob nenhuma das alternativas examinadas neste caderno.
 
-**D-A1.7, séries ambíguas.** Forçar uma classificação dá uma tabela limpa. Reportar "indefinida entre I(0) e I(1)" é compatível com a lógica do *bounds test*, que existe para esse caso; aí só precisa ficar demonstrada a ausência de I(2).
+O desemprego, testado depois do degrau de 1972T3, também se comporta como I(1) pelas regras escolhidas.
+A conclusão é menos firme que a das duas primeiras.
+Com máximo de 8 defasagens em vez de 12, a amostra efetiva ganha quatro trimestres e o ADF no nível rejeita raiz unitária (@sec-casos); além disso, uma taxa é limitada por construção.
+O que se sustenta é que a série é no máximo I(1).
 
-O que estas escolhas alteram adiante: a tendência no ARDL (D-A2.3), o caso do *bounds test* (D-A3.1) e a leitura das zonas inconclusivas em A.3.
+A cunha é reportada como indefinida entre I(0) e I(1): ADF e DF-GLS rejeitam raiz unitária no nível, Phillips-Perron não rejeita e o KPSS rejeita estacionariedade.
+A leitura do ADF também muda com a regra de defasagens (@sec-escolhida).
+
+A densidade sindical é caso à parte.
+A série é construída, constante desde 1980T4 (PSS p.20, nota 22), e os testes de raiz unitária não são confiáveis para ela; a linha da tabela fica registrada, sem classificação.
+
+PSS relatam o mesmo quadro: evidência forte de raiz unitária só para salário e produtividade (PSS p.21).
+A indefinição das demais não compromete o passo seguinte, porque o teste de limites dispensa essa classificação; ele só exige que nenhuma série seja I(2).
+:::
 
 ## Item (c): por que não I(2)
 
@@ -665,7 +738,13 @@ Em termos econômicos: um salário real I(1) não pode estar ancorado, no longo 
 Por isso o pré-teste exigido é mais fraco que o usual. Não é preciso saber se cada série é I(0) ou I(1); basta descartar I(2), e o teste relevante é o da **diferença**.
 :::
 
-::: {.resposta .pendente}
-**Item (c), segunda parte.** O quadro (@tbl-quadro) aponta onde olhar: as linhas "Diferença" de `UR` e `Union`.
-Se o que aparece ali é I(2) de fato ou efeito do degrau de 1972T3 e do trecho constante depois de 1981 depende de D-A1.5 e D-A1.6.
+::: {.resposta}
+**Item (c), segunda parte.** Nenhuma série da base ameaça a hipótese.
+
+Com as regras escolhidas, ADF e Phillips-Perron rejeitam raiz unitária na primeira diferença das cinco séries (@tbl-final): nenhuma é I(2).
+
+Duas séries pareciam ameaçar a hipótese no quadro de sensibilidade (@tbl-quadro), e as duas têm explicação.
+No desemprego, a não rejeição na diferença com o banco inteiro vem de uma única observação, o degrau de 1972T3, e some quando o teste começa em 1972T4.
+Na densidade sindical, dois terços das variações são exatamente zero, e o teste na diferença informa pouco, rejeite ou não.
+O argumento para ela não depende de teste: uma série que fica constante não acumula tendência estocástica de segunda ordem.
 :::
